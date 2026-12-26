@@ -8,7 +8,7 @@ export class LightLaserTemplate extends ProjectileTemplate
     spriteKey = 'projectile_01'
     velocity = 400
     damage = new Damage(0, 20, 0, 0)
-    friendlyFire = false
+    friendlyFire = true
     ignoresShields = false
     ignoresHull = false
     range = 500
@@ -30,7 +30,7 @@ export class FusionGunTemplate extends ProjectileTemplate
     spriteKey = 'fusion_01'
     velocity = 200
     damage = new Damage(0, 200, 0, 50)
-    friendlyFire = false
+    friendlyFire = true
     ignoresHull = false
     ignoresShields = false
     range = 1000
@@ -46,7 +46,7 @@ export class BulletTemplate extends ProjectileTemplate
     spriteKey = "bullet"
     velocity = 500
     damage = new Damage(15, 0, 0, 0)
-    friendlyFire = false
+    friendlyFire = true
     ignoresShields = false
     ignoresHull = false
     range = 400

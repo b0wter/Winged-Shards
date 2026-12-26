@@ -1,6 +1,7 @@
 import { Equipment } from '../Equipment'
 import { TriggeredEquipmentTemplate } from '../TriggeredEquipment'
-import { TankTemplate } from '../Tank'
+import { Tank, TankTemplate } from '../Tank'
+import { asHardPointEquipment } from '../Hardpoint'
 import * as Tanks from './Tanks'
 import * as Weapons from './Weapons'
 import * as ShieldGenerators from './ShieldGenerators'
@@ -10,8 +11,28 @@ import { DummyAbilityTemplate } from './Abilities'
 export abstract class PrefitTank
 {
     public abstract readonly tank: TankTemplate
-    public abstract readonly equipment: Equipment[]
+    public abstract readonly equipment: (() => Equipment)[]
     public abstract readonly triggeredEquipment: [TriggeredEquipmentTemplate, number][]
+
+    /**
+     * Creates a tank with its own hardpoints and equipment.
+     */
+    public instantiate() : Tank
+    {
+        const tank = this.tank.instantiate()
+        this.triggeredEquipment.forEach(([template, group], i) => {
+            tank.hardpoints[i].equipment = asHardPointEquipment(template())
+            tank.hardpoints[i].equipmentGroup = group
+        })
+        this.equipment.forEach((template, i) => {
+            const hardpoint = tank.hardpoints[i + this.triggeredEquipment.length]
+            if(hardpoint === undefined)
+                console.warn("Tried to create a tank with more equipment than hardpoints. Skipping creating of", template())
+            else
+                hardpoint.equipment = asHardPointEquipment(template())
+        })
+        return tank
+    }
 }
 
 export class MediumTank extends PrefitTank
@@ -41,8 +62,8 @@ export class TestingTank extends PrefitTank
 {
     tank = Tanks.TestingTank
     equipment = [
-        new ShieldGenerators.SmallShieldGenerator(),
-        new ShieldGenerators.SmallShieldGenerator()
+        () => new ShieldGenerators.SmallShieldGenerator(),
+        () => new ShieldGenerators.SmallShieldGenerator()
     ]
     triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
         [Weapons.TestLaserTemplate, 0],
@@ -54,8 +75,8 @@ export class HoverScout extends PrefitTank
 {
     tank = Tanks.HoverScout
     equipment = [
-        new ShieldGenerators.SmallShieldGenerator(),
-        new ShieldGenerators.SmallShieldGenerator()
+        () => new ShieldGenerators.SmallShieldGenerator(),
+        () => new ShieldGenerators.SmallShieldGenerator()
     ]
     triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
         [Weapons.LightMultiLaserTemplate, 0]
@@ -66,10 +87,10 @@ export class SupportHoverTank extends PrefitTank
 {
     tank = Tanks.SupportHoverTank
     equipment = [
-        new ShieldGenerators.SmallShieldGenerator(),
-        new ShieldGenerators.SmallShieldGenerator(),
-        new HeatExchangers.SmallHeatExchanger(),
-        new HeatExchangers.SmallHeatExchanger()
+        () => new ShieldGenerators.SmallShieldGenerator(),
+        () => new ShieldGenerators.SmallShieldGenerator(),
+        () => new HeatExchangers.SmallHeatExchanger(),
+        () => new HeatExchangers.SmallHeatExchanger()
     ]
     triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
         [Weapons.SmallHomingMissleLauncherTemplate, 0]
@@ -80,8 +101,8 @@ export class LightHoverTank extends PrefitTank
 {
     tank = Tanks.LightHoverTank
     equipment = [
-        new ShieldGenerators.SmallShieldGenerator(),
-        new HeatExchangers.SmallHeatExchanger(),
+        () => new ShieldGenerators.SmallShieldGenerator(),
+        () => new HeatExchangers.SmallHeatExchanger(),
     ]
     triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
         [Weapons.SpreadLaserTemplate, 0]

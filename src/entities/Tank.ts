@@ -176,6 +176,7 @@ export abstract class TankTemplate
 
     public instantiate()
     {
-        return new Tank(this.hull, this.structure, this.maxSpeed, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, this.hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
+        const hardpoints = this.hardpoints.map(h => HardPoint.empty(h.size, h.type, h.position, h.offsetX, h.offsetY, h.angle))
+        return new Tank(this.hull, this.structure, this.maxSpeed, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
     }
 }

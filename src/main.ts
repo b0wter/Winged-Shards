@@ -34,10 +34,10 @@ const config: Phaser.Types.Core.GameConfig = {
 	zoom: 1,
 	*/
 	scale: {
-		mode: Phaser.Scale.WIDTH_CONTROLS_HEIGHT,
+		mode: Phaser.Scale.FIT,
 		width: 1920,
 		height: 1080,
-		/*autoCenter: Phaser.Scale.CENTER_BOTH*/
+		autoCenter: Phaser.Scale.CENTER_BOTH
 	},
 	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Campaign01.AllRooms, ...Defense01.AllRooms ]
 }

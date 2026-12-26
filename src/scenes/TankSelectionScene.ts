@@ -6,7 +6,7 @@ import { manufacturerToString } from '~/utilities/Manufacturers';
 import PlayerInput from '~/input/PlayerInput';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import GamePadInput from '~/input/GamePadInput';
-import { PlayerEntity } from '~/entities/Player';
+import { PlayerEntity, PlayerState } from '~/entities/Player';
 import Campaign_01_Room_001 from './campaign_01/Campaign_01_Room_001';
 
 class SelectorBox
@@ -187,7 +187,7 @@ export default class TankSelectionScene extends InterfaceScene
                 const selection = this.selections[i]
                 const selector = this.selectors[selection]
                 const template = selector.template
-                this.registry.set(key, template)
+                this.registry.set(key, new PlayerState(template.instantiate()))
             }
             setTimeout(() => {
                 this.cameras.main.fadeOut(500, 0, 0, 0, (_, progress) => {

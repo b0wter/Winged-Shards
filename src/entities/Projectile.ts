@@ -86,52 +86,28 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     }
 
     /**
-     * Handles the hit interaction. Return value indicates wether this projectile was destroyed
-     * in the process and can safely be removed from any tracking collection.
-     * @param e Entity that was hit by this projectile.
+     * Decides whether touching the given entity counts as a hit.
+     * Projectiles fly through their owner, through friends (unless friendly fire is on) and through targets they have already pierced.
      */
-    public hit(e: PhysicalEntity) : boolean
+    public canHit(e: PhysicalEntity) : boolean
     {
-        if(this._ownerId === e.name)
-            return false
-
-        if(this.team === e.team && this.friendlyFire === false)
-            return false
-        
-        if(this.pierces)
-        {
-            if(this.piercedEnemyIds.includes(e.name))
-                return false
-
-            // adding the entity id to this likst makes sure it is not hit again
-            // continuously hitting projectiles are not added to this list and hit multiple times
-            if(!this.pierceHitsContinuously)
-                this.piercedEnemyIds.push(e.name)
-
-            e.takeDamage(this.damage)
-            if(this.pierces) {
-                return false
-            } else {
-                this.kill()
-                return true
-            }
-
-        }
-        else
-        {
-            e.takeDamage(this.damage)   
-            this.kill()
-            return true
-        }
+        const isOwner = this._ownerId === e.name
+        const isProtectedFriend = this.team === e.team && this.friendlyFire === false
+        return !isOwner && !isProtectedFriend && !this.piercedEnemyIds.includes(e.name)
     }
 
     /**
-     * Applies the multiplicator to the damage of this projectile.
-     * @param x Multiplicator
+     * Damages the given entity. Only call this for entities that this projectile can hit, see `canHit`.
+     * @param e Entity that was hit by this projectile.
+     * @param damageFactor Multiplier for the damage of this hit.
      */
-    public scaleDamage(x: number)
+    public hit(e: PhysicalEntity, damageFactor = 1)
     {
-        this._scale = x
+        e.takeDamage(this.damage.scale(damageFactor))
+        if(this.pierces === false)
+            this.kill()
+        else if(this.pierceHitsContinuously === false)
+            this.piercedEnemyIds.push(e.name)
     }
 
     public takeDamage(_)

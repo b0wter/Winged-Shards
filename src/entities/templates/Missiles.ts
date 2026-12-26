@@ -6,7 +6,7 @@ import Vector2 = Phaser.Math.Vector2
 
 export class SmallMissileTemplate extends MissileTemplate
 {
-    public friendlyFire = false
+    public friendlyFire = true
     public pierceHitsContinuously = false
     public pierces = false
     public manufacturer = Manufacturers.BattlePrep

@@ -16,7 +16,7 @@ export class HeavyTankTemplate extends TankTemplate
     heatDissipation = 7
     maxHeat = 135
     maxSpeed = 60
-    angularSpeed = 55
+    angularSpeed = 110
     turretAngularSpeed = 180
     hardpoints = [
         HardPoint.empty(HardPointSize.Large, HardPointType.WithoutExtras, HardPointPosition.Turret, 10, 0, 0),
@@ -39,7 +39,7 @@ export class MediumTankTemplate extends TankTemplate
     heatDissipation = 5
     maxHeat = 100
     maxSpeed = 65
-    angularSpeed = 90
+    angularSpeed = 180
     turretAngularSpeed = 180
     hardpoints = [
         HardPoint.empty(HardPointSize.Large, HardPointType.WithoutExtras, HardPointPosition.Turret, 10, 0, 0),
@@ -57,7 +57,7 @@ export class TestingTankTemplate extends MediumTankTemplate
     hull = 1000
     heatDissipation = 1000
     maxSpeed = 300
-    angularSpeed = 120
+    angularSpeed = 240
     hardpoints = [
         HardPoint.empty(HardPointSize.Large, HardPointType.WithoutExtras, HardPointPosition.Turret, 10, 0, 0),
         HardPoint.empty(HardPointSize.Large, HardPointType.WithoutExtras, HardPointPosition.Hull, 0, 0, 0),
@@ -80,10 +80,10 @@ export class HoverScoutTemplate extends TankTemplate
     spriteKey = "hover_tank_01"
     hull = 50
     structure = 35
-    heatDissipation = 4
+    heatDissipation = 8
     maxHeat = 50
     maxSpeed = 90
-    angularSpeed = 135
+    angularSpeed = 270
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretAngularSpeed = 180
     turretOffset = new Point(0, 0)
@@ -106,7 +106,7 @@ export class SupportHoverTankTemplate extends TankTemplate
     heatDissipation = 8
     maxHeat = 120
     maxSpeed = 70
-    angularSpeed = 135
+    angularSpeed = 270
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretAngularSpeed = 180
     turretOffset = new Point(0, 0)
@@ -131,7 +131,7 @@ export class LightHoverTankTemplate extends TankTemplate
     heatDissipation = 6
     maxHeat = 100
     maxSpeed = 80
-    angularSpeed = 120
+    angularSpeed = 240
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretOffset = new Point(0, 0)
     turretAngularSpeed = 180

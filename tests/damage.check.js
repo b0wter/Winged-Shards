@@ -1,21 +1,6 @@
 // Run with: node tests/damage.check.js
 const assert = require('assert')
-const fs = require('fs')
-const Module = require('module')
-const path = require('path')
-const ts = require('typescript')
-
-const src = path.join(__dirname, '..', 'src')
-require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019, esModuleInterop: true }
-}).outputText, file)
-
-// Phaser needs a browser, the damage rules do not.
-const load = Module._load
-Module._load = (request, ...rest) => {
-    if(request === 'phaser') return { GameObjects: { Container: class {} } }
-    return load(request.startsWith('~/') ? path.join(src, request.slice(2)) : request, ...rest)
-}
+require('./load')
 
 const { Damage } = require('../src/entities/DamageType.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default

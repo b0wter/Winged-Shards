@@ -26,6 +26,7 @@ export default class MiniCooldownBar extends HorizontalStatusBar
         if((equipment as MagazineProjectileWeapon).shotsPerMagazine !== undefined)
         {
             const weapon = equipment as MagazineProjectileWeapon
+            this._ammoCounter.text = weapon.shotsLeftInMagazine.toFixed() + " / " + (weapon.ammo.current - weapon.shotsLeftInMagazine).toFixed()
             weapon.addReloadChangedCallback((w, remaining) => {
                 if(this._equipmentIsReloading === false)
                 {
@@ -64,11 +65,14 @@ export default class MiniCooldownBar extends HorizontalStatusBar
             this.draw()
         })
 
-        equipment.addEquipmentDestroyedCallback((e, isDestroyed) => {
-            this._equipmentIsDestroyed = isDestroyed
+        const showDestroyed = () => {
+            this._equipmentIsDestroyed = equipment.isDestroyed
             this._ammoCounter.text = "DESTROYED"
             this.draw()
-        })
+        }
+        equipment.addEquipmentDestroyedCallback(showDestroyed)
+        if(equipment.isDestroyed)
+            showDestroyed()
     }
 
     protected writeText(x, y, width, height) 

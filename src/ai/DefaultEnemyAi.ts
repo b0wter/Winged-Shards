@@ -29,6 +29,11 @@ export default class DefaultEnemyAi extends EnemyAi
 
     private lastPlayerSeenAt?: Point = undefined
 
+    /**
+     * Slower than every tank, otherwise short range weapons could never close in.
+     */
+    private readonly retreatVelocity = 45
+
     constructor(private _minimalDistance: number,
                 private _maximalDistance: number,
                 private _activityDistance: number,
@@ -48,7 +53,7 @@ export default class DefaultEnemyAi extends EnemyAi
         const visiblePlayers = players.filter(p => lineOfSight.seesPoint(enemy.point, p.point))
         if(visiblePlayers.length === 0 && this.lastPlayerSeenAt === undefined) return this.inactivityAiResult(enemy)
 
-        const target = this.findPriorityTarget(enemy, players, this.lastPlayerSeenAt)
+        const target = this.findPriorityTarget(enemy, players, visiblePlayers[0]?.point ?? this.lastPlayerSeenAt)
         if(target.target === undefined) {
             this.active = false
             return this.inactivityAiResult(enemy)
@@ -61,20 +66,37 @@ export default class DefaultEnemyAi extends EnemyAi
             const wantsToBackOff = hasLineOfSight ? distance < this.minimalDistance : false
             const wantsToClose = hasLineOfSight ? distance > this.maximalDistance : true
             const route = navigateBetween(enemy.point, targetPoint); if(route === undefined) { return this.inactivityAiResult(enemy) };
+
+            // The player is not where it was last seen: stop looking.
+            if(visiblePlayers.length === 0 && (route.length === 0 || distance < enemy.width / 2)) {
+                this.lastPlayerSeenAt = undefined
+                this.active = false
+                return this.inactivityAiResult(enemy)
+            }
+
             const nextRoutePoint = route.length === 0 ? enemy.point : route[1]
             const angleToLook = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, targetPoint)
-            const angleToMove = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint) * (wantsToBackOff ? -1 : 1)
+            const angleToMove = wantsToBackOff ? angleToLook + 180 : this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint)
 
             this.lastPlayerSeenAt = targetPoint
             this.active = true
 
-            const speed = wantsToBackOff || wantsToClose || !hasLineOfSight ? enemy.maxVelocity : 0
+            const speed = wantsToBackOff ? this.retreatSpeed(enemy, angleToMove, navigateBetween) : wantsToClose ? enemy.maxVelocity : 0
             const desiredVelocity = route.length === 0 ? Vector2.ZERO : new Vector2(Math.cos(angleToMove * DEG_TO_RAD) * RAD_TO_DEG, Math.sin(angleToMove * DEG_TO_RAD) * RAD_TO_DEG).normalize().scale(speed)
 
             const triggers = enemy.equipment.map(this.shouldTrigger.bind(this))
 
             return new AiResult(angleToLook, desiredVelocity, triggers, route, visiblePlayers.length > 0)
         }
+    }
+
+    /**
+     * Enemies do not collide with walls, so they only back off where they could also walk in a straight line.
+     */
+    private retreatSpeed(enemy: Enemy, angle: number, navigateBetween: NavigateBetween)
+    {
+        const behind = enemy.point.add(new Vector2(1, 0).setAngle(angle * DEG_TO_RAD).scale(enemy.width / 2 + 8))
+        return navigateBetween(enemy.point, behind).length === 2 ? this.retreatVelocity : 0
     }
 
     private findPriorityTarget(enemy: Enemy, players: PlayerEntity[], lastPlaterSeenAt?: Point) : {target: PlayerEntity | Point | undefined, hasLineOfSight: boolean }

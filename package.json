@@ -7,7 +7,7 @@
 		"build": "vite build",
 		"typecheck": "tsc",
 		"lint": "eslint src",
-		"test": "node tests/damage.check.js"
+		"test": "node tests/damage.check.js && node tests/gameplay.check.js"
 	},
 	"author": "supertommy",
 	"license": "MIT",

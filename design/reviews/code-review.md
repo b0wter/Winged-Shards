@@ -4,6 +4,15 @@
 - Scope: the working tree on `master` including uncommitted changes: all of `src/`, `tests/`, tooling config and the map JSON. Phaser behaviour was checked in `node_modules/phaser` 3.87.0.
 - Structure and restructuring are covered by `architecture-review.md`. Where a finding overlaps, its ID there is given (A1, A2, ...).
 
+## Fixed since this review (2026-12-26)
+
+- C1, C2, C3, C4, C7, C8, C9, C11, C12, C13. C5 was resolved by the upgrade to Phaser 4, C35 by removing Inversify.
+- C1: hull turn rates in `Tanks.ts` were doubled and the Wasp cools 8/s, so handling feels as before. Everything else now runs at its written value.
+- C4: enemies back off at 45 px/s, slower than every tank.
+- C11: enemies still fire on the way to the last known position (`shootAlways`), but give up once they arrive.
+
+The findings below are unchanged and describe the state at the time of the review.
+
 ## Checks
 
 | Check | Result |

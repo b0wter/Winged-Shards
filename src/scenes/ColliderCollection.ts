@@ -28,30 +28,33 @@ export class ColliderCollection
 
     private _scene: Phaser.Scene
 
-    constructor(scene: Phaser.Scene, environment: Phaser.Tilemaps.TilemapLayer, playerHitsPlayer, playerHitsEnemy, enemyHitsEnemy, enemyHitsPlayer)
+    constructor(scene: Phaser.Scene, environment: Phaser.Tilemaps.TilemapLayer, playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer)
     {
         this._scene = scene
         this.environment = environment
         this.createGroups(scene)
-        this.addCollisionCallbacks(playerHitsPlayer, playerHitsEnemy, enemyHitsEnemy, enemyHitsPlayer)
+        this.addCollisionCallbacks(playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer)
     }
 
     private createGroups(scene: Phaser.Scene)
     {
-        this.players = scene.physics.add.group({ classType: PlayerEntity, runChildUpdate: true, collideWorldBounds: false})
+        // Players and enemies are updated by the scene, projectiles by their group.
+        this.players = scene.physics.add.group({ classType: PlayerEntity, collideWorldBounds: false})
         this.playerProjectiles = scene.physics.add.group({ classType: Projectile, runChildUpdate: true, collideWorldBounds: false})
-        this.enemies= scene.physics.add.group({ classType: Enemy, runChildUpdate: true, collideWorldBounds: false})
+        this.enemies= scene.physics.add.group({ classType: Enemy, collideWorldBounds: false})
         this.enemyProjectiles = scene.physics.add.group({ classType: Projectile, runChildUpdate: true, collideWorldBounds: false})
     }
 
-    private addCollisionCallbacks(playerHitsPlayer, playerHitsEnemy, enemyHitsEnemy, enemyHitsPlayer)
+    private addCollisionCallbacks(playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer)
     {
         this._scene.physics.add.collider(this.playerProjectiles, this.environment, (a, _) => { this.playerProjectiles.remove(a as Projectile); (a as Projectile).kill()})
         this._scene.physics.add.collider(this.enemyProjectiles, this.environment, (a, _) => { this.enemyProjectiles.remove(a as Projectile); (a as Projectile).kill()})
-        this._scene.physics.add.collider(this.playerProjectiles, this.enemies, playerHitsEnemy)
-        this._scene.physics.add.collider(this.playerProjectiles, this.players, playerHitsPlayer)
-        this._scene.physics.add.collider(this.enemyProjectiles, this.players, enemyHitsPlayer)
-        this._scene.physics.add.collider(this.enemyProjectiles, this.enemies, enemyHitsEnemy)
+        const canHit = (projectile, target) => (projectile as Projectile).canHit(target as PhysicalEntity)
+        // Colliders ignore deep overlaps, so a projectile fired at point-blank range would never hit.
+        // Friendly fire is for players only: enemies do not check whether another enemy is in the way.
+        this._scene.physics.add.overlap(this.playerProjectiles, this.enemies, playerHitsEnemy, canHit)
+        this._scene.physics.add.overlap(this.playerProjectiles, this.players, playerHitsPlayer, canHit)
+        this._scene.physics.add.overlap(this.enemyProjectiles, this.players, enemyHitsPlayer, canHit)
         this._scene.physics.add.collider(this.players, this.enemies, (player, enemy) => {(player as PhysicalEntity)?.setVelocity(0,0); (enemy as PhysicalEntity)?.setVelocity(0, 0)})
         this._scene.physics.add.collider(this.players, this.players, (a, b) => (b as PhysicalEntity)?.setVelocity(0,0))
         this._scene.physics.add.collider(this.enemies, this.enemies, (a, b) => (b as PhysicalEntity)?.setVelocity(0,0))
@@ -125,7 +128,6 @@ export class ColliderCollection
 
     public addPlayerProjectile(projectile: Projectile)
     {
-        this._scene.physics.add.collider(projectile, this.environment, (bullet, _) => (bullet as Projectile).kill())
         this.playerProjectiles.add(projectile)
         //TODO: add kill callback
     }
@@ -137,7 +139,6 @@ export class ColliderCollection
 
     public addEnemyProjectile(projectile: Projectile)
     {
-        this._scene.physics.add.collider(projectile, this.environment, (bullet, _) => (bullet as Projectile).kill())
         this.enemyProjectiles.add(projectile)
         //TODO: add kill callback
     }

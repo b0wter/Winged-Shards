@@ -12,7 +12,7 @@ export default class ClampedNumber extends ClampedValue<number>
             function(a: number, b: number) { return a + b},
             function(a: number, b: number) { return a - b},
             function(a: number, b: number) { return a * b},
-            function(a: number, b: number) { return a / b },
+            function(a: number, b: number) { return b === 0 ? 0 : a / b },
             function(a: number, b: number) { return a <= b},
             function(a: number, b: number) { return a >= b }
         )

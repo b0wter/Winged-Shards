@@ -27,14 +27,14 @@ export class PlayerEntity extends PhysicalEntity
 
     public get indexedEquipment() : [number, TriggeredEquipment[]][] { return [0, 1, 2, 3, 4, 5].map(i => [i, this.tank.triggeredEquipmentGroup(i).map(([e, _]) => e)]) }
 
-    public get tank() { return this._tank }
+    public get tank() { return this._state.tank }
 
     private _turretSprite: Phaser.GameObjects.Image
     private _turretDirection: Phaser.GameObjects.Line
 
     constructor(scene: GameplayScene, 
                 position: InitialPosition, 
-                private _tank: Tank, 
+                private _state: PlayerState, 
                 colliderGroupFunc: AddEntityFunc, 
                 private _projectileCollider: AddProjectileFunc, 
                 index: number, 
@@ -42,8 +42,8 @@ export class PlayerEntity extends PhysicalEntity
                 private _providerCollection: IProviderCollection
                 )
     {
-        super(scene, position, _tank.spriteKey, Teams.Players, new ClampedNumber(_tank.shield), new ClampedNumber(_tank.hull), new ClampedNumber(_tank.structure), new ClampedNumber(100, 0, 0), colliderGroupFunc)
-        _tank.addEquipmentChangedListener((s, __, ___, ____) => { this.shieldValue.max = s.shield; this.hullValue.max = s.hull; this.structureValue.max = s.structure; this.heatValue.max = s.maxHeat; })
+        super(scene, position, _state.tank.spriteKey, Teams.Players, _state.shield, _state.hull, _state.structure, _state.heat, colliderGroupFunc)
+        const _tank = _state.tank
         this._turretSprite = scene.add.image(_tank.turretOffset.x, _tank.turretOffset.y, _tank.turretSpriteKey) 
         this.add(this._turretSprite)
         
@@ -88,7 +88,7 @@ export class PlayerEntity extends PhysicalEntity
 
     private updateEquipment(t, dt, x, y, angle)
     {
-        const update = this._tank.update(t, dt, [], false)
+        const update = this.tank.update(t, dt, [], false)
         this.shields += update.shield
         this.hull += update.hull
         this.structure += update.structure
@@ -171,35 +171,25 @@ export class PlayerEntity extends PhysicalEntity
     {
         ParticleHelpers.explosionBigWith(this.scene, this.x, this.y, 1.5, 'particle_blue', 750, 150);
     }
-
-    public exportState()
-    {
-        return new PlayerState(this.shieldValue, this.hullValue, this.structureValue, this.heatValue)
-    }
-
-    public importState(state: PlayerState)
-    {
-        // Don't replace the clamped numbers because it destoys the callbacks!
-        this.shieldValue.current = state.shield.current
-        this.hullValue.current = state.hull.current
-        this.structureValue.current = state.structure.current
-        this.heatValue.current = state.heat.current
-
-        // TODO: Equipment status and cooldowns need to be set as well!
-    }
 }
 
+/**
+ * Everything about a player that survives a room change: the tank with its equipment, and its condition.
+ * It is created once per run. The player entities of all rooms use the same instance.
+ */
 export class PlayerState
 {
-    // TODO: add a player id? What happens if a player was killed?
+    public readonly shield: ClampedNumber
+    public readonly hull: ClampedNumber
+    public readonly structure: ClampedNumber
+    public readonly heat: ClampedNumber
 
-    constructor(
-        public shield: ClampedNumber,
-        public hull: ClampedNumber,
-        public structure: ClampedNumber,
-        public heat: ClampedNumber,
-    )
+    constructor(public readonly tank: Tank)
     {
-        //  
+        this.shield = new ClampedNumber(tank.shield)
+        this.hull = new ClampedNumber(tank.hull)
+        this.structure = new ClampedNumber(tank.structure)
+        this.heat = new ClampedNumber(tank.maxHeat, 0, 0)
+        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; this.hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
     }
 }

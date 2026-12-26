@@ -12,12 +12,10 @@ import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import TilemapDefinition from './TilemapDefinition';
 import EnemyTiledObject from '~/utilities/EnemyTiledObject';
 import { MediumTankTemplate, LightHoverTankTemplate, HoverScoutTemplate, SupportHoverTankTemplate, MediumTank } from '~/entities/templates/Tanks';
-import { asHardPointEquipment } from '~/entities/Hardpoint';
 import { SmallShieldGenerator } from '~/entities/templates/ShieldGenerators';
 import { Navigation } from '~/utilities/Navigation';
 import PhysicalEntity from '~/entities/PhysicalEntity';
 import { EnemyTemplates, EnemyTemplate } from '~/entities/templates/Enemies';
-import { PrefitTank } from '~/entities/templates/PrefitTanks';
 import { WeaponTemplate } from '~/entities/Weapon';
 import { Equipment } from '~/entities/Equipment';
 import { DefeatScene } from './DefeatScene';
@@ -38,6 +36,10 @@ export default abstract class GameplayScene extends BaseScene
     private static readonly EntitiesTag = "entities"
     private static readonly ObjectivesTag = "objectives"
     private static readonly ObjectivesTargetTag = "target"
+    /**
+     * Players take less damage from each other than enemies do.
+     */
+    private static readonly FriendlyFireFactor = 0.33
 
     /**
      * Contains all active PlayerEntity instances.
@@ -106,8 +108,6 @@ export default abstract class GameplayScene extends BaseScene
 
     private finishedInitialization = false
 
-    private previousPlayerState: PlayerState[] = []
-    
     public navigation!: Navigation
 
     public fov!: Mrpas
@@ -145,7 +145,6 @@ export default abstract class GameplayScene extends BaseScene
                                                     this.collisionLayer, 
                                                     this.playerBulletHitsPlayer.bind(this),
                                                     this.playerBulletHitsEnemy.bind(this),
-                                                    this.enemyBulletHitsEnemy.bind(this),
                                                     this.enemyBulletHitsPlayer.bind(this)
                                                     )
             this.heightsLayer = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
@@ -167,23 +166,10 @@ export default abstract class GameplayScene extends BaseScene
         this.finishedInitialization = true
     }
 
-    resume(playerStates? : PlayerState[])
+    resume()
     {
         console.log("Resuming a previous scene.")
         this.userInputs.forEach(i => i.activate())
-
-        if(this.players.length === 0) {
-            this.previousPlayerState = playerStates ?? []
-            return
-        } else {
-            this.previousPlayerState = []
-        }
-        if(playerStates === undefined) {
-            return
-        }
-        for (let index = 0; index < playerStates.length; index++) {
-            this.players[index].importState(playerStates[index])
-        }
     }
 
     /**
@@ -226,17 +212,6 @@ export default abstract class GameplayScene extends BaseScene
                 return false
         })
         return fov
-    }
-
-    protected createCollisionCollection(environment: Phaser.Tilemaps.TilemapLayer, playerBulletHitsPlayer, playerBulletHitsEnemy, enemyBulletHitsEnemy, enemyBulletHitsPlayer)
-    {
-        return new ColliderCollection(this, 
-            environment, 
-            playerBulletHitsPlayer.bind(this),
-            playerBulletHitsEnemy.bind(this),
-            enemyBulletHitsEnemy.bind(this),
-            enemyBulletHitsPlayer.bind(this)
-            )
     }
 
     /**
@@ -289,30 +264,12 @@ export default abstract class GameplayScene extends BaseScene
                 }
             }
         })
-        this.previousPlayerState = []
     }
 
     private createPlayer(x, y, angle: number, index: number)
     {
-        const data = this.registry.get(index.toString()) as PrefitTank
-
-        const tank = data.tank.instantiate()
-        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), tank, this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputProvider(index)), this.playerProviderCollection)
-        for(let i = 0; i < data.triggeredEquipment.length; i++)
-        {
-            const weapon = data.triggeredEquipment[i][0]()
-            const group = data.triggeredEquipment[i][1]
-            player.tank.hardpoints[i].equipment = asHardPointEquipment(weapon)
-            player.tank.hardpoints[i].equipmentGroup = group
-        }
-
-        for(let i = 0; i < data.equipment.length; i++)
-        {
-            if(i + data.triggeredEquipment.length >= player.tank.hardpoints.length)
-                console.warn("Tried to create a tank with more equipment than hardpoints. Skipping creating of", data.equipment[i])
-            else
-                player.tank.hardpoints[i + data.triggeredEquipment.length].equipment = asHardPointEquipment(data.equipment[i])
-        }
+        const state = this.registry.get(index.toString()) as PlayerState
+        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), state, this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputProvider(index)), this.playerProviderCollection)
 
         if(index === 0 && this.isMapLargerThanScreen) {
             this.cameras.main.startFollow(player.body!)
@@ -320,8 +277,6 @@ export default abstract class GameplayScene extends BaseScene
 
         this.createInterface(player, this.playerInterfaces)
         player.addKilledCallback(this.onPlayerKilled.bind(this))
-        if(this.previousPlayerState.length !== 0)
-            player.importState(this.previousPlayerState[this.players.length])
         return player
     }
 
@@ -420,7 +375,7 @@ export default abstract class GameplayScene extends BaseScene
         this.leftEntranceObjective = false
         this.time.removeAllEvents()
         this.userInputs.forEach(i => i.deactivate());
-        (this.scene.get(sceneName) as GameplayScene).resume(this.players.map(p => p.exportState()))
+        (this.scene.get(sceneName) as GameplayScene).resume()
         this.scene.switch(sceneName)
     }
 
@@ -542,8 +497,7 @@ export default abstract class GameplayScene extends BaseScene
     private playerBulletHitsPlayer(bullet, target)
     {
         const p = bullet as Projectile
-        p.scaleDamage(0.33)
-        p?.hit(target)
+        p?.hit(target, GameplayScene.FriendlyFireFactor)
     }
 
     private playerBulletHitsEnemy(bullet, target)
@@ -553,12 +507,6 @@ export default abstract class GameplayScene extends BaseScene
     }
 
     private enemyBulletHitsPlayer(bullet, target)
-    {
-        const p = bullet as Projectile
-        p?.hit(target)
-    }
-
-    private enemyBulletHitsEnemy(bullet, target)
     {
         const p = bullet as Projectile
         p?.hit(target)
