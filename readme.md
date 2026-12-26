@@ -13,7 +13,7 @@ npm start
 
 The game is then served at http://localhost:8000.
 
-The game renders with WebGL. To compare with the Canvas renderer, open http://localhost:8000/?renderer=canvas.
+The game renders with WebGL and falls back to Canvas if WebGL is not available. If the game is slow, WebGL may be running without a graphics card: add `?renderer=canvas` to the address to force Canvas.
 
 ## Scripts
 

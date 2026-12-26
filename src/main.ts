@@ -6,11 +6,12 @@ import TankSelectionScene from './scenes/TankSelectionScene';
 import * as Campaign01 from './scenes/campaign_01/Campaign_01';
 import * as Defense01 from './scenes/defense_01/Defense_01';
 
-// Phaser 4 deprecates Canvas. `?renderer=canvas` only exists to compare both renderers on the same machine.
+// AUTO only falls back to Canvas if WebGL is missing, not if it is slow (software rendering).
+// `?renderer=canvas` is the way out for that case.
 const forceCanvas = new URLSearchParams(window.location.search).get('renderer') === 'canvas'
 
 const config: Phaser.Types.Core.GameConfig = {
-	type: forceCanvas ? Phaser.CANVAS : Phaser.WEBGL,
+	type: forceCanvas ? Phaser.CANVAS : Phaser.AUTO,
 	width: 1920,
 	height: 1080,
 	backgroundColor: '#000000',
