@@ -2,7 +2,7 @@
 
 - **Lane:** foundation
 - **Depends on:** nothing
-- **Status of the design:** draft (questions open)
+- **Status of the design:** agreed
 
 ## Goal
 
@@ -24,7 +24,7 @@ Make driving a commitment: where the hull points, how fast the tank is moving an
 
 Two consequences for this feature:
 
-- **A light fighter cannot show whether flanking is worth it.** Against most tanks it dies in under a second from any side, and it turns to face the player in at most 1.5 s. Rule R14 adds a target that can (question 2).
+- **A light fighter cannot show whether flanking is worth it.** Against most tanks it dies in under a second from any side, and it turns to face the player in at most 1.5 s. Rule R14 adds a target that can.
 - **C6 needs a small answer here.** With a weak rear, the shortest way behind an enemy would be to drive straight through it. Rule R8 blocks that and nothing more.
 
 ## Rules
@@ -36,7 +36,8 @@ Two consequences for this feature:
 | Slow turret (R1 to R3) | yes | no, they have no turret |
 | Inertia (R4, R5, R7) | yes | no, they keep moving as today |
 | Contact between tanks (R8) | yes | yes, towards players |
-| Weak rear (R10, R11) | yes | yes |
+| Side of a hit, weak rear (R10, R11) | yes | yes |
+| Hits from teammates (R12) | yes | no, enemies cannot hit each other |
 
 ### Turret
 
@@ -58,15 +59,24 @@ Two consequences for this feature:
 
 ### Rear armour
 
-- **R10** A hit counts as a rear hit if the projectile flies in the direction the hull faces, with a deviation of up to 45 degrees (inclusive) to either side. That is a 90 degree arc, the back side of the tank. What counts is the direction of flight at the moment of impact, not the point of impact and not the angle of the projectile's image (the Fusion Master spins). The turret does not matter. Homing missiles that curve into the rear count.
+- **R10** Every hit is a rear, side or front hit. The angle between the projectile's direction of flight and the direction the hull faces decides:
+
+  | Angle | Hit |
+  | --- | --- |
+  | 0 to 45 degrees, inclusive | rear |
+  | more than 45, less than 135 degrees | side |
+  | 135 to 180 degrees, inclusive | front |
+
+  So front and rear are arcs of 90 degrees each, and so are the two sides. Left and right are not told apart. What counts is the direction of flight at the moment of impact, not the point of impact and not the angle of the projectile's image (the Fusion Master spins). The turret does not matter. Homing missiles that curve into the rear count.
+  For now, front and side behave the same. They are told apart because F-04 will give them different strengths.
 - **R11** For a rear hit, the multipliers of hull and structure are doubled for all damage types. The shield protects all round and is unchanged. Damage left over from the shield hits the hull with the doubled multiplier.
   Example: 20 energy, 5 shield left, rear hit. The shield absorbs 4, the other 16 take 16 x 0.66 x 2 = 21.1 hull.
-- **R12** Hits from teammates never count as rear hits. They keep dealing a third of the damage (question 3).
+- **R12** Hits from teammates follow R10 and R11 like all others. Friendly fire still deals a third of the damage (factor 0.33, `src/scenes/GameplayScene.ts:42`), and the rear factor applies on top. Without a shield, a teammate's hit in the rear therefore does two thirds of what an enemy's hit does in the front. This is meant to be deadly.
 
 ### Enemies
 
 - **R13** The turn rate becomes a value of the enemy type. The light fighter keeps 120 degrees/s.
-- **R14** New enemy type "Bulwark", a sturdy target that turns slowly and does not back off. One of them replaces the light fighter at (1184, 512) in campaign room 1, facing the same way. All other behaviour is that of the light fighter (question 2).
+- **R14** New enemy type "Bulwark", a sturdy target that turns slowly and does not back off. One of them replaces the light fighter at (1184, 512) in campaign room 1, facing the same way. All other behaviour is that of the light fighter.
 
 ### Technical requirement
 
@@ -86,10 +96,12 @@ Top speeds stay as they are. The columns run from light to heavy.
 | Reverse, px/s (60 %) | 54 | 48 | 42 | 39 | 36 | equal to forwards |
 | Acceleration, px/s² | 180 | 120 | 80 | 65 | 40 | instant |
 | Braking, px/s² | 90 | 80 | 70 | 130 | 100 | instant |
-| Hull rate, degrees/s (question 1) | 150 | 120 | 120 | 90 | 60 | 270 / 240 / 270 / 180 / 110 |
+| Hull rate, degrees/s | 150 | 120 | 120 | 90 | 60 | 270 / 240 / 270 / 180 / 110 |
 | Turret rate, degrees/s | 240 | 180 | 150 | 120 | 90 | instant |
 
 The test tank keeps 300 px/s and 240 degrees/s and gets acceleration 600, braking 600 and turret rate 360.
+
+The hulls turn about half as fast as today. At today's rates a tank swings its rear out of the line of fire (135 degrees) in 0.5 to 1.2 s, so facing is no commitment. With the new rates it takes 0.9 to 2.3 s.
 
 What this means (time = speed / rate, distance = speed² / (2 x rate)):
 
@@ -124,6 +136,15 @@ Time for one light fighter (20 energy every 0.67 s, all shots hit, no shield rec
 | Broadsword (0 / 100 / 50) | 11 bolts, 6.7 s | 6 bolts, 3.3 s |
 | Claymore (0 / 140 / 70) | 15 bolts, 9.3 s | 8 bolts, 4.7 s |
 
+Friendly fire: bullets of a teammate's heavy autocannon that destroy an undamaged tank. One salvo has 20 bullets and takes 0.6 s.
+
+| Tank | Front or side | Rear |
+| --- | --- | --- |
+| Broadsword | 27, survives a salvo | **14, destroyed by one salvo** |
+| Claymore | 37, survives a salvo | **19, destroyed by one salvo** |
+
+The three tanks with shields survive a full salvo from any side (43 bullets or more from the rear). So an unshielded tank should not drive in front of a teammate's heavy cannon: side by side, or a shielded tank in front, is the safer formation.
+
 ### Bulwark
 
 | Value | Bulwark | Light fighter |
@@ -152,7 +173,7 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 
 - **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
-- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored. If the shield absorbs everything, neither appears.
+- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. Front and side hits get no sign of their own.
 - Speed needs no display: the tank's movement shows it.
 
 ## Out of scope
@@ -160,7 +181,8 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 - Pushing, ramming damage and enemies blocking each other (the rest of C6).
 - Sideways drift for hover tanks, inertia for turning, tilting or track marks.
 - Turrets or inertia for enemies, enemies that flank or lead their aim.
-- Different armour for front and side, rear armour as a value per tank, direction for shields.
+- Different strengths for front and side, and strengths per tank: F-04. F-01 only tells the sides apart (R10).
+- Direction for shields.
 - Gamepad input and the second player (F-02), the barrier (F-03), sound.
 - Changes to weapons, heat, top speeds or other rooms.
 
@@ -181,9 +203,9 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R7: driving head-on into a wall and then reversing starts from speed 0. At 30 degrees to a wall the tank slides along it.
 - [ ] R8: a tank driven at an enemy for 3 s does not get closer than 50 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
-- [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, those at 46, 90 and 180 are not. The turret angle does not change this.
-- [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
-- [ ] R12: a teammate's shot into the rear deals the same damage as one into the front.
+- [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
+- [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front or the side leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
+- [ ] R12: a teammate's bullet (15 physical) takes 6.2 hull from an unshielded tank in the front and 12.4 in the rear. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
 - [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.
 - [ ] R15: the checks for R1, R4 and R5 pass with steps of 1/30, 1/60 and 1/144 s.
 - [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
@@ -200,11 +222,10 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Did you choose between running and reversing, and did it matter? | reverse factor 0.6: up if you never reverse, down if you always do |
 | Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
+| Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
 
 Also watch whether driving sideways at a distance avoids nearly every shot, because enemies aim at the current position. If it does, facing hardly matters against them, and enemies that lead their aim would be the next feature to consider, not a change of these values.
 
 ## Open questions
 
-1. **May the hulls turn about half as fast as today?** Suggestion: yes. The current rates were kept on purpose so that handling feels as before, but at 110 to 270 degrees/s a tank swings its rear out of danger in 0.5 to 1.2 s, so facing is no commitment. If they stay, the turrets have to be faster than the hulls (R2), at 140 to 300 degrees/s, and their delay is hardly noticeable.
-2. **May a sturdy test enemy, the Bulwark, replace one light fighter in room 1?** Suggestion: yes. Without it you can only test the rear armour of your own tank. If not, R14 is dropped.
-3. **Should teammates' hits in the rear count double too?** Suggestion: no. The usual formation, one tank in front and one behind, puts friendly shots into the rear all the time. With the double effect, 14 of the 20 bullets of one heavy autocannon salvo would destroy an undamaged Broadsword. Without it, a full salvo does not. This only shows once F-02 is built.
+None. The answers of 27 Dec 2026 are in the rules and in the decision log of `features/README.md`.

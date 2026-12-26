@@ -9,17 +9,20 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | design | answers of 27 Dec 2026 to be worked in |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | architecture | |
 | F-02 | Second local player | normal | F-01 | planned | |
 | F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | planned | |
+| F-04 | Armour per side: different hull strength for front, side and rear | normal | F-01 | planned | |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
+
+F-04 comes last for now: it keeps the agreed order and can use what playing F-01 to F-03 shows about facing. Its main question, to be answered when it starts: does each side get its own hull points, or do all sides share one pool with a different multiplier per side? Own points would also change the hull bar and the state kept between rooms, so the lane may have to move up to foundation.
 
 ## Backlog
 
 Known issues that no feature covers yet. IDs refer to [the code review](../design/reviews/code-review.md).
 
-- **C6**: tanks drive through each other. Needs a rule for who gives way.
+- **C6**, what F-01 R8 leaves open: enemies still drive through each other, and no tank can push another one out of the way.
 - **C10**: homing missiles can pick a target behind a wall.
 - **C14**: a burst keeps firing after its tank is destroyed.
 - **C16**: the exits of campaign room 6 look swapped. Room 5 leads into it from the left, but the left exit goes to room 1 and the right one back to room 5.
@@ -36,6 +39,11 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, armour per side**: the hull will later get different strengths for front, side and rear. F-01 already tells the three apart. (F-04, F-01)
+- **27 Dec 2026, friendly fire in the rear**: teammates' hits in the rear count double too, because friendly fire should be deadly. The factor of a third stays as a placeholder until two players can test it. (F-01, F-02)
+- **27 Dec 2026, hull turn rates**: hulls turn about half as fast as before, so that facing is a commitment. (F-01)
+- **27 Dec 2026, Bulwark**: a sturdy, slowly turning test enemy replaces one light fighter in room 1. (F-01)
+- **27 Dec 2026, defense mode**: it was only a quick test and is an idea for later. (no feature yet)
 - **27 Dec 2026, build order**: movement comes first, then the second local player, then the barrier. (F-01 to F-03)
 - **26 Dec 2026, friendly fire**: players can hit each other.
 - **26 Dec 2026, changing rooms**: tanks keep the exact state they are in, including ammunition and destroyed equipment.
