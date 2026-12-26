@@ -6,7 +6,6 @@ import { PreloadScene } from './scenes/PreloadScene';
 import TankSelectionScene from './scenes/TankSelectionScene';
 import * as Campaign01 from './scenes/campaign_01/Campaign_01';
 import * as Defense01 from './scenes/defense_01/Defense_01';
-import { HeavyAutoCannonTemplate } from './entities/templates/Weapons';
 
 const isLinux = window.navigator.platform.indexOf("Linux") >= 0
 const renderer = isLinux ? Phaser.CANVAS : Phaser.WEBGL
@@ -45,7 +44,7 @@ const config: Phaser.Types.Core.GameConfig = {
 		height: 1080,
 		/*autoCenter: Phaser.Scale.CENTER_BOTH*/
 	},
-	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Defense01.AllRooms ]
+	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Campaign01.AllRooms, ...Defense01.AllRooms ]
 }
 
 export default new Phaser.Game(config)

@@ -158,8 +158,10 @@ export default abstract class GameplayScene extends BaseScene
 
             console.log(`map size (in pixels): ${this.map.widthInPixels}, ${this.map.heightInPixels}`)
             //this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
-            this.cameras.main.setZoom(1.25)
-            this.cameras.main.centerOn(this.map.widthInPixels / 2, this.map.heightInPixels / 2)
+            if(this.isMapLargerThanScreen) {
+                this.cameras.main.setZoom(1.25)
+                this.cameras.main.centerOn(this.map.widthInPixels / 2, this.map.heightInPixels / 2)
+            }
         }
         this.finishedInitialization = true
     }
@@ -181,6 +183,15 @@ export default abstract class GameplayScene extends BaseScene
         for (let index = 0; index < playerStates.length; index++) {
             this.players[index].importState(playerStates[index])
         }
+    }
+
+    /**
+     * shortcut: the interface is placed in world coordinates and only visible with a fixed camera,
+     * move it to its own scene to show it on maps that need a moving camera.
+     */
+    private get isMapLargerThanScreen()
+    {
+        return this.map.widthInPixels > this.scale.width || this.map.heightInPixels > this.scale.height
     }
 
     private initVisibilityMap()
@@ -302,7 +313,7 @@ export default abstract class GameplayScene extends BaseScene
                 player.tank.hardpoints[i + data.triggeredEquipment.length].equipment = asHardPointEquipment(data.equipment[i])
         }
 
-        if(index === 0) {
+        if(index === 0 && this.isMapLargerThanScreen) {
             this.cameras.main.startFollow(player.body!)
         }
 
