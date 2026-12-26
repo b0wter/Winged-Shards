@@ -144,7 +144,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
 
         if(this.hasHullLeft && remainder.isNonZero)
         {
-            const [remainingHull, remainingDamage] = this.takeSpecificDamage(damage, Damage.EnergyToHull, Damage.PhysicalToHull, Damage.ExplosionToHull, Damage.HeatToHull, this.hull)
+            const [remainingHull, remainingDamage] = this.takeSpecificDamage(remainder, Damage.EnergyToHull, Damage.PhysicalToHull, Damage.ExplosionToHull, Damage.HeatToHull, this.hull)
             remainder = remainingDamage
             hullDamage = this.hull - remainingHull
             this.hull = remainingHull
@@ -152,7 +152,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
 
         if(this.hasStructureLeft && remainder.isNonZero)
         {
-            const [remainingStructure, remainingDamage] = this.takeSpecificDamage(damage, Damage.EnergyToStructure, Damage.PhysicalToStructure, Damage.ExplosionToStructure, Damage.HeatToStructure, this.structure)
+            const [remainingStructure, remainingDamage] = this.takeSpecificDamage(remainder, Damage.EnergyToStructure, Damage.PhysicalToStructure, Damage.ExplosionToStructure, Damage.HeatToStructure, this.structure)
             remainder = remainingDamage
             structureDamage = this.structure - remainingStructure
             this.structure = remainingStructure
@@ -187,7 +187,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         const remainingHitpoints = hitpoints - damageValue * damageMultiplier
         let remainingDamage = 0
         if(remainingHitpoints < 0)
-            remainingDamage = (hitpoints / (damageMultiplier * damageValue)) * damageValue
+            remainingDamage = damageValue - hitpoints / damageMultiplier
         return [Math.max(0, remainingHitpoints), remainingDamage]
     }
 

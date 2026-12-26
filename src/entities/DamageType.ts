@@ -38,8 +38,8 @@ export class Damage
         // Alternative: add properties for the damage and make the scale a property
         // on this object. The getter will then multiply the scale.
         return new Damage(
-            this.energy * x,
             this.physical * x,
+            this.energy * x,
             this.explosion * x,
             this.heat * x
         )
