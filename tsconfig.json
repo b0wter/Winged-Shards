@@ -9,8 +9,6 @@
 		"isolatedModules": true,
 		// Subclasses redeclare fields that base constructors set, so fields must keep assignment semantics.
 		"useDefineForClassFields": false,
-		"experimentalDecorators": true,
-		"emitDecoratorMetadata": true,
 		"skipLibCheck": true,
 		"paths": {
 			"~/*": ["./src/*"]

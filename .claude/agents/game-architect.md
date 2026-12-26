@@ -22,7 +22,6 @@ Winged Shards is a top-down tank shooter in TypeScript on Phaser 4 with arcade p
 - `src/entities/templates/`: content definitions, kept separate from the behaviour they configure.
 - `src/providers/`: narrow interfaces (`IPlayerProvider`, `IEnemyProvider`, `ILineOfSightProvider`, `IInputProvider`) that keep entities and AI from reaching into scene state. `IProviderCollection` expresses friendlies and foes relative to the owner.
 - `src/ai/`, `src/input/`, `src/interface/` (HUD), `src/utilities/`.
-- `src/helpers/DiContainer.ts` and `Types.ts`: an Inversify container that was being introduced. Check how far it is wired in before building on it. The current providers take scene closures as constructor arguments, which a plain `.to(Class)` binding cannot supply.
 
 ## How you work
 
