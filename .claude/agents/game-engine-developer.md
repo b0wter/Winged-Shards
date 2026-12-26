@@ -47,7 +47,8 @@ Check `package.json` and the versions in `node_modules` before relying on an API
 ## Verification
 
 - Run `npm run check` (type check, lint, rule checks, trial build). It must pass; do not add lint warnings.
-- There is no test framework; `npm test` runs the assert-based checks in `tests/`, which load the TypeScript sources through `tests/load.js`. Every rule that works without Phaser gets a check there. Do not add a test framework without asking.
+- `npm test` runs the assert-based checks in `tests/`, which load the TypeScript sources through `tests/load.js`. Every rule that works without Phaser gets a check there. Do not add another test framework.
+- What needs the running game gets a Playwright test in `tests/browser/` (helpers in `game.js`). Let time pass with `game.run(ms)`, never by waiting. Run the files you affect with `npm run test:browser -- <file>`, and all of them before you report a feature.
 - Done means: every acceptance criterion is implemented and covered by a check or a stated manual test, and you report what you built, what you tested and what is open.
 - Run long commands in the foreground and wait for them. Leave nothing running when you report, and never stop the development server on port 8000 if you did not start it.
 - If lint, the build or the dev server fails for reasons unrelated to your task, report it and do not fix it on the side.

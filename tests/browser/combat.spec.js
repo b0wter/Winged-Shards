@@ -1,0 +1,171 @@
+const { test, expect } = require('./game')
+
+test('shots hit at any distance and angle with full damage', async ({ game }) => {
+    await game.start('Wasp')
+    await game.page.evaluate(() => {
+        const enemy = keepOneEnemy(), takeDamage = enemy.takeDamage
+        window.hits = []
+        enemy.takeDamage = function(damage) { hits.push(damage.energy); return takeDamage.call(this, damage) }
+        window.counter = countShots(room().colliders.playerProjectiles)
+    })
+    for(const [distance, angle] of [[20, 0], [45, 0], [45, 30], [90, 90], [250, 0], [250, -35]]) {
+        const [x, y] = [Math.cos(angle * Math.PI / 180), Math.sin(angle * Math.PI / 180)]
+        await game.page.evaluate(([x, y, angle]) => {
+            const player = room().players[0]
+            player.heat = 0
+            player.setAngle(angle)
+            place(player, 900, 500)
+            place(room().enemies[0], 900 + x, 500 + y)
+            hits.length = counter.shots = 0
+        }, [x * distance, y * distance, angle])
+        await game.aim(900 + x * 400, 500 + y * 400)
+        await game.run(50)
+        await game.fire(1200)
+        const { shots, damage } = await game.page.evaluate(() => ({ shots: counter.shots, damage: hits }))
+        expect(shots).toBeGreaterThan(2)
+        expect(damage, `${distance} px at ${angle} degrees`).toEqual(Array(shots).fill(20))
+    }
+})
+
+test('friendly fire does a third of the damage and stops the shot', async ({ game }) => {
+    await game.start('Wasp')
+    const lost = await game.page.evaluate(() => {
+        const [player] = room().players
+        // The second player has a tank without a shield and no input.
+        const template = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === 'Broadsword').template
+        room().registry.set('1', new player._state.constructor(template.instantiate()))
+        const mate = room().createPlayer(900, 400, 0, 1)
+        room().players.push(mate)
+        const enemy = keepOneEnemy()
+        player.setAngle(0)
+        place(player, 700, 400)
+        place(enemy, 1050, 400)
+        const hull = { mate: mate.hull, enemy: enemy.hull }
+        window.lost = () => {
+            const result = { mate: hull.mate - mate.hull, enemy: hull.enemy - enemy.hull, own: player.shieldValue.max - player.shields }
+            Object.assign(hull, { mate: mate.hull, enemy: enemy.hull })
+            return result
+        }
+        return lost()
+    })
+    expect(lost).toEqual({ mate: 0, enemy: 0, own: 0 })
+    await game.aim(1500, 400)
+    await game.run(50)
+
+    await game.fire(50)
+    const blocked = await game.page.evaluate(() => lost())
+    await game.page.evaluate(() => place(room().players[1], 900, 700))
+    await game.fire(50)
+    const free = await game.page.evaluate(() => lost())
+
+    expect(blocked).toEqual({ mate: expect.any(Number), enemy: 0, own: 0 })
+    expect(free).toEqual({ mate: 0, enemy: expect.any(Number), own: 0 })
+    expect(free.enemy).toBeGreaterThan(0)
+    expect(blocked.mate / free.enemy).toBeCloseTo(0.33, 5)
+})
+
+test('enemies shoot through each other', async ({ game }) => {
+    await game.start('Broadsword')
+    const { other, player } = await game.page.evaluate(() => {
+        const [shooter, other, ...rest] = room().enemies
+        rest.forEach(e => e.kill())
+        for(const enemy of [shooter, other])
+            enemy._ai.compute = () => ({ desiredAngle: 180, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
+        place(room().players[0], 700, 400)
+        place(other, 900, 400)
+        place(shooter, 1050, 400)
+        shooter.setAngle(180)
+        shooter.fireWeapon(room().time.now, shooter.equipment[0])
+        window.other = other
+        return { other: other.shields + other.hull, player: room().players[0].hull }
+    })
+    await game.run(1500)
+    expect(await game.page.evaluate(() => other.shields + other.hull)).toBe(other)
+    expect(await game.page.evaluate(() => room().players[0].hull)).toBeLessThan(player)
+})
+
+test('enemies back off without getting into walls', async ({ game }) => {
+    await game.start('Broadsword')
+    await game.page.evaluate(() => {
+        const enemy = keepOneEnemy(true)
+        enemy.fireWeapon = () => {}
+        window.framesInWall = 0
+        room().events.on('postupdate', () => {
+            const isWall = ([x, y]) => (room().collisionLayer.getTileAtWorldXY(enemy.x + x, enemy.y + y, true)?.index ?? 0) !== -1
+            if([[31, 0], [-31, 0], [0, 31], [0, -31]].some(isWall)) framesInWall++
+        })
+    })
+    const setUp = (enemy, player) => game.page.evaluate(([enemy, player]) => {
+        place(room().enemies[0], ...enemy)
+        place(room().players[0], ...player)
+    }, [enemy, player])
+
+    for(const [x, y] of [[190, 0], [-190, 0], [0, 190], [0, -190]]) {
+        await setUp([1000 + x, 500 + y], [1000, 500])
+        await game.run(3500)
+        const distance = await game.page.evaluate(() => Math.hypot(room().enemies[0].x - room().players[0].x, room().enemies[0].y - room().players[0].y))
+        expect(distance, `enemy at ${x}, ${y}`).toBeGreaterThan(290)
+    }
+    for(const [enemy, player] of [[[100, 300], [280, 300]], [[1000, 110], [1000, 300]], [[110, 110], [230, 230]]]) {
+        await setUp(enemy, player)
+        await game.run(2000)
+    }
+    expect(await game.page.evaluate(() => framesInWall)).toBe(0)
+})
+
+test('enemies stop firing once they have lost the player', async ({ game }) => {
+    await game.start('Broadsword')
+    await game.page.evaluate(() => {
+        const enemy = keepOneEnemy(true), [player] = room().players
+        toughen(player)
+        place(player, 900, 300)
+        place(enemy, 1200, 300)
+        window.counter = countShots(room().colliders.enemyProjectiles)
+    })
+    const shotsIn = async ms => {
+        await game.page.evaluate(() => counter.shots = 0)
+        await game.run(ms)
+        return game.page.evaluate(() => counter.shots)
+    }
+    expect(await shotsIn(1500)).toBeGreaterThan(0)
+    await game.page.evaluate(() => place(room().players[0], 200, 850))
+    // Time to drive to the last known position.
+    await game.run(4500)
+    expect(await shotsIn(3000)).toBe(0)
+    await game.page.evaluate(() => place(room().players[0], room().enemies[0].x + 330, room().enemies[0].y))
+    expect(await shotsIn(1500)).toBeGreaterThan(0)
+})
+
+test('shots leave nothing behind', async ({ game }) => {
+    await game.start('Wasp')
+    const colliders = () => game.page.evaluate(() => room().physics.world.colliders.getActive().length)
+    await game.page.evaluate(() => {
+        place(keepOneEnemy(), 1500, 900)
+        place(room().players[0], 200, 300)
+        window.counter = countShots(room().colliders.playerProjectiles)
+    })
+    const before = await colliders()
+    // Two walls, and to the right more free space than the range of the weapon.
+    for(const [x, y] of [[100, 300], [200, 100], [1400, 300]]) {
+        await game.page.evaluate(() => counter.shots = room().players[0].heat = 0)
+        await game.aim(x, y)
+        await game.fire(1500)
+        expect(await game.page.evaluate(() => counter.shots)).toBeGreaterThan(5)
+        expect(await game.page.evaluate(() => room().colliders.allProjectiles.length), `shots left after firing at ${x}, ${y}`).toBe(0)
+    }
+    expect(await colliders()).toBe(before)
+})
+
+test('shields recharge at the rate of the equipment', async ({ game }) => {
+    await game.start('Wasp')
+    const start = await game.page.evaluate(() => {
+        room().enemies.slice().forEach(e => e.kill())
+        const [player] = room().players
+        player.shields = 20
+        return { time: room().time.now, rate: player.tank.allEquipment.reduce((sum, e) => sum + e.statusChangePerDeltaTime(1000).shield, 0) }
+    })
+    await game.run(3000)
+    const { gained, seconds } = await game.page.evaluate(time => ({ gained: room().players[0].shields - 20, seconds: (room().time.now - time) / 1000 }), start.time)
+    expect(start.rate).toBeGreaterThan(0)
+    expect(gained / seconds).toBeCloseTo(start.rate, 1)
+})

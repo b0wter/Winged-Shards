@@ -24,9 +24,20 @@ The game renders with WebGL and falls back to Canvas if WebGL is not available. 
 | `npm run typecheck` | Type check; the build does not do this |
 | `npm run lint` | ESLint |
 | `npm test` | Checks of the game rules (damage, tanks, enemies) |
-| `npm run check` | All of the above checks plus a trial build outside the project |
+| `npm run test:browser` | Plays the game in Firefox and Chromium, see below |
+| `npm run check` | Type check, lint and rule checks, plus a trial build outside the project |
 
 Static assets go into `public/` and are loaded by relative path, e.g. `images/my-image.png`.
+
+## Browser tests
+
+`npm run test:browser` plays the game in Firefox and Chromium with [Playwright](https://playwright.dev). It uses the server on port 8000 and starts one if there is none. The browsers have to be installed once:
+
+```bash
+npx playwright install firefox chromium
+```
+
+The tests control the clock of the game, so they give the same results on a slow computer. `tests/browser/game.js` has the helpers. Without a window, Firefox on Linux has no WebGL and uses Canvas; add `-- --project=firefox --headed` to test WebGL in it.
 
 ## How this project is developed
 
