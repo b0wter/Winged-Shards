@@ -6,11 +6,11 @@ import TankSelectionScene from './scenes/TankSelectionScene';
 import * as Campaign01 from './scenes/campaign_01/Campaign_01';
 import * as Defense01 from './scenes/defense_01/Defense_01';
 
-const isLinux = window.navigator.platform.indexOf("Linux") >= 0
-const renderer = isLinux ? Phaser.CANVAS : Phaser.WEBGL
+// Phaser 4 deprecates Canvas. `?renderer=canvas` only exists to compare both renderers on the same machine.
+const forceCanvas = new URLSearchParams(window.location.search).get('renderer') === 'canvas'
 
 const config: Phaser.Types.Core.GameConfig = {
-	type: renderer,
+	type: forceCanvas ? Phaser.CANVAS : Phaser.WEBGL,
 	width: 1920,
 	height: 1080,
 	backgroundColor: '#000000',
