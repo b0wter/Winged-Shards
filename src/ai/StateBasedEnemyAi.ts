@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { EnemyAi, NavigateBetween } from './EnemyAi';
 import { Enemy } from '~/entities/Enemy';
 import { PlayerEntity } from '~/entities/Player';
@@ -26,7 +27,7 @@ export class StateBasedAiResult
 
 export class OwnerPositionProvider
 {
-    constructor(public readonly point : () => Phaser.Geom.Point,
+    constructor(public readonly point : () => Phaser.Math.Vector2,
                 public readonly angle : () => number,
                 public readonly velocity : () => Phaser.Math.Vector2
                )

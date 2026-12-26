@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import HorizontalStatusBar from './HorizontalStatusBar';
 import { TriggeredEquipment } from '~/entities/TriggeredEquipment';
 import { MagazineProjectileWeapon, Weapon, ProjectileWeapon } from '~/entities/Weapon';

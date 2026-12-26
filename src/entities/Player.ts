@@ -68,9 +68,9 @@ export class PlayerEntity extends PhysicalEntity
             if(e.heatPerTrigger <= this.remainingHeatBudget)
             {
                 const positionCallback = (angleCallback: EquipmentAngleCallback) => { 
-                    const offsetPoint = isHullMounted ? new Phaser.Geom.Point(h.offsetX, h.offsetY) : new Phaser.Geom.Point(h.offsetX + this._turretSprite.x, h.offsetY + this._turretSprite.y)
+                    const offsetPoint = isHullMounted ? new Phaser.Math.Vector2(h.offsetX, h.offsetY) : new Phaser.Math.Vector2(h.offsetX + this._turretSprite.x, h.offsetY + this._turretSprite.y)
                     const offset = Phaser.Math.Rotate(offsetPoint, angleCallback() * Phaser.Math.DEG_TO_RAD)
-                    return new Phaser.Geom.Point(this.x + offset.x, this.y + offset.y)
+                    return new Phaser.Math.Vector2(this.x + offset.x, this.y + offset.y)
                 }
                 const angle = isHullMounted ? hullAngleCallbackFunc(this, h.angle) : turretAngleCallbackFunc(this, h.angle)
                 const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, positionCallback, angle, this._providerCollection, t, this.name, this.team)

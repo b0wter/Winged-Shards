@@ -15,7 +15,7 @@ export default class AiResult
     constructor(private _desiredAngle : number,
                 private _desiredVelocity : Phaser.Math.Vector2,
                 private _equipmentTriggers : [TriggeredEquipment, boolean][],
-                private _route: Phaser.Geom.Point[],
+                private _route: Phaser.Math.Vector2[],
                 private _isVisible: boolean
                )
     {

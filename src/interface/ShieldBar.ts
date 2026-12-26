@@ -1,3 +1,4 @@
+import Phaser from 'phaser'
 import HorizontalStatusBar from './HorizontalStatusBar'
 
 const DefaultBarHeight = 24

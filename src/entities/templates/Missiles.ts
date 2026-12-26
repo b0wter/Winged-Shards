@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { MissileTemplate } from '../Missile';
 import { Damage } from '../DamageType';
 import { Manufacturers } from '~/utilities/Manufacturers';

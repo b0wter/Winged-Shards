@@ -1,3 +1,4 @@
+import Phaser from 'phaser'
 import { ProjectileTemplate } from '../Projectile'
 import { Damage } from '../DamageType'
 import Vector2 = Phaser.Math.Vector2

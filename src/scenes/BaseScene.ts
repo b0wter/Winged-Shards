@@ -13,12 +13,6 @@ export default abstract class BaseScene extends Scene
     protected set numberOfPlayers(count: number) { this._numberOfPlayers = Math.min(Math.max(0, count), 3)}
     private _numberOfPlayers = 1
 
-    navMeshPlugin: any
-    protected get navMesh() 
-    {
-        return this.navMeshPlugin 
-    }
-
     constructor(name: string)
     {
         super(name)
@@ -44,8 +38,8 @@ export default abstract class BaseScene extends Scene
     protected createTilemapLayer(map: Phaser.Tilemaps.Tilemap, definition: TilemapDefinition) //layerName: string, tilesetName: string, tilesetResourceKey: string)
     {
         const tilesetImage = map.addTilesetImage(definition.tilesetName, definition.tilesetRessourceKey)
-        const layer =  map.createLayer(definition.layerName, tilesetImage!)
-        return layer
+        // Without the gpu flag this is always a regular TilemapLayer.
+        return map.createLayer(definition.layerName, tilesetImage!) as Phaser.Tilemaps.TilemapLayer
     }
 
     protected createCollisionTilemapLayer(map: Phaser.Tilemaps.Tilemap, definition: TilemapDefinition) //layerName: string, tilesetName: string, tilesetResourceKey: string)

@@ -1,4 +1,4 @@
-import Point = Phaser.Geom.Point
+import Point = Phaser.Math.Vector2
 
 export interface ILineOfSightProvider
 {

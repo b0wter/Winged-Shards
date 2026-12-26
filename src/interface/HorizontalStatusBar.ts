@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import StatusBar from './StatusBar';
 import * as Constants from './../utilities/Constants'
 

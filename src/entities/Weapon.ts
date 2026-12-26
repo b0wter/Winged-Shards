@@ -113,7 +113,7 @@ export abstract class Weapon extends TriggeredEquipment
                     const parallelSpread = this.spread as Parallel
                     const parallelStart = -(this.projectilesPerShot - 1) * parallelSpread.distanceToNext / 2
                     for(let i = 0; i < this.projectilesPerShot; i++){
-                        const rot = Phaser.Math.Rotate(new Phaser.Geom.Point(0, parallelStart + i * parallelSpread.distanceToNext), angle * Phaser.Math.DEG_TO_RAD)
+                        const rot = Phaser.Math.Rotate(new Phaser.Math.Vector2(0, parallelStart + i * parallelSpread.distanceToNext), angle * Phaser.Math.DEG_TO_RAD)
                         const posX = pos.x + rot.x
                         const posY = pos.y + rot.y
                         this.projectile.instantiate(scene, posX, posY, team, angle, colliderFunc, ownerId, providerCollection, time)

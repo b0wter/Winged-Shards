@@ -1,7 +1,8 @@
+import Phaser from 'phaser'
 import { Manufacturers } from '~/utilities/Manufacturers'
 import { HardPoint, HardPointSize, HardPointType, HardPointPosition } from '../Hardpoint'
 import { TankTemplate } from '../Tank'
-import Point = Phaser.Geom.Point
+import Point = Phaser.Math.Vector2
 import { TripleLaser } from './Weapons'
 
 export class HeavyTankTemplate extends TankTemplate

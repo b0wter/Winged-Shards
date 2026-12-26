@@ -4,7 +4,7 @@ import AiResult from './AiResult';
 import { Enemy } from '~/entities/Enemy';
 import { TriggeredEquipment } from '~/entities/TriggeredEquipment';
 import Phaser from 'phaser'
-import Point = Phaser.Geom.Point
+import Point = Phaser.Math.Vector2
 import RAD_TO_DEG = Phaser.Math.RAD_TO_DEG
 import DEG_TO_RAD = Phaser.Math.DEG_TO_RAD
 import Vector2 = Phaser.Math.Vector2

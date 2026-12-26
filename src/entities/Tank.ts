@@ -95,7 +95,7 @@ export class Tank
                 private readonly _hardpoints: HardPoint[],
                 public readonly spriteKey: string,
                 public readonly turretSpriteKey: string,
-                private readonly _turretOffset: Phaser.Geom.Point,
+                private readonly _turretOffset: Phaser.Math.Vector2,
                 public readonly manufacturer: Manufacturers,
                 public readonly modelName: string
                )
@@ -171,7 +171,7 @@ export abstract class TankTemplate
     public abstract angularSpeed: number
     public abstract turretAngularSpeed: number
     public abstract hardpoints: HardPoint[] 
-    public abstract turretOffset: Phaser.Geom.Point
+    public abstract turretOffset: Phaser.Math.Vector2
     public abstract description: string
 
     public instantiate()

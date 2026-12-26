@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { Enemy, VisibilityChangedCallback } from './Enemy';
 
 export class EnemyMarker extends Phaser.Physics.Arcade.Image

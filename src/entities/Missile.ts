@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { Projectile, ProjectileTemplate } from './Projectile';
 import PhysicalEntity from './PhysicalEntity';
 import { IProviderCollection } from '~/providers/EntityProvider';
@@ -11,7 +12,7 @@ export class Missile extends Projectile
 {
     private _lastTarget? : PhysicalEntity
 
-    public get point() { return new Phaser.Geom.Point(this.x, this.y) }
+    public get point() { return new Phaser.Math.Vector2(this.x, this.y) }
     public readonly maxSpeed;
     
     private lastLineOfSightUpdate = 0

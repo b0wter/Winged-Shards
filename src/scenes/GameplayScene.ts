@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import BaseScene from './BaseScene';
 import { PlayerEntity, PlayerState } from '~/entities/Player';
 import { Enemy } from '~/entities/Enemy';
@@ -150,7 +151,7 @@ export default abstract class GameplayScene extends BaseScene
             this.heightsLayer = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
             this.objectivesLayer = this.map.objects.find(l => l.name === GameplayScene.ObjectivesTag)
             this.navmeshLayer = this.map.getObjectLayer("navmesh")!
-            this.navigation = new Navigation(this.navMesh.buildMeshFromTiled("mesh", this.navmeshLayer, 16))
+            this.navigation = new Navigation(this.navmeshLayer, 16)
             this.tilemapDefinitions.forEach(def => this.layers.push(this.createTilemapLayer(this.map, def)!))
             this.createEntities(this.map.objects)
             this.userInputs.push(new KeyboardMouseInput(this, this.players[0]))
@@ -423,7 +424,7 @@ export default abstract class GameplayScene extends BaseScene
         this.scene.switch(sceneName)
     }
 
-    protected computeLineOfSight(from: Phaser.Geom.Point, to: Phaser.Geom.Point)
+    protected computeLineOfSight(from: Phaser.Math.Vector2, to: Phaser.Math.Vector2)
     {
         const ray = new Phaser.Geom.Line(from.x, from.y, to.x, to.y)
         return this.computeWallIntersection(ray)
@@ -435,7 +436,7 @@ export default abstract class GameplayScene extends BaseScene
         return tiles.every(t => t.index === -1)
     }
 
-    protected computeTileVisibility(point: Phaser.Geom.Point)
+    protected computeTileVisibility(point: Phaser.Math.Vector2)
     {
         const v = this.map.worldToTileXY(point.x, point.y)
         return this.tileVisiblity[v!.x][v!.y]

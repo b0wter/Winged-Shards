@@ -3,7 +3,7 @@ import AiResult from './AiResult';
 import { PlayerEntity } from '~/entities/Player';
 import { Enemy } from '~/entities/Enemy';
 import Phaser from 'phaser'
-import Point = Phaser.Geom.Point
+import Point = Phaser.Math.Vector2
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver';
 
 export type NavigateBetween = (a: Point, b: Point) => Point[]

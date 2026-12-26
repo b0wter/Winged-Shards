@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import InterfaceScene from './InterfaceScene';
 import * as Prefits from '~/entities/templates/PrefitTanks'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants';
@@ -237,10 +238,10 @@ export default class TankSelectionScene extends InterfaceScene
         return new SelectorBox(prefit, backgroundRectangle, borderRectangle, hullImage, hullTurret, manufacturer, modelName, description, index, index < this.numberOfPlayers ? index : -1)
     }
 
-    private computeTankPosition(index: number) : Phaser.Geom.Point
+    private computeTankPosition(index: number) : Phaser.Math.Vector2
     {
-        const position = new Phaser.Geom.Point(index % this.tankSelectorColumnCount, Math.floor(index / 7))
-        const worldPosition = new Phaser.Geom.Point(this.tankSelectorXOffset + position.x * (this.tankSelectorWidth + this.tankSelectorXMargin) + this.tankSelectorWidth / 2, this.tankSelectorYOffset + position.y * (this.tankSelectorHeight + this.tankSelectorYMargin) + this.tankSelectorHeight / 2)
+        const position = new Phaser.Math.Vector2(index % this.tankSelectorColumnCount, Math.floor(index / 7))
+        const worldPosition = new Phaser.Math.Vector2(this.tankSelectorXOffset + position.x * (this.tankSelectorWidth + this.tankSelectorXMargin) + this.tankSelectorWidth / 2, this.tankSelectorYOffset + position.y * (this.tankSelectorHeight + this.tankSelectorYMargin) + this.tankSelectorHeight / 2)
         return worldPosition
     }
 

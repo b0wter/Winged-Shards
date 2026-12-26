@@ -1,5 +1,4 @@
 import Phaser from 'phaser'
-import PhaserNavMeshPlugin from "phaser-navmesh";
 
 import { DefeatScene } from './scenes/DefeatScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -15,11 +14,6 @@ const config: Phaser.Types.Core.GameConfig = {
 	width: 1920,
 	height: 1080,
 	backgroundColor: '#000000',
-	plugins: {
-		scene: [
-		  { key: "NavMeshPlugin", plugin: PhaserNavMeshPlugin, mapping: "navMeshPlugin", start: true }
-		]
-	},	
 	physics: {
 		default: 'arcade',
 		arcade: {

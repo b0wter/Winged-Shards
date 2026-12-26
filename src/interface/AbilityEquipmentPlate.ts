@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { TriggeredEquipment } from '~/entities/TriggeredEquipment';
 import MiniCooldownBar from './MiniCooldownBar';
 import { AbilityEquipment } from '~/entities/AbilityEquipment';

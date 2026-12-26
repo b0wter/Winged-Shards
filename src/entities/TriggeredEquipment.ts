@@ -1,3 +1,4 @@
+import Phaser from 'phaser'
 import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Equipment } from './Equipment'
@@ -11,7 +12,7 @@ export type EquipmentCooldownChangedCallback = (equipment: TriggeredEquipment, r
 export type EquipmentCooldownFinishedCallback = (equipment: TriggeredEquipment) => void
 
 export type EquipmentAngleCallback = () => number
-export type EquipmentPositionCallback = (angle: EquipmentAngleCallback) => Phaser.Geom.Point
+export type EquipmentPositionCallback = (angle: EquipmentAngleCallback) => Phaser.Math.Vector2
 export type EquipmentNumberOfUsageCallback = (equipment: TriggeredEquipment, usesLeft: number) => void
 
 export abstract class TriggeredEquipment extends Equipment

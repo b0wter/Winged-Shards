@@ -70,7 +70,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     public get remainingHeatBudget() { return this.heatValue.remaining }
     private _heat: ClampedNumber
 
-    public get point() { return new Phaser.Geom.Point(this.x, this.y) }
+    public get point() { return new Phaser.Math.Vector2(this.x, this.y) }
 
     public get vector() { return new Phaser.Math.Vector2(this.x, this.y) }
 

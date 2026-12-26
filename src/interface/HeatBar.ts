@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import VerticalStatusBar from './VerticalStatusBar';
 
 const DefaultBarWidth = 64

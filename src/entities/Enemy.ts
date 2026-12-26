@@ -7,7 +7,7 @@ import DefaultEnemyAi from '~/ai/DefaultEnemyAi'
 import { TriggeredEquipment } from './TriggeredEquipment'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
-import Point = Phaser.Geom.Point
+import Point = Phaser.Math.Vector2
 import InitialPosition from '~/utilities/InitialPosition'
 import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
@@ -103,7 +103,7 @@ export class Enemy extends PhysicalEntity
         //this.debugRouteElements(this.point, ai.route)
     }
 
-    public seesPointFromAllEdges(point: Phaser.Geom.Point) : boolean
+    public seesPointFromAllEdges(point: Phaser.Math.Vector2) : boolean
     {
         const w = this.width / 2
         const h = this.height / 2
@@ -116,7 +116,7 @@ export class Enemy extends PhysicalEntity
     private fireWeapon(t: number, e: TriggeredEquipment)
     {
         const angle = () => this.angle
-        const position = (_: any) => new Phaser.Geom.Point(this.x, this.y)
+        const position = (_: any) => new Phaser.Math.Vector2(this.x, this.y)
 
         if(this.remainingHeatBudget >= e.heatPerTrigger)
         {
@@ -125,7 +125,7 @@ export class Enemy extends PhysicalEntity
         }
     }
 
-    private debugRouteElements(start: Phaser.Geom.Point, route: Phaser.Geom.Point[])
+    private debugRouteElements(start: Phaser.Math.Vector2, route: Phaser.Math.Vector2[])
     {
         this._debugRouteElements.forEach(x => x.destroy())
         if(route.length <= 1) {
