@@ -15,7 +15,7 @@ You are a senior game development architect. You have shipped games and lived wi
 
 ## The codebase
 
-Winged Shards is a top-down tank shooter in TypeScript on Phaser 3 with arcade physics. Read the relevant code before deciding; it is the source of truth, not this summary.
+Winged Shards is a top-down tank shooter in TypeScript on Phaser 4 with arcade physics. Read the relevant code before deciding; it is the source of truth, not this summary.
 
 - `src/scenes/`: `GameplayScene` is the abstract base of every room and the largest class. It owns entity lifecycle, spawning, line of sight and fog, room switching and the defeat flow. Rooms subclass it (`campaign_01/`, `defense_01/`).
 - `src/entities/`: `PhysicalEntity` is the base of `PlayerEntity` and `Enemy`. A `Tank` has `HardPoint`s that hold `Equipment` (weapons, abilities, shield generators, engines, heat exchangers).
