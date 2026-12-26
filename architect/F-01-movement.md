@@ -1,0 +1,117 @@
+# F-01 Movement: architecture
+
+- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Feature:** [F-01](../features/F-01-movement.md)
+- **Builds on:** [ADR-001](ADR-001-game-rules.md) (where rules live, fixed steps, who owns state)
+
+## Overview
+
+Two new files hold the rules. Entities call them, and the room only passes on the physics step.
+
+```ts
+// src/rules/movement.ts
+export interface Vector { readonly x: number; readonly y: number }
+
+export interface DriveValues {          // Tank fits this
+    readonly maxSpeed: number
+    readonly acceleration: number
+    readonly braking: number
+    readonly angularSpeed: number
+    readonly turretAngularSpeed: number
+}
+export interface DriveInput {
+    readonly throttle: number           // 1 forwards, -1 backwards
+    readonly steering: number           // 1 right, -1 left
+    readonly aim: number                // direction in the room
+}
+export interface Motion {
+    readonly speed: number              // along the hull, negative in reverse
+    readonly hull: number               // direction in the room
+    readonly turret: number             // relative to the hull
+}
+
+export function drive(motion: Motion, values: DriveValues, input: DriveInput, seconds: number): Motion   // R1, R2, R4 to R6
+export function speedAfterObstacles(speed: number, velocityLeft: Vector): number                          // R7
+export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]): Vector  // R8
+
+// src/rules/damage.ts, together with Damage and the multipliers from src/entities/DamageType.ts
+export type HitSide = 'front' | 'side' | 'rear'
+export interface HitPoints { readonly shield: number; readonly hull: number; readonly structure: number }
+
+export function hitSide(flightDirection: number, hullDirection: number): HitSide          // R10
+export function takeHit(points: HitPoints, damage: Damage, side: HitSide): HitPoints      // R11, returns what is left
+```
+
+The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next to the rear factor, so that R12 can be checked.
+
+## Driving
+
+**Order within one physics step.** The order is what makes R7 and R8 work:
+
+1. Phaser moves the bodies with the velocities from the previous step, stops them at walls and reports hits.
+2. The step event fires. The room calls `step(seconds)` on every player and enemy.
+3. A player tank adjusts its speed to what is left of its velocity, reads the input, calls `drive` and sets the velocity along the hull.
+4. Every tank drops the part of its velocity that leads into a contact.
+
+**Walls and contact share one path (R7, R8).** Phaser decides *that* a wall blocks and sets that part of the body's velocity to 0. Our contact rule does the same to the velocity for tanks. At the start of the next step, `speedAfterObstacles` compares the velocity that is left with the tank's speed: less than half left means speed 0, otherwise the speed stays. It does not matter who took the rest, and nobody has to read collision flags.
+
+**The three colliders between tanks go away** (`ColliderCollection.ts:58-60`). They only set velocities to 0 after the bodies have moved. Today the next frame overwrites that. With this design it would stop every tank whose 64 px box touches another one, before R8 applies. Collisions with walls and hits stay as they are.
+
+**Constraints**
+
+- Contact uses the centres of the bodies. The positions of the entities are one step behind during the step event.
+- A tank between two others must not be pushed into the first by the correction for the second. If the remaining velocity still leads towards one of them, the tank stands still.
+- Two tanks on exactly the same spot have no direction to each other. Then nothing is blocked, so both can leave.
+- Enemies only avoid players. They take them from `players` of their provider collection, not from `foes`, because spawned enemies in defense mode get the collection of the player (A5).
+- Enemies keep thinking and turning once per frame. `Enemy.update` only stores the velocity it wants, and `step` applies it. Setting it directly would skip the contact rule for the first step of a frame.
+- `Phaser.Math.Angle.ShortestBetween` turns counter-clockwise when the aim is exactly opposite. R1 wants clockwise.
+
+## State and rooms (R9)
+
+`PlayerEntity` owns speed and turret angle. The hull direction stays the angle of the Phaser object. Each room has its own player entity, so a first visit starts at rest by itself. On a return, `GameplayScene.resume()` tells its players to stand still: speed and velocity 0, turret forward. `resume()` already runs exactly once per return, called by the room that is being left (`GameplayScene.ts:378`). `PlayerState` gets none of this.
+
+The room registers the step event once, in the first-time part of `create()`. Phaser removes the listener when the scene shuts down, and a sleeping room gets no steps.
+
+## Hits
+
+- **Who decides the side.** The projectile knows its flight direction (the velocity of its body, not its angle), the target knows where its hull faces. So `takeDamage(damage, flightDirection)` works out the side and hands it to `takeHit`. `DamageDealt` carries the side for the feedback.
+- **F-04.** Everything that depends on the side is inside `takeHit`. Other multipliers per side change only that function. Separate points per side would also change `HitPoints` and what is stored, but no caller of `takeDamage`.
+- **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
+- The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
+- **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
+
+## Values
+
+- Tanks: `acceleration` and `braking` are new in `TankTemplate`. `turretAngularSpeed` exists and is finally used. The reverse factor, the contact distance and the rear factor are the same for all tanks and are constants in the rules.
+- Enemies: `EnemyTemplate` gets the turn rate and the preferred minimum distance, 0 for "never backs off". The AI itself stays fixed in `Enemy` (A11 waits for a second behaviour).
+- The Bulwark is a new template plus one changed map object, in both `campaign_01_room_001.json` and the `.tmx` it is exported from.
+
+## Steps
+
+Each step is playable, passes all checks and adapts the browser tests it affects.
+
+1. **Turret and ring** (R1 to R3): `movement.ts`, the lint rule, the step event, the turret part of R9. The new hull rates belong here and not in step 2: with today's 270 degrees/s, the hull would drag the turret along and break R2.
+2. **Driving and contact** (R4 to R9): speed, walls, contact, removal of the three colliders, enemies apply their velocity in the step.
+3. **Rear armour and Bulwark** (R10 to R14), in two commits: first move the damage rule to `damage.ts` with unchanged results, then add the sides, the feedback and the enemy values.
+
+Two browser tests are known to break: aiming expects the turret on target after 100 ms (`view.spec.js:58`), and the damage test replaces `takeDamage` with a version that passes on one argument only (`combat.spec.js:8`).
+
+## What is checked where
+
+| Without Phaser, in `npm test` | In the running game |
+| --- | --- |
+| R1, R2, R4, R5 with steps of 1/30, 1/60 and 1/144 s | R3, R6, and that the values of the templates reach the tank |
+| R7: what a given loss of velocity does to the speed | R7: head-on, and sliding at 30 degrees along walls in both axes, over several tiles without getting caught |
+| R8: one and two neighbours, same spot, moving away | R8: against a standing and an approaching enemy, starting inside each other |
+| R10 to R12, including 180 / -180 degrees | R9: first visit and return; R13, R14 |
+| Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
+
+## Costs and risks
+
+- Driving code of a tank is split between `step` and `update`. The next person has to know which is which, so it needs a comment at `step`.
+- **Contact overshoot:** the block starts at the first step below 56 px, so tanks get up to one step closer. That is 4.4 px for the fastest regular pair (Wasp against a charging light fighter), within the 50 px of the acceptance criteria. Only the test tank against a charging fighter can reach 48.
+- **Enemies at walls:** they do not collide with walls, they follow routes. Sliding along a player could push one a few pixels into a wall. The route search tolerates small distances. To be watched in QA, no code in advance.
+
+## What would change this design
+
+If turning looks jerky on the user's screen because it follows the physics step, only the drawing of hull and turret needs smoothing. The rules stay.
