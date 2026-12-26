@@ -3,10 +3,11 @@
 	"version": "1.0.0",
 	"description": "A template project for Phaser3 using Parceljs",
 	"scripts": {
-		"start": "parcel src/index.html -p 8000",
-		"build": "parcel build src/index.html --out-dir docs --log-level 3",
-		"test": "echo \"Error: no test specified\" && exit 1",
-		"lint": "eslint ./src --ext .js,.jsx,.ts,.tsx"
+		"start": "vite",
+		"build": "vite build",
+		"typecheck": "tsc",
+		"lint": "eslint src",
+		"test": "node tests/damage.check.js"
 	},
 	"author": "supertommy",
 	"license": "MIT",
@@ -16,39 +17,18 @@
 	},
 	"homepage": "https://github.com/ourcade/phaser3-parcel-template",
 	"devDependencies": {
-		"@typescript-eslint/eslint-plugin": "^2.34.0",
-		"@typescript-eslint/parser": "^2.34.0",
-		"cssnano": "^4.1.10",
-		"eslint": "^6.8.0",
-		"minimist": ">=1.2.6",
-		"parcel-plugin-clean-easy": "^1.0.2",
-		"parcel-plugin-static-files-copy": "^2.5.0",
-		"typescript": "^3.9.7"
+		"@eslint/js": "^10.0.1",
+		"eslint": "^10.17.0",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.77.0",
+		"vite": "^8.4.6"
 	},
 	"dependencies": {
-		"ansi-regex": ">=5.0.1",
-		"browserslist": ">=4.16.5",
-		"color-string": ">=1.5.5",
-		"glob-parent": ">=6.0.1",
 		"guid-typescript": "^1.0.9",
 		"inversify": "^6.2.1",
-		"is-svg": ">=4.3.0",
 		"mrpas": "^2.0.0",
-		"normalize-url": ">=4.5.1",
-		"nth-check": ">=2.0.1",
-		"parcel-bundler": "^1.12.5",
-		"phaser": "^3.24.1",
+		"phaser": "^3.87.0",
 		"phaser-navmesh": "^2.0.5",
-		"postcss": ">=7.0.36",
-		"reflect-metadata": "^0.2.2",
-		"terser": ">=5.14.2",
-		"ts-nameof": "^5.0.0"
-	},
-	"parcelCleanPaths": [
-		"dist"
-	],
-	"staticFiles": {
-		"staticPath": "public",
-		"watcherGlob": "**"
+		"reflect-metadata": "^0.2.2"
 	}
 }

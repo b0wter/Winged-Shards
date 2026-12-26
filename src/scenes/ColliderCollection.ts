@@ -46,8 +46,8 @@ export class ColliderCollection
 
     private addCollisionCallbacks(playerHitsPlayer, playerHitsEnemy, enemyHitsEnemy, enemyHitsPlayer)
     {
-        this._scene.physics.add.collider(this.playerProjectiles, this.environment, (a, _) => { this.playerProjectiles.remove(a); (a as Projectile).kill()})
-        this._scene.physics.add.collider(this.enemyProjectiles, this.environment, (a, _) => { this.enemyProjectiles.remove(a); (a as Projectile).kill()})
+        this._scene.physics.add.collider(this.playerProjectiles, this.environment, (a, _) => { this.playerProjectiles.remove(a as Projectile); (a as Projectile).kill()})
+        this._scene.physics.add.collider(this.enemyProjectiles, this.environment, (a, _) => { this.enemyProjectiles.remove(a as Projectile); (a as Projectile).kill()})
         this._scene.physics.add.collider(this.playerProjectiles, this.enemies, playerHitsEnemy)
         this._scene.physics.add.collider(this.playerProjectiles, this.players, playerHitsPlayer)
         this._scene.physics.add.collider(this.enemyProjectiles, this.players, enemyHitsPlayer)

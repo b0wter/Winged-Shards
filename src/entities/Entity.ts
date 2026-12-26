@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import { Teams } from './Teams'
-import NameOf from 'ts-nameof'
 
 export default abstract class Entity extends Phaser.GameObjects.GameObject 
 {

@@ -26,7 +26,6 @@ export default abstract class BaseScene extends Scene
 
     preload()
     {
-        this.load.setBaseURL('http://localhost:8000')
         const pairs = this.createPreloadRessourcePairs()
         pairs.images.forEach(x => this.load.image(x.key, x.filename))
         pairs.spritesheets.forEach(x => this.load.spritesheet(x.key, x.filename, x.options))

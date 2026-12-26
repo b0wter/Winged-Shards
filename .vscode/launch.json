@@ -10,12 +10,7 @@
             "request": "launch",
             "name": "Launch Chrome against localhost",
             "url": "http://localhost:8000",
-            "webRoot": "${workspaceFolder}/dist",
-            "breakOnLoad": true,
-            "sourceMapPathOverrides": {
-              "/__parcel_source_root/*": "${webRoot}/*"
-            }
-
+            "webRoot": "${workspaceFolder}/src"
         }
     ]
 }
