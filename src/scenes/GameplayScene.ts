@@ -446,7 +446,7 @@ export default abstract class GameplayScene extends BaseScene
             return
         this.lastVisibilityCheck = t
 
-        this.tileVisiblity.map((row) => row.map(r => r = false))
+        this.tileVisiblity.forEach(row => row.fill(false))
 
         for(let x = 0; x < map.width; x++) {
             for(let y = 0; y < map.height; y++) {

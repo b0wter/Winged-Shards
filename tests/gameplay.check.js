@@ -1,5 +1,7 @@
 // Run with: node tests/gameplay.check.js
 const assert = require('assert')
+const fs = require('fs')
+const path = require('path')
 require('./load')
 
 const print = console.log
@@ -12,6 +14,7 @@ const { HoverScout, AllPrefits } = require('../src/entities/templates/PrefitTank
 const { PlayerState } = require('../src/entities/Player.ts')
 const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
 const { Projectile } = require('../src/entities/Projectile.ts')
+const { Missile } = require('../src/entities/Missile.ts')
 const { Damage } = require('../src/entities/DamageType.ts')
 
 // A tank without shield has 0 % shield, not NaN.
@@ -81,5 +84,45 @@ const piercing = shot({ _pierces: true })
 piercing.hit(foe)
 assert.deepStrictEqual([piercing.destroyed, piercing.canHit(foe), piercing.canHit(target('other', 'enemies'))], [undefined, false, true])
 assert(shot({ _pierces: true, _pierceHitsContinuously: true, piercedEnemyIds: [] }).canHit(foe))
+
+// Homing missiles turn to the nearest enemy that they can see, and keep it for as long as the team sees it.
+const enemyAt = (x, y) => ({ active: true, x, y, point: new Point(x, y) })
+const [hidden, near, far] = [enemyAt(100, 0), enemyAt(0, 300), enemyAt(0, -500)]
+const [unseenByMissile, unseenByTeam] = [new Set([hidden]), new Set()]
+const seen = (set, point) => ![...set].some(e => e.point.equals(point))
+const missile = Object.assign(Object.create(Missile.prototype), { x: 0, y: 0, angle: 0, rotation: 0, isHoming: true, _createdAt: 0, activationDelay: 0, acquisitionRange: 1000, angularSpeed: 80, setVelocityX() {}, setVelocityY() {} })
+const foes = [far, hidden, near]
+const targetOfMissile = () => {
+    missile.internalUpdate(1000, 16, { foes: { all: () => foes }, los: { seesPoint: from => seen(unseenByMissile, from), isVisiblePoint: point => seen(unseenByTeam, point) } })
+    return missile._lastTarget
+}
+assert.strictEqual(targetOfMissile(), near)
+assert(missile.angle > 0)
+unseenByMissile.add(near)
+assert.strictEqual(targetOfMissile(), near)
+unseenByTeam.add(near)
+assert.strictEqual(targetOfMissile(), far)
+far.active = false
+foes.shift()
+assert.strictEqual(targetOfMissile(), undefined)
+
+// The exit next to which the players enter a room leads back to where they came from.
+const maps = path.join(__dirname, '../public/maps')
+const rooms = new Map(fs.readdirSync(maps).filter(f => /^campaign_.*\.json$/.test(f)).map(file => {
+    const { layers } = JSON.parse(fs.readFileSync(path.join(maps, file), 'utf8'))
+    const objects = name => layers.find(l => l.name === name).objects
+    const exits = objects('objectives').filter(o => o.type === 'objectives_change_room')
+        .map(o => ({ ...o, target: o.properties.find(p => p.name === 'target').value.toLowerCase() }))
+    return [path.basename(file, '.json'), { exits, spawn: objects('entities').find(o => o.type === 'spawn_player') }]
+}))
+assert(rooms.size > 6)
+for(const [name, { exits, spawn }] of rooms) {
+    exits.forEach(e => assert(rooms.has(e.target), `${name} leads to ${e.target}`))
+    const entrance = exits.find(e => spawn.x >= e.x && spawn.x <= e.x + e.width && spawn.y >= e.y && spawn.y <= e.y + e.height + 32)
+    // The campaign starts in the first room, away from its exits.
+    assert.strictEqual(entrance === undefined, name === 'campaign_01_room_001', `${name}: players start next to an exit`)
+    if(entrance)
+        assert(rooms.get(entrance.target).exits.some(e => e.target === name), `${name}: the entrance leads to ${entrance.target}, which has no exit back`)
+}
 
 print('gameplay checks passed')

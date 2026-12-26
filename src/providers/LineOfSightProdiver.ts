@@ -3,7 +3,7 @@ import Point = Phaser.Math.Vector2
 export interface ILineOfSightProvider
 {
     seesPoint(from: Point, to: Point) : boolean
-    isVisiblePoint(p: Point)
+    isVisiblePoint(p: Point) : boolean
 }
 
 export class SceneLineOfSightProvider implements ILineOfSightProvider
@@ -27,6 +27,6 @@ export class SceneLineOfSightProvider implements ILineOfSightProvider
      */
     public isVisiblePoint(p: Point)
     {
-        this._tileVisibility(p)
+        return this._tileVisibility(p)
     }
 }

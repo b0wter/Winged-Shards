@@ -80,8 +80,10 @@ export abstract class Weapon extends TriggeredEquipment
                               equipmentPosition: EquipmentPositionCallback, 
                               angleFunc: EquipmentAngleCallback, 
                               providerCollection: IProviderCollection,
-                              time: number, ownerId: string, team: Teams) {
+                              time: number, owner: PhysicalEntity) {
         const fire = () => { 
+            // The remaining shots of a burst are lost with the tank.
+            if(owner.active === false) return
             const pos = equipmentPosition(angleFunc)
             const angle = angleFunc()
             switch(this.spread.kind)
@@ -90,7 +92,7 @@ export abstract class Weapon extends TriggeredEquipment
                     if(this.projectilesPerShot > 1)
                         console.warn("Triggered a weapon with multiple shots but no spread! Is this what you want? The projectiles will overlay.")
                     for(let i = 0; i < this.projectilesPerShot; i++)
-                        this.projectile.instantiate(scene, pos.x, pos.y, team, angle, colliderFunc, ownerId, providerCollection, time)
+                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle, colliderFunc, owner.name, providerCollection, time)
                     break
                 case "Angular":
                     if(this.projectilesPerShot === 1)
@@ -98,13 +100,13 @@ export abstract class Weapon extends TriggeredEquipment
                     const angularSpread = this.spread as Angular
                     const angularStart = -(this.projectilesPerShot - 1) * angularSpread.degreesDistance / 2
                     for(let i = 0; i < this.projectilesPerShot; i++)
-                        this.projectile.instantiate(scene, pos.x, pos.y, team, angle + angularStart + i * angularSpread.degreesDistance, colliderFunc, ownerId, providerCollection, time)
+                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle + angularStart + i * angularSpread.degreesDistance, colliderFunc, owner.name, providerCollection, time)
                     break
                 case "Random":
                     const randomSpread = this.spread as Random
                     for(let i = 0; i < this.projectilesPerShot; i++) {
                         const s = Math.random() * randomSpread.maxDegrees
-                        this.projectile.instantiate(scene, pos.x, pos.y, team, angle + s - randomSpread.maxDegrees / 2, colliderFunc, ownerId, providerCollection, time)
+                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle + s - randomSpread.maxDegrees / 2, colliderFunc, owner.name, providerCollection, time)
                     }
                     break
                 case "Parallel":
@@ -116,13 +118,13 @@ export abstract class Weapon extends TriggeredEquipment
                         const rot = Phaser.Math.Rotate(new Phaser.Math.Vector2(0, parallelStart + i * parallelSpread.distanceToNext), angle * Phaser.Math.DEG_TO_RAD)
                         const posX = pos.x + rot.x
                         const posY = pos.y + rot.y
-                        this.projectile.instantiate(scene, posX, posY, team, angle, colliderFunc, ownerId, providerCollection, time)
+                        this.projectile.instantiate(scene, posX, posY, owner.team, angle, colliderFunc, owner.name, providerCollection, time)
                     }
                     break
             }
         }
 
-        if(team !== Teams.Players) this.cooldownModifier = 2
+        if(owner.team !== Teams.Players) this.cooldownModifier = 2
 
         let configuredFire : () => void
         if(this.shotsPerTrigger > 1)
@@ -167,9 +169,9 @@ export abstract class ProjectileWeapon extends Weapon
         return this.ammo.current > 0
     }
 
-    protected internalTrigger(scene: GameplayScene, colliderFunc: AddProjectileFunc, equipmentPosition: EquipmentPositionCallback, angleFunc: EquipmentAngleCallback, providerCollection: IProviderCollection, time: number, ownerId: string, team: Teams)
+    protected internalTrigger(scene: GameplayScene, colliderFunc: AddProjectileFunc, equipmentPosition: EquipmentPositionCallback, angleFunc: EquipmentAngleCallback, providerCollection: IProviderCollection, time: number, owner: PhysicalEntity)
     {
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, ownerId, team)
+        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
         this.ammo.current -= 1
         this.triggerNumberOfUsesCallbacks(this.ammo.current)
     }
@@ -212,9 +214,9 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
         return super.canBeTriggered && this._isReloadingMagazine === false && this._shotsLeftInMagazine !== 0
     }
 
-    protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, ownerId, team)
+    protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, owner)
     {
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, ownerId, team)
+        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
         this._shotsLeftInMagazine--
         if(this._shotsLeftInMagazine === 0 && this.ammo.current !== 0)
             this.reload(time)

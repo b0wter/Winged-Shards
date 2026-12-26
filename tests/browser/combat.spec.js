@@ -136,6 +136,43 @@ test('enemies stop firing once they have lost the player', async ({ game }) => {
     expect(await shotsIn(1500)).toBeGreaterThan(0)
 })
 
+for(const side of ['player', 'enemy'])
+    test(`a burst stops when the ${side} that fires it is destroyed`, async ({ game }) => {
+        await game.start('Broadsword')
+        const burst = await game.page.evaluate(side => {
+            const [player] = room().players, enemy = keepOneEnemy()
+            const [weapon] = player.tank.allEquipment
+            place(player, 700, 400)
+            place(enemy, 1050, 700)
+            window.counter = countShots(room().colliders[`${side}Projectiles`])
+            window.shooter = side === 'player' ? player : enemy
+            weapon.lastUsedAt = -1e6
+            if(side === 'player')
+                player.triggerEquipmentGroup(player.tank.triggeredEquipmentGroup(0), room().time.now)
+            else
+                enemy.fireWeapon(room().time.now, weapon)
+            return weapon.shotsPerTrigger
+        }, side)
+        await game.run(150)
+        const shots = await game.page.evaluate(() => { shooter.kill(); return counter.shots })
+        expect(shots).toBeGreaterThan(0)
+        expect(shots).toBeLessThan(burst)
+        await game.run(1000)
+        expect(await game.page.evaluate(() => counter.shots)).toBe(shots)
+    })
+
+test('places out of sight no longer count as visible', async ({ game }) => {
+    await game.start('Broadsword')
+    const isVisible = async (x, y) => {
+        await game.page.evaluate(([x, y]) => place(room().players[0], x, y), [x, y])
+        await game.run(700)
+        return game.page.evaluate(() => room().lineOfSightProvider.isVisiblePoint({ x: 1200, y: 300 }))
+    }
+    await game.page.evaluate(() => { keepOneEnemy(); room().objectivesLayer = undefined })
+    expect(await isVisible(900, 300)).toBe(true)
+    expect(await isVisible(200, 850)).toBe(false)
+})
+
 test('shots leave nothing behind', async ({ game }) => {
     await game.start('Wasp')
     const colliders = () => game.page.evaluate(() => room().physics.world.colliders.getActive().length)

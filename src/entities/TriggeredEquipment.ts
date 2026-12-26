@@ -1,5 +1,4 @@
 import Phaser from 'phaser'
-import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Equipment } from './Equipment'
 import { CurrentStatusChange } from './StatusChanges'
@@ -55,12 +54,11 @@ export abstract class TriggeredEquipment extends Equipment
                    angle: EquipmentAngleCallback, 
                    providerCollection: IProviderCollection,
                    time: number, 
-                   ownerId: string, 
-                   team: Teams) : number
+                   owner: PhysicalEntity) : number
     {
         const passed = time - this.lastUsedAt
         if(passed > this.completeCooldown * this.cooldownModifier && this.canBeTriggered && this.isDestroyed === false) {
-            this.internalTrigger(scene, colliderFunc, equipmentPosition, angle, providerCollection, time, ownerId, team)
+            this.internalTrigger(scene, colliderFunc, equipmentPosition, angle, providerCollection, time, owner)
             this.lastUsedAt = time
             this.cooldownFinishedOnPreviousUpdate = false
             return this.heatPerTrigger
@@ -93,7 +91,7 @@ export abstract class TriggeredEquipment extends Equipment
                                        equipmentPosition: EquipmentPositionCallback, 
                                        angle: EquipmentAngleCallback, 
                                        providerCollection: IProviderCollection,
-                                       time, ownerId: string, team: Teams)
+                                       time, owner: PhysicalEntity)
 
     protected mountOffset()
     {

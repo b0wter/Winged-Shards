@@ -120,7 +120,7 @@ export class Enemy extends PhysicalEntity
 
         if(this.remainingHeatBudget >= e.heatPerTrigger)
         {
-            const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, position, angle, this._providerCollection, t, this.name, this.team)
+            const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, position, angle, this._providerCollection, t, this)
             this.heatValue.add(heatGenerated)
         }
     }

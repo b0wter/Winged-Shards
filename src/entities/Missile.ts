@@ -71,16 +71,8 @@ export class Missile extends Projectile
             return
         }
 
-        let distanceToTarget = -1
         if(this.isLastTargetStillValid(this._lastTarget, providerCollection) === false)
-        {
-            const result = this.findTarget(providerCollection)
-            if(result !== undefined) {
-                result[0].addKilledCallback((p) => this._lastTarget = undefined)
-                distanceToTarget = result[1]
-                this._lastTarget = result[0]
-            }
-        }
+            this._lastTarget = this.findTarget(providerCollection)
 
         if(this._lastTarget === undefined) {
             console.log('missile did not find target')
@@ -118,28 +110,12 @@ export class Missile extends Projectile
         return true
     }
 
-    private findTarget(providerCollection: IProviderCollection) : [PhysicalEntity, number] | undefined
+    private findTarget(providerCollection: IProviderCollection) : PhysicalEntity | undefined
     {
-        const foesInRange = providerCollection.foes.all().filter(p => Phaser.Math.Distance.BetweenPoints(this.point, p.point) <= this.acquisitionRange)
-        //const visibleFoesInRange = foesInRange.filter(p => providerCollection.los.isVisiblePoint(p.point))
-        const visibleFoesInRange = foesInRange.filter(p => providerCollection.los.seesPoint(p.point, this.point))
-        if(visibleFoesInRange.length === 0)
-            return undefined
-        
-        const initialValue : [PhysicalEntity, number] =  [visibleFoesInRange[0], 999]
-        const nearestTarget = foesInRange.reduce(([p, d] : [PhysicalEntity, number], next : PhysicalEntity) => {
-            const distance = Phaser.Math.Distance.BetweenPoints(next.point, this.point)
-            if(distance < d) {
-                const newValue : [PhysicalEntity, number] = [next, distance]
-                return newValue
-            }
-            else
-            {
-                const newValue : [PhysicalEntity, number] = [p, d]
-                return newValue
-            }
-        } , initialValue)
-        return nearestTarget
+        const distanceTo = (p: PhysicalEntity) => Phaser.Math.Distance.BetweenPoints(this.point, p.point)
+        return providerCollection.foes.all()
+            .filter(p => distanceTo(p) <= this.acquisitionRange && providerCollection.los.seesPoint(p.point, this.point))
+            .sort((a, b) => distanceTo(a) - distanceTo(b))[0]
     }
 
     protected killEffect()
