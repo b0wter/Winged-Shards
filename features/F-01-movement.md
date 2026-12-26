@@ -71,7 +71,8 @@ Two consequences for this feature:
   For now, front and side behave the same. They are told apart because F-04 will give them different strengths.
 - **R11** For a rear hit, the multipliers of hull and structure are doubled for all damage types. The shield protects all round and is unchanged. Damage left over from the shield hits the hull with the doubled multiplier.
   Example: 20 energy, 5 shield left, rear hit. The shield absorbs 4, the other 16 take 16 x 0.66 x 2 = 21.1 hull.
-- **R12** Hits from teammates follow R10 and R11 like all others. Friendly fire still deals a third of the damage (factor 0.33, `src/scenes/GameplayScene.ts:42`), and the rear factor applies on top. Without a shield, a teammate's hit in the rear therefore does two thirds of what an enemy's hit does in the front. This is meant to be deadly.
+  On player tanks, a rear hit on the structure therefore also doubles the chance that it destroys a piece of equipment, because that chance depends on the structure damage. It stays that way.
+- **R12** Hits from teammates follow R10 and R11 like all others. Friendly fire still deals a third of the damage (factor 0.33), and the rear factor applies on top. Without a shield, a teammate's hit in the rear therefore does two thirds of what an enemy's hit does in the front. This is meant to be deadly.
 
 ### Enemies
 
@@ -80,7 +81,7 @@ Two consequences for this feature:
 
 ### Technical requirement
 
-- **R15** R1 to R12 give the same result at 30, 60 and 144 frames per second and can be computed without Phaser.
+- **R15** The calculations in R1 to R12 can be made without Phaser and give the same result at 30, 60 and 144 frames per second. Phaser still finds the walls for R7, and R9 is not a calculation.
 
 ## Starting values
 
@@ -173,7 +174,7 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 
 - **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
-- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. Front and side hits get no sign of their own.
+- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. There is no burst on an enemy that the player cannot see. Front and side hits get no sign of their own.
 - Speed needs no display: the tank's movement shows it.
 
 ## Out of scope
@@ -201,7 +202,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R5: from full speed, letting go stops the Claymore after 0.6 s and 18 px and the Wasp after 1.0 s and 45 px. Opposite input stops them after 0.43 s and 0.33 s.
 - [ ] R6: every tank turns on the spot at its hull rate, and its movement always points along the hull.
 - [ ] R7: driving head-on into a wall and then reversing starts from speed 0. At 30 degrees to a wall the tank slides along it.
-- [ ] R8: a tank driven at an enemy for 3 s does not get closer than 50 px to its centre and can always drive away. This also works when the two overlap at the start.
+- [ ] R8: a regular tank (not the test tank) driven at an enemy for 3 s does not get closer than 50 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
 - [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
 - [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front or the side leaves 89.4. A hit that the shield absorbs completely costs the same from every side.

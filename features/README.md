@@ -9,14 +9,14 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | architecture | |
-| F-02 | Second local player | normal | F-01 | planned | |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | implementation | browser tests; user: confirm the architecture |
+| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | design | F-01; user: confirm the assumptions in the feature file |
 | F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | planned | |
-| F-04 | Armour per side: different hull strength for front, side and rear | normal | F-01 | planned | |
+| F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
-F-04 comes last for now: it keeps the agreed order and can use what playing F-01 to F-03 shows about facing. Its main question, to be answered when it starts: does each side get its own hull points, or do all sides share one pool with a different multiplier per side? Own points would also change the hull bar and the state kept between rooms, so the lane may have to move up to foundation.
+F-04 comes last for now: it keeps the agreed order and can use what playing F-01 to F-03 shows about facing. Each side gets its own hull points (decided on 27 Dec 2026). That changes the state kept between rooms, hence the foundation lane, and the interface, which has to show the points of every side for up to three players. Still open for its feature file: whether left and right are separate, and whether the doubled damage in the rear (F-01 R11) stays once the rear has its own points.
 
 ## Backlog
 
@@ -28,17 +28,26 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **C16**: the exits of campaign room 6 look swapped. Room 5 leads into it from the left, but the left exit goes to room 1 and the right one back to room 5.
 - **C28**: with several players, nobody can change their tank any more once player 1 has chosen. Belongs to F-02.
 - **Gamepad**: `src/input/GamePadInput.ts` only returns zeros. Belongs to F-02.
-- **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Needs a way to rearm, or another loadout.
+- **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Stays that way until there are supply stops, see "Ideas for later".
 - C17 to C27, C29 to C34 and C36 to C39, lower severity.
 
 ## Ideas for later
 
+- **Supply stops**: places where tanks can rearm.
+- **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15) and bars that stay on the screen when the camera moves (A4).
 
 ## Decision log
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, one screen**: all local players share one screen. (F-02)
+- **27 Dec 2026, dead is dead**: destroyed tanks do not come back for now. The user has ideas for recovery and will share them later. (F-02)
+- **27 Dec 2026, exits and team size**: the room changes only when all players are in the exit. Up to three players should be possible. (F-02)
+- **27 Dec 2026, barrier and shots**: the team can shoot out from behind the barrier, everything from the front is stopped. (F-03)
+- **27 Dec 2026, barrier and heat**: heat is the limit, "good for now". Holding the barrier up costs heat, every blocked shot adds more, and it collapses when the tank overheats. It is up for as long as a button is held, which is new: today abilities can only be triggered. (F-03)
+- **27 Dec 2026, separate armour per side**: every side gets its own hull points, not one pool with multipliers. The interface needs an update for this. (F-04)
+- **27 Dec 2026, rearming**: supply stops will be added later. (no feature yet)
 - **27 Dec 2026, armour per side**: the hull will later get different strengths for front, side and rear. F-01 already tells the three apart. (F-04, F-01)
 - **27 Dec 2026, friendly fire in the rear**: teammates' hits in the rear count double too, because friendly fire should be deadly. The factor of a third stays as a placeholder until two players can test it. (F-01, F-02)
 - **27 Dec 2026, hull turn rates**: hulls turn about half as fast as before, so that facing is a commitment. (F-01)
