@@ -1,6 +1,6 @@
 # Winged Shards
 
-A top-down tank shooter built with [Phaser 3](https://phaser.io), TypeScript and [Vite](https://vite.dev).
+A top-down tank shooter built with [Phaser 4](https://phaser.io), TypeScript and [Vite](https://vite.dev).
 
 ## Getting started
 
@@ -12,6 +12,8 @@ npm start
 ```
 
 The game is then served at http://localhost:8000.
+
+The game renders with WebGL. To compare with the Canvas renderer, open http://localhost:8000/?renderer=canvas.
 
 ## Scripts
 
