@@ -23,9 +23,14 @@ The game renders with WebGL and falls back to Canvas if WebGL is not available. 
 | `npm run build` | Production build into `docs/` (replaces its contents) |
 | `npm run typecheck` | Type check; the build does not do this |
 | `npm run lint` | ESLint |
-| `npm test` | Damage rule checks |
+| `npm test` | Checks of the game rules (damage, tanks, enemies) |
+| `npm run check` | All of the above checks plus a trial build outside the project |
 
 Static assets go into `public/` and are loaded by relative path, e.g. `images/my-image.png`.
+
+## How this project is developed
+
+Features go from a feature file over a design to code, QA and a playtest. [CLAUDE.md](CLAUDE.md) describes the workflow, [features/README.md](features/README.md) lists the features, and [design/vision.md](design/vision.md) says where the game is going.
 
 ## License
 

@@ -1,0 +1,210 @@
+# F-01 Movement: slow turret, inertia, weaker rear armour
+
+- **Lane:** foundation
+- **Depends on:** nothing
+- **Status of the design:** draft (questions open)
+
+## Goal
+
+Make driving a commitment: where the hull points, how fast the tank is moving and where the turret is looking all take time to change. The central decision is **run or reverse**: turning away is faster but shows the weak rear, backing off keeps the front to the enemy but is slow. This tests the first point of the vision, that position, facing and commitment matter more than reflexes.
+
+## What exists
+
+| Today | Source |
+| --- | --- |
+| Speed follows the input at once: full speed or standstill, the same forwards and backwards | `src/entities/Player.ts:131-134` |
+| The hull turns at `angularSpeed`, starting and stopping at once | `src/entities/Player.ts:137-139` |
+| The turret jumps to the aim direction. `turretAngularSpeed` is stored (180 for every tank) but never read | `src/entities/Player.ts:141-144`, `src/entities/Tank.ts:92` |
+| Turret weapons fire along the real turret angle, and every shot of a salvo asks for the angle again | `src/entities/Player.ts:63-75`, `src/entities/Weapon.ts:84-86` |
+| Damage goes shield, hull, structure, with no direction | `src/entities/PhysicalEntity.ts:131-165` |
+| Enemies have no turret, turn at a fixed 120 degrees/s, always face their target, and move in any direction regardless of facing | `src/entities/Enemy.ts:21,91-99` |
+| Enemies hold 300 to 400 px distance and back off at 45 px/s | `src/entities/Enemy.ts:27`, `src/ai/DefaultEnemyAi.ts:35` |
+| Tanks drive through each other (C6) | `src/scenes/ColliderCollection.ts:58-60` |
+| Aiming works with the mouse only. The gamepad class returns zeros | `src/input/GamePadInput.ts:8-9` |
+
+Two consequences for this feature:
+
+- **A light fighter cannot show whether flanking is worth it.** Against most tanks it dies in under a second from any side, and it turns to face the player in at most 1.5 s. Rule R14 adds a target that can (question 2).
+- **C6 needs a small answer here.** With a weak rear, the shortest way behind an enemy would be to drive straight through it. Rule R8 blocks that and nothing more.
+
+## Rules
+
+### What applies to whom
+
+| Rule | Players | Enemies |
+| --- | --- | --- |
+| Slow turret (R1 to R3) | yes | no, they have no turret |
+| Inertia (R4, R5, R7) | yes | no, they keep moving as today |
+| Contact between tanks (R8) | yes | yes, towards players |
+| Weak rear (R10, R11) | yes | yes |
+
+### Turret
+
+- **R1** The turret turns towards the aim direction at the tank's turret rate, the shorter way round. It stops exactly on the aim direction without overshooting. If the aim is exactly opposite, it turns clockwise.
+- **R2** The turret sits on the hull: when the hull turns, the turret turns with it, and the turret rate is added on top. Turning the hull along makes a swing faster. For every tank the turret rate is at least 30 degrees/s higher than the hull rate, so steering never drags the turret off a target that stands still.
+- **R3** Turret weapons fire where the turret points, not where the player aims. Firing during a swing is allowed, and a salvo then spreads along the swing. Hull weapons are unchanged.
+
+### Driving
+
+- **R4** The input sets a target speed: input times top speed forwards, input times top speed times 0.6 backwards. The tank approaches it at its acceleration.
+- **R5** Slowing down:
+  - Letting go, or asking for less speed in the same direction: the tank slows at its braking rate and rolls to a stop.
+  - Input in the opposite direction: the tank slows at braking rate plus acceleration, then accelerates the other way.
+  - The speed never overshoots its target.
+- **R6** The tank always moves along its hull, without drifting sideways. The hull turns at its full rate at any speed, also on the spot, and starts and stops turning at once so that hull weapons can be aimed precisely. Right always turns clockwise, also in reverse (as today).
+- **R7** Walls: at a flat angle the tank slides along and keeps its speed, as today. If the wall takes more than half of the speed (heading more than 60 degrees away from the direction of the wall), the speed drops to 0 and has to be built up again.
+- **R8** Contact: when the centres of a player tank and another tank are closer than 56 px, neither can move closer. The part of the movement towards the other tank is dropped, the rest remains. R7 applies to the player's speed as if the other tank were a wall. Moving away is always possible, also when two tanks already overlap. Nobody is pushed and nobody takes damage. Enemies still pass through each other.
+- **R9** A tank enters a room, for the first time or again, standing still and with the turret pointing forward. Motion is not part of the state that tanks keep between rooms.
+
+### Rear armour
+
+- **R10** A hit counts as a rear hit if the projectile flies in the direction the hull faces, with a deviation of up to 45 degrees (inclusive) to either side. That is a 90 degree arc, the back side of the tank. What counts is the direction of flight at the moment of impact, not the point of impact and not the angle of the projectile's image (the Fusion Master spins). The turret does not matter. Homing missiles that curve into the rear count.
+- **R11** For a rear hit, the multipliers of hull and structure are doubled for all damage types. The shield protects all round and is unchanged. Damage left over from the shield hits the hull with the doubled multiplier.
+  Example: 20 energy, 5 shield left, rear hit. The shield absorbs 4, the other 16 take 16 x 0.66 x 2 = 21.1 hull.
+- **R12** Hits from teammates never count as rear hits. They keep dealing a third of the damage (question 3).
+
+### Enemies
+
+- **R13** The turn rate becomes a value of the enemy type. The light fighter keeps 120 degrees/s.
+- **R14** New enemy type "Bulwark", a sturdy target that turns slowly and does not back off. One of them replaces the light fighter at (1184, 512) in campaign room 1, facing the same way. All other behaviour is that of the light fighter (question 2).
+
+### Technical requirement
+
+- **R15** R1 to R12 give the same result at 30, 60 and 144 frames per second and can be computed without Phaser.
+
+## Starting values
+
+All values are hypotheses. They start at the strong end on purpose: an effect nobody notices cannot answer the question.
+
+### Tanks
+
+Top speeds stay as they are. The columns run from light to heavy.
+
+| Value | Wasp | Hornet | Bumblebee | Broadsword | Claymore | Today |
+| --- | --- | --- | --- | --- | --- | --- |
+| Top speed, px/s | 90 | 80 | 70 | 65 | 60 | the same |
+| Reverse, px/s (60 %) | 54 | 48 | 42 | 39 | 36 | equal to forwards |
+| Acceleration, px/s² | 180 | 120 | 80 | 65 | 40 | instant |
+| Braking, px/s² | 90 | 80 | 70 | 130 | 100 | instant |
+| Hull rate, degrees/s (question 1) | 150 | 120 | 120 | 90 | 60 | 270 / 240 / 270 / 180 / 110 |
+| Turret rate, degrees/s | 240 | 180 | 150 | 120 | 90 | instant |
+
+The test tank keeps 300 px/s and 240 degrees/s and gets acceleration 600, braking 600 and turret rate 360.
+
+What this means (time = speed / rate, distance = speed² / (2 x rate)):
+
+| Result | Wasp | Hornet | Bumblebee | Broadsword | Claymore |
+| --- | --- | --- | --- | --- | --- |
+| Turret 90 / 180 degrees, s | 0.38 / 0.75 | 0.5 / 1.0 | 0.6 / 1.2 | 0.75 / 1.5 | 1.0 / 2.0 |
+| Turret 180 degrees with the hull turning along, s | 0.46 | 0.6 | 0.67 | 0.86 | 1.2 |
+| Hull 180 degrees, s | 1.2 | 1.5 | 1.5 | 2.0 | 3.0 |
+| To full speed, s / px | 0.5 / 23 | 0.67 / 27 | 0.88 / 31 | 1.0 / 33 | 1.5 / 45 |
+| To a stop, letting go, s / px | 1.0 / 45 | 1.0 / 40 | 1.0 / 35 | 0.5 / 16 | 0.6 / 18 |
+| To a stop, opposite input, s / px | 0.33 / 15 | 0.4 / 16 | 0.47 / 16 | 0.33 / 11 | 0.43 / 13 |
+| Turning circle at full speed, radius in px | 34 | 38 | 33 | 41 | 57 |
+
+- **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
+- **Dodging:** a bolt from 350 px arrives after about 0.77 s, and 37 to 44 px to the side avoid it. From a standstill a Wasp covers 46 px in that time, a Claymore 12 px. The heavy tank has to be moving already.
+- **Run or reverse:** damage taken per distance under steady fire is rear factor / speed. Without a shield, running costs 2 / 1 = 2.0 and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
+
+### Rear armour
+
+| Value | Start | Reason |
+| --- | --- | --- |
+| Rear arc | 90 degrees | matches the visible back side of the tank |
+| Rear factor on hull and structure | 2 | strong enough to notice; half the points |
+
+Time for one light fighter (20 energy every 0.67 s, all shots hit, no shield recharge) to destroy a tank. Raw damage needed = shield / 1.25 + hull / 0.66 + structure, with hull and structure halved from the rear:
+
+| Tank | Front or side | Rear |
+| --- | --- | --- |
+| Wasp (200 / 50 / 35) | 14 bolts, 8.7 s | 11 bolts, 6.7 s |
+| Hornet (100 / 100 / 35) | 14 bolts, 8.7 s | 9 bolts, 5.3 s |
+| Bumblebee (200 / 65 / 50) | 16 bolts, 10.0 s | 12 bolts, 7.3 s |
+| Broadsword (0 / 100 / 50) | 11 bolts, 6.7 s | 6 bolts, 3.3 s |
+| Claymore (0 / 140 / 70) | 15 bolts, 9.3 s | 8 bolts, 4.7 s |
+
+### Bulwark
+
+| Value | Bulwark | Light fighter |
+| --- | --- | --- |
+| Shield / hull / structure | 0 / 450 / 100 | 40 / 20 / 10 |
+| Speed, px/s | 60 | 175 |
+| Turn rate, degrees/s | 30 | 120 |
+| Backs off below | never | 300 px |
+| Weapon, heat, cooling | Light Laser, 100, 10 | the same |
+| Image | `spaceship_01` (already loaded) | `spaceship_02` |
+
+Time to destroy it with one turret weapon, from the first shot, all shots hitting, heat included:
+
+| Weapon (tank) | Front or side | Rear |
+| --- | --- | --- |
+| Heavy autocannon (Broadsword, Claymore) | 31 bullets, 2 salvos, 6.4 s | 16 bullets, 1 salvo, 0.5 s |
+| Multi Laser (Wasp) | 14 triggers, 20 s | 7 triggers, 6.9 s |
+| Laser Shotgun, all 5 pellets (Hornet) | 8 triggers, 4.7 s | 4 triggers, 2.0 s |
+| SML-1 (Bumblebee) | 20 missiles, 28.5 s | 10 missiles, 13.5 s |
+
+For comparison, a light fighter takes 4 bolts from the front and 3 from the rear.
+
+Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 degrees/s. From the front to the rear arc (135 degrees) a Wasp needs about 6 s, a Hornet 9 s, a Broadsword 19 s. Light tanks can circle it, heavy tanks need cover or an ambush: a Bulwark that faces away needs 4.5 s to turn its rear out of the line of fire.
+
+## Feedback
+
+- **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
+- **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
+- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored. If the shield absorbs everything, neither appears.
+- Speed needs no display: the tank's movement shows it.
+
+## Out of scope
+
+- Pushing, ramming damage and enemies blocking each other (the rest of C6).
+- Sideways drift for hover tanks, inertia for turning, tilting or track marks.
+- Turrets or inertia for enemies, enemies that flank or lead their aim.
+- Different armour for front and side, rear armour as a value per tank, direction for shields.
+- Gamepad input and the second player (F-02), the barrier (F-03), sound.
+- Changes to weapons, heat, top speeds or other rooms.
+
+### Size
+
+This can be built in one go, in three steps that each leave the game playable: turret and ring (R1 to R3), driving and contact (R4 to R9), rear armour and Bulwark (R10 to R14). If it turns out too large, the third step becomes a feature of its own directly after this one.
+
+## Acceptance criteria
+
+Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
+
+- [ ] R1: with the hull still, the Claymore's turret needs 1.0 s for 90 degrees and 2.0 s for 180, the Wasp's 0.38 s and 0.75 s. It takes the shorter way, also across 180 / -180 degrees, and does not jitter on the target.
+- [ ] R2: with the hull turning the same way, the Claymore's turret needs 1.2 s for 180 degrees. While the hull turns, a turret that has reached a fixed aim direction stays within 1 degree of it. Every tank's turret rate is at least 30 degrees/s above its hull rate.
+- [ ] R3: a shot fired during a swing leaves along the turret, not towards the pointer.
+- [ ] R4: from a standstill the Claymore reaches 60 px/s after 1.5 s and 45 px, the Wasp 90 px/s after 0.5 s and 23 px. Reverse ends at 36 and 54 px/s.
+- [ ] R5: from full speed, letting go stops the Claymore after 0.6 s and 18 px and the Wasp after 1.0 s and 45 px. Opposite input stops them after 0.43 s and 0.33 s.
+- [ ] R6: every tank turns on the spot at its hull rate, and its movement always points along the hull.
+- [ ] R7: driving head-on into a wall and then reversing starts from speed 0. At 30 degrees to a wall the tank slides along it.
+- [ ] R8: a tank driven at an enemy for 3 s does not get closer than 50 px to its centre and can always drive away. This also works when the two overlap at the start.
+- [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
+- [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, those at 46, 90 and 180 are not. The turret angle does not change this.
+- [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
+- [ ] R12: a teammate's shot into the rear deals the same damage as one into the front.
+- [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.
+- [ ] R15: the checks for R1, R4 and R5 pass with steps of 1/30, 1/60 and 1/144 s.
+- [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
+- [ ] Room 1 can be played with all five regular tanks without errors.
+
+## Playtest questions
+
+Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
+
+| Question | If not, turn first |
+| --- | --- |
+| Does the tank feel heavy rather than sluggish? | acceleration of the Claymore, 40 to 60 |
+| Do you wait for the turret, or turn the hull to help it, instead of fighting it? | turret rates, up by a third |
+| Did you choose between running and reversing, and did it matter? | reverse factor 0.6: up if you never reverse, down if you always do |
+| Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
+| Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
+
+Also watch whether driving sideways at a distance avoids nearly every shot, because enemies aim at the current position. If it does, facing hardly matters against them, and enemies that lead their aim would be the next feature to consider, not a change of these values.
+
+## Open questions
+
+1. **May the hulls turn about half as fast as today?** Suggestion: yes. The current rates were kept on purpose so that handling feels as before, but at 110 to 270 degrees/s a tank swings its rear out of danger in 0.5 to 1.2 s, so facing is no commitment. If they stay, the turrets have to be faster than the hulls (R2), at 140 to 300 degrees/s, and their delay is hardly noticeable.
+2. **May a sturdy test enemy, the Bulwark, replace one light fighter in room 1?** Suggestion: yes. Without it you can only test the rear armour of your own tank. If not, R14 is dropped.
+3. **Should teammates' hits in the rear count double too?** Suggestion: no. The usual formation, one tank in front and one behind, puts friendly shots into the rear all the time. With the double effect, 14 of the 20 bullets of one heavy autocannon salvo would destroy an undamaged Broadsword. Without it, a full salvo does not. This only shows once F-02 is built.
