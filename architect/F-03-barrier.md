@@ -1,6 +1,6 @@
 # F-03 Barrier: architecture
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards. Built on the branch `f-03-barrier`, which comes to `master` only after the user has agreed to the move of the hit detection (see Costs and risks)
+- **Status:** accepted and built. On 27 Dec 2026 the user agreed that the game decides hits on tanks itself (assumption 9 of the feature file). Assumptions 1 to 8 are still to be confirmed
 - **Feature:** [F-03](../features/F-03-barrier.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-02](F-02-local-coop.md) (silent triggers, bars as a scene of their own)
 
@@ -95,7 +95,7 @@ The two steps of the feature file stay. The first consists of two commits:
 
 ## Costs and risks
 
-- **Hard to undo later: hits on tanks are ours now, not Phaser's** (assumption 9 of the feature file). Everything else is easy to change. The assumptions 1 to 8 of the feature file touch only values, the pose or a single function, except a barrier that stops tanks (part of 5), which would need the movement rules.
+- **Hard to undo later: hits on tanks are ours now, not Phaser's.** The user agreed to that on 27 Dec 2026. Everything else is easy to change. The assumptions 1 to 8 of the feature file, still unconfirmed, touch only values, the pose or a single function, except a barrier that stops tanks (part of 5), which would need the movement rules.
 - **Slightly different hits, for everybody:** a shot that only cuts a corner of a tank between two steps (10 px at most) can miss today and always hits from now on. Of two tanks in the same step, the first on the way is hit, not the first in a list. R9 needs that, and R14 names it as the exception.
 - **A tank reaches through the line** if its centre is closer than about 44 px behind it (up to 58 px diagonally). Then its body comes first, and it is hit. That follows from R9.
 - A shot that a wall stops in the same step in which it crosses the line costs no heat. It hurts nobody either way.
