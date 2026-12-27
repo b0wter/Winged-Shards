@@ -5,6 +5,8 @@ import { Pad, heldButtons } from './input'
 const MaxPlayers = 3
 /** Deflection of the left stick that moves the choice. */
 const PushThreshold = 0.5
+/** Below this the stick is ready for the next push, so that trembling at the threshold is no push. */
+const ReadyThreshold = 0.3
 /** A and B in the standard layout. */
 const [ConfirmButton, LeaveButton] = [0, 1]
 
@@ -27,10 +29,13 @@ export interface MenuInput
     readonly leave: boolean
 }
 
-export function readMenuPad(pad: Pad) : MenuInput
+/**
+ * @param lastPush What this returned as `push` in the last frame.
+ */
+export function readMenuPad(pad: Pad, lastPush: MenuInput['push'] = 0) : MenuInput
 {
     const [x = 0] = pad.axes, held = heldButtons(pad)
-    return { pad: pad.index, push: x >= PushThreshold ? 1 : x <= -PushThreshold ? -1 : 0, confirm: held.includes(ConfirmButton), leave: held.includes(LeaveButton) }
+    return { pad: pad.index, push: x >= PushThreshold ? 1 : x <= -PushThreshold ? -1 : x * lastPush >= ReadyThreshold ? lastPush : 0, confirm: held.includes(ConfirmButton), leave: held.includes(LeaveButton) }
 }
 
 export function canJoin(slots: readonly Slot[]) : boolean
@@ -46,13 +51,18 @@ export function canJoin(slots: readonly Slot[]) : boolean
 export function select(slots: readonly Slot[], before: readonly MenuInput[], now: readonly MenuInput[], tanks: number) : readonly Slot[]
 {
     const inputOf = (inputs: readonly MenuInput[], pad?: number) => inputs.find(i => i.pad === pad)
-    const isNew = (key: 'push' | 'confirm' | 'leave', pad?: number) => !!inputOf(now, pad)?.[key] && !inputOf(before, pad)?.[key]
+    const isNew = (key: 'confirm' | 'leave', pad?: number) => !!inputOf(now, pad)?.[key] && !inputOf(before, pad)?.[key]
+    const isPush = (pad?: number) => {
+        const [last, push] = [before, now].map(inputs => inputOf(inputs, pad)?.push ?? 0)
+        // A stick can go straight to the other side. With two keys the second one does not count.
+        return push !== 0 && (last === 0 || pad !== undefined && push !== last)
+    }
 
-    const next = slots.filter(({ pad }) => pad === undefined || inputOf(now, pad) && !isNew('leave', pad))
+    let next = slots.filter(({ pad }) => pad === undefined || inputOf(now, pad) && !isNew('leave', pad))
     const isFree = (tank: number) => next.every(s => s.tank !== tank)
 
     next.forEach(({ pad, tank, confirmed }, player) => {
-        if(!confirmed && isNew('push', pad))
+        if(!confirmed && isPush(pad))
         {
             const step = inputOf(now, pad)!.push
             let target = tank + step
@@ -63,6 +73,9 @@ export function select(slots: readonly Slot[], before: readonly MenuInput[], now
         }
         next[player] = { pad, tank, confirmed: confirmed !== isNew('confirm', pad) }
     })
+    // Nobody is left behind because somebody drops out.
+    if(next.length < slots.length)
+        next = next.map(s => ({ ...s, confirmed: false }))
 
     for(const { pad } of now)
     {

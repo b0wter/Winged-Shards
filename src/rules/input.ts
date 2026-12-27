@@ -1,5 +1,9 @@
+import { Vector } from './movement'
+
 /** Deflection of the left stick that is still taken for a stick at rest, per axis (F-02 R8). */
 const DeadZone = 0.2
+/** From here on the input is full, also per axis: a round stick reaches this on the diagonal (F-02 R8). */
+const FullDeflection = 0.7
 /** The right stick aims from this deflection on (F-02 R9). */
 const AimThreshold = 0.5
 /** Triggers count as pressed from here on (F-02 R10). Buttons only know 0 and 1. */
@@ -19,7 +23,7 @@ export interface PlayerInput
     readonly steering: number
     /** `direction` in the room in degrees, `distance` from the tank to the aim point in pixels. Without it the last aim stays. */
     readonly aim?: { readonly direction: number, readonly distance: number }
-    /** Whether the trigger is held, the index is the trigger group. */
+    /** Whether the trigger is held. That does not mean that it fires, see `stillSilent`. The index is the trigger group. */
     readonly triggers: readonly boolean[]
 }
 
@@ -39,12 +43,11 @@ export function heldButtons(pad: Pad) : readonly number[]
 
 /**
  * Reads a gamepad with the standard layout (F-02 R7 to R10).
- * @param silent Buttons that do nothing, although they are held.
  */
-export function readPad(pad: Pad, silent: readonly number[] = []) : PlayerInput
+export function readPad(pad: Pad) : PlayerInput
 {
     const [leftX = 0, leftY = 0, rightX = 0, rightY = 0] = pad.axes
-    const held = heldButtons(pad).filter(button => !silent.includes(button))
+    const held = heldButtons(pad)
     return {
         // Sticks report down as positive.
         throttle: withDeadZone(-leftY),
@@ -56,8 +59,28 @@ export function readPad(pad: Pad, silent: readonly number[] = []) : PlayerInput
 
 function withDeadZone(deflection: number) : number
 {
-    const input = (Math.abs(deflection) - DeadZone) / (1 - DeadZone)
+    const input = (Math.abs(deflection) - DeadZone) / (FullDeflection - DeadZone)
     return input <= 0 ? 0 : Math.sign(deflection) * Math.min(1, input)
+}
+
+/**
+ * Triggers that are held when a tank enters a room or gets a new gamepad do nothing until they have been released once (F-02 R12, R20).
+ * @param silent Whether a trigger was silent in the last frame, the index is the trigger group.
+ * @param held Whether it is held now. Without an input device all of them become silent.
+ */
+export function stillSilent(silent: readonly boolean[], held: readonly boolean[] | undefined) : readonly boolean[]
+{
+    return silent.map((isSilent, group) => held === undefined || isSilent && held[group])
+}
+
+/**
+ * Up to which distance a point in this direction stays in a room of the given size, away from its edges.
+ */
+export function distanceInRoom(from: Vector, direction: number, width: number, height: number, margin: number) : number
+{
+    const along = (position: number, way: number, size: number) => way === 0 ? Infinity : ((way > 0 ? size - margin : margin) - position) / way
+    const angle = direction * Math.PI / 180
+    return Math.max(0, Math.min(along(from.x, Math.cos(angle), width), along(from.y, Math.sin(angle), height)))
 }
 
 /**

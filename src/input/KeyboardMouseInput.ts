@@ -33,6 +33,10 @@ export default class KeyboardMouseInput
 	activate()
 	{
 		this.keys = this.scene.input.keyboard!.addKeys(KeyLayout) as typeof this.keys
+		// These keys are new, so for them the repetition of a key that is already held looks like a press (F-02 R20).
+		const { group2, group3, group4, group5 } = this.keys
+		for(const key of [group2, group3, group4, group5])
+			key.on(Phaser.Input.Keyboard.Events.DOWN, (_: unknown, event: KeyboardEvent) => { if(event.repeat) key.reset() })
 	}
 
 	deactivate()

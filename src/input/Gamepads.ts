@@ -22,10 +22,6 @@ export default class Gamepads
      * The buttons that were held in the last frame, by gamepad.
      */
     private held = new Map<number, readonly number[]>()
-    /**
-     * Buttons that do nothing until they have been released, by gamepad.
-     */
-    private silent = new Map<number, readonly number[]>()
 
     private team: readonly { readonly isDestroyed: boolean }[] = []
     /**
@@ -46,12 +42,11 @@ export default class Gamepads
     {
         this.padOf = padOf
         this.team = team
-        // The press that confirmed the tank does not fire.
-        this.silent = new Map(this.held)
     }
 
     /**
-     * Undefined for a player without a gamepad.
+     * Undefined for a player without a gamepad, and in the frame in which a gamepad takes over a tank:
+     * the tank has to notice that, also if the old one disappears in the same frame.
      */
     inputOf(playerNumber: number) : PlayerInput | undefined
     {
@@ -69,15 +64,11 @@ export default class Gamepads
 
         const playersLeft = this.team.flatMap((state, player) => state.isDestroyed ? [] : [player])
         const padOf = reassign(this.padOf, playersLeft, [...this.held.keys()], pressed)
-        const taken = padOf.filter((pad, player) => pad !== this.padOf[player])
-        this.padOf = padOf
-
-        this.silent = new Map([...this.held].map(([pad, buttons]) =>
-            [pad, taken.includes(pad) ? buttons : buttons.filter(b => this.silent.get(pad)?.includes(b))]))
-        this.inputs = padOf.map(index => {
+        this.inputs = padOf.map((index, player) => {
             const pad = this._connected.find(p => p.index === index)
-            return pad && readPad(pad, this.silent.get(pad.index))
+            return pad && index === this.padOf[player] ? readPad(pad) : undefined
         })
+        this.padOf = padOf
     }
 }
 

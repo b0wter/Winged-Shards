@@ -126,7 +126,7 @@ export default class TankSelectionScene extends InterfaceScene
 
     private handleInputs()
     {
-        const inputs = [this.readKeyboard(), ...this.gamepads.connected.map(readMenuPad)]
+        const inputs = [this.readKeyboard(), ...this.gamepads.connected.map(pad => readMenuPad(pad, this.previousInputs.find(i => i.pad === pad.index)?.push))]
         this.slots = select(this.slots, this.previousInputs, inputs, this.selectors.length)
         this.previousInputs = inputs
         if(this.slots.every(s => s.confirmed))
@@ -152,7 +152,7 @@ export default class TankSelectionScene extends InterfaceScene
         })
 
         const texts = this.slots.length > 1 ? this.slots.map(TankSelectionScene.describe) : []
-        const invitation = canJoin(this.slots) && !this.hasStarted ? ["Gamepad: press the bottom button (A or cross) to join"] : []
+        const invitation = canJoin(this.slots) && !this.hasStarted ? ["Gamepad: press the bottom button (A or cross) to join before the run starts"] : []
         this.lines.forEach((line, i) => {
             line.setText([...texts, ...invitation][i] ?? "")
             line.setColor(i < texts.length ? Phaser.Display.Color.IntegerToColor(PlayerEntity.Colors[i].lighter).rgba : "#ffffff")

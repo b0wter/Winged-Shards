@@ -2,14 +2,14 @@
 const assert = require('assert')
 require('./load')
 
-const { readPad, reassign, heldButtons, AimDistance } = require('../src/rules/input.ts')
+const { readPad, reassign, heldButtons, stillSilent, distanceInRoom, AimDistance } = require('../src/rules/input.ts')
 
 /** A gamepad with the standard layout. `buttons` maps the number of a button to its value. */
 const pad = (axes = [0, 0, 0, 0], buttons = {}) => ({ index: 0, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ value: buttons[i] ?? 0 })) })
 const near = (actual, expected, what) => assert(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} instead of ${expected}`)
 
 // F-02 R8: dead zone, then evenly to full, each axis on its own.
-for(const [deflection, input] of [[0, 0], [0.15, 0], [0.2, 0], [0.21, 0.0125], [0.6, 0.5], [1, 1], [1.05, 1]])
+for(const [deflection, input] of [[0, 0], [0.15, 0], [0.2, 0], [0.21, 0.02], [0.45, 0.5], [0.7, 1], [0.71, 1], [1, 1], [1.05, 1]])
     for(const sign of [1, -1]) {
         near(readPad(pad([0, -sign * deflection, 0, 0])).throttle, sign * input, `throttle at ${deflection}`)
         near(readPad(pad([sign * deflection, 0, 0, 0])).steering, sign * input, `steering at ${deflection}`)
@@ -32,10 +32,26 @@ const groups = { 7: 0, 6: 1, 5: 2, 4: 3, 0: 4, 2: 5 }
 for(let button = 0; button < 17; button++)
     assert.deepStrictEqual(groupsOf({ [button]: 1 }), button in groups ? [groups[button]] : [], `button ${button}`)
 assert.deepStrictEqual([0.2, 0.29, 0.3, 0.35].map(value => groupsOf({ 7: value }).length), [0, 0, 1, 1])
-assert.deepStrictEqual(readPad(pad(undefined, { 7: 1, 6: 1 }), [7]).triggers.map(Number), [0, 1, 0, 0, 0, 0])
 assert.deepStrictEqual(heldButtons(pad(undefined, { 1: 1, 6: 0.2, 16: 1 })), [1, 16])
 // Fewer sticks and buttons than usual do no harm.
 assert.deepStrictEqual(readPad({ index: 0, axes: [], buttons: [] }), { throttle: 0, steering: 0, aim: undefined, triggers: Array(6).fill(false) })
+
+// F-02 R12 and R20: what is held at first stays silent until it is released, each trigger on its own. '-' is no input.
+const silence = (...frames) => frames.map(f => f === '-' ? undefined : [...f].map(c => c === 'x')).reduce(stillSilent, [true, true, true]).map(s => s ? 'x' : '.').join('')
+for(const [frames, expected] of [
+    [['xx.'], 'xx.'],
+    [['xx.', 'xxx'], 'xx.'],
+    [['xx.', '.x.'], '.x.'],
+    [['xx.', '.x.', 'xx.'], '.x.'],
+    [['...', 'xxx'], '...'],
+    [['...', '-'], 'xxx'],
+    [['...', '-', 'x..'], 'x..']
+])
+    assert.strictEqual(silence(...frames), expected, frames.join(' '))
+
+// The aim of a gamepad stays 32 px inside a room of 1920 x 1024.
+for(const [x, y, direction, expected] of [[1760, 500, 0, 128], [900, 900, 90, 92], [100, 500, 180, 68], [900, 100, -90, 68], [1760, 900, 45, 92 * Math.SQRT2], [1900, 500, 0, 0]])
+    near(distanceInRoom({ x, y }, direction, 1920, 1024, 32), expected, `distance from ${x},${y} at ${direction} degrees`)
 
 // F-02 R11 and R12: [gamepad of each player, players left, connected, pressed] and the new gamepads.
 const none = undefined

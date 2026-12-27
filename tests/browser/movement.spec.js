@@ -311,6 +311,9 @@ for(const tank of ['Claymore', 'Wasp'])
             expect(closest, `${name} at ${angle} degrees: distance`).toBeGreaterThan(50)
             expect(closest, `${name} at ${angle} degrees: contact`).toBeLessThan(56)
             expect(steps.slice(-60).every(s => s.x === lastOf(steps).x && s.y === lastOf(steps).y), `${name} at ${angle} degrees: no trembling`).toBe(true)
+            // R7: taking a movement back counts like hitting an obstacle head-on. One step of acceleration comes on top.
+            const { maxSpeed, acceleration } = await valuesOf(game)
+            expect(lastOf(steps).speed, `${name} at ${angle} degrees: speed`).toBeLessThanOrEqual(maxSpeed / 2 + acceleration / 60 + 0.01)
         }
         const prepare = async () => {
             await game.page.evaluate(() => { closeExits(); keepOneEnemy() })

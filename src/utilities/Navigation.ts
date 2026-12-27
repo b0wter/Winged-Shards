@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { NavMesh } from 'navmesh'
-import { Area } from '~/rules/exits'
+import { Area, distanceTo } from '~/rules/exits'
 import { Vector } from '~/rules/movement'
 
 export class Navigation
@@ -39,8 +39,8 @@ export class Navigation
     private distanceTo(p: Vector) : number
     {
         let nearest = Infinity
-        for(const { x, y, width, height } of this.areas)
-            nearest = Math.min(nearest, Math.hypot(Math.max(x - p.x, 0, p.x - x - width), Math.max(y - p.y, 0, p.y - y - height)))
+        for(const area of this.areas)
+            nearest = Math.min(nearest, distanceTo(area, p))
         return nearest
     }
 

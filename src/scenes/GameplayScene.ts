@@ -153,9 +153,15 @@ export default abstract class GameplayScene extends BaseScene
     {
         console.log("Resuming a previous scene.")
         this.keyboardMouse?.activate()
+        this.exits.enterRoom()
         // A copy, because destroyed players leave the list.
         this.players.slice().forEach(p => p.enterRoom())
     }
+
+    /**
+     * In pixels.
+     */
+    public get roomSize() { return { width: this.map.widthInPixels, height: this.map.heightInPixels } }
 
     private get isMapLargerThanScreen()
     {
@@ -272,17 +278,21 @@ export default abstract class GameplayScene extends BaseScene
 
         this.visibility.update(t, this.enemies, this.colliders.allProjectiles)
 
+        this.sceneSpecificUpdate(t, dt)
+
+        // At the end of the frame, because it drops the timers of everything that has been fired.
         // A tank without an input device could never get to the exit.
         const target = this.exits.update(this.players.filter(p => p.hasInput))
         if(target !== undefined)
             this.switchScene(target)
-        this.sceneSpecificUpdate(t, dt)
     }
 
     protected switchScene(sceneName)
     {
         console.log(`Changing room to '${sceneName}'.`)
+        // What weapons still had to fire is lost (F-02 R20). The first call leaves out timers that were added in this frame.
         this.time.removeAllEvents()
+        this.time.clearPendingEvents()
         this.keyboardMouse?.deactivate()
         this.scene.switch(sceneName)
     }

@@ -23,7 +23,7 @@ const tanks = game => game.page.evaluate(() => {
 })
 /** What the bars of every player say. */
 const notices = game => game.page.evaluate(() => game.scene.getScene('HudScene').plates.map(p => p.notice.visible ? p.notice.text : ''))
-const invitation = 'Gamepad: press the bottom button (A or cross) to join'
+const invitation = 'Gamepad: press the bottom button (A or cross) to join before the run starts'
 
 test('players join, choose, leave and start together', rule, async ({ game }) => {
     await game.load()
@@ -53,12 +53,29 @@ test('players join, choose, leave and start together', rule, async ({ game }) =>
         await game.run(50)
     }
 
-    // Player 1 is ready, the others can still change. Player 2 leaves, player 3 moves up.
+    // A stick that trembles at the threshold is pushed once. After going back it can be pushed again.
+    await game.page.evaluate(() => {
+        let frame = 0
+        const tremble = () => {
+            window.pads[0].axes = [frame % 2 ? 0.49 : 0.51, 0, 0, 0]
+            if(++frame === 20) game.events.off('poststep', tremble)
+        }
+        game.events.on('poststep', tremble)
+    })
+    await game.run(1000)
+    expect((await slots(game))[1]).toEqual([0, 3, false])
+    await game.pads.sticks(0, { left: [0.2, 0] })
+    await game.run(50)
+    await game.push(0, [0.6, 0])
+    expect((await slots(game))[1]).toEqual([0, 4, false])
+
+    // Player 1 is ready, the others can still change. Player 2 leaves, player 3 moves up, player 1 has to confirm again.
     await game.press('KeyQ')
     await game.pads.button(1, 'A', 0)
     await game.push(1, [1, 0])
     await game.tap(0, 'B')
-    expect(await slots(game)).toEqual([['keys', 0, true], [1, 3, false]])
+    expect(await slots(game)).toEqual([['keys', 0, false], [1, 3, false]])
+    await game.press('KeyQ')
     expect(await texts(game)).toEqual(['Player 1: ready', expect.stringMatching(/^Player 2: left stick/), invitation])
     await game.run(2000)
     expect(await game.page.evaluate(() => room().scene.key)).toBe('TankSelectionScene')
@@ -74,7 +91,7 @@ test('players join, choose, leave and start together', rule, async ({ game }) =>
     expect(await slots(game)).toEqual([['keys', 0, true], [1, 3, true]])
     expect(await texts(game)).toEqual(['Player 1: ready', 'Player 2: ready'])
     await game.enterFirstRoom()
-    expect(await game.page.evaluate(() => room().inputOf(1).triggers.includes(true))).toBe(false)
+    expect(await game.page.evaluate(() => [room().inputOf(1).triggers[4], room().players[1]._silent])).toEqual([true, [false, false, false, false, true, false]])
     expect(Object.keys(await tanks(game))).toEqual(['0', '1'])
     expect(await game.page.evaluate(() => room().registry.get('team').map(s => s.tank.modelName))).toEqual(
         await game.page.evaluate(() => [0, 3].map(i => game.scene.getScene('TankSelectionScene').selectors[i].template.tank.modelName)))
@@ -88,9 +105,30 @@ test('unplugging a gamepad removes its player from the selection', rule, async (
     await game.tap(1, 'A')
     await game.press('KeyQ')
     await game.pads.disconnect(1)
-    // The two players who are left have confirmed.
+    // The two players who are left had confirmed, but do it again.
+    await game.run(3000)
+    expect(await slots(game)).toEqual([['keys', expect.any(Number), false], [0, expect.any(Number), false]])
+    await game.press('KeyQ')
+    await game.tap(0, 'A')
     await game.enterFirstRoom()
     expect(Object.keys(await tanks(game))).toEqual(['0', '1'])
+})
+
+test('a gamepad that is missing for a frame does not start the run', rule, async ({ game }) => {
+    await game.load()
+    await game.openSelection()
+    await game.pads.connect(0)
+    await game.tap(0, 'A')
+    await game.press('KeyQ')
+    await game.page.evaluate(() => {
+        const { pads } = window
+        window.pads = []
+        game.events.once('poststep', () => { window.pads = pads })
+    })
+    await game.run(3000)
+    expect(await slots(game)).toEqual([['keys', 0, false]])
+    await game.tap(0, 'A')
+    expect(await slots(game)).toEqual([['keys', 0, false], [0, 1, false]])
 })
 
 for(const [what, getGamepads] of [['is missing', 'undefined'], ['returns nothing', '() => null'], ['throws', '() => { throw new Error("not on https or localhost") }']])
@@ -134,7 +172,7 @@ test('the sticks drive, turn and aim', rule, async ({ game }) => {
     const reset = () => game.page.evaluate(() => { const mate = room().players[1]; mate.setAngle(0); place(mate, 700, 500); place(room().players[0], 300, 300) })
     const mate = async () => (await tanks(game))[1]
 
-    for(const [deflection, speed, rate] of [[0.15, 0, 0], [0.6, 30, 30], [1, 60, 60]]) {
+    for(const [deflection, speed, rate] of [[0.15, 0, 0], [0.45, 30, 30], [1, 60, 60]]) {
         await reset()
         await game.pads.sticks(0, { left: [0, -deflection] })
         await game.run(2200)
@@ -147,6 +185,18 @@ test('the sticks drive, turn and aim', rule, async ({ game }) => {
         expect(Math.abs((await mate()).hull - rate), `turning at ${deflection}`).toBeLessThan(1.5)
         await game.pads.sticks(0, {})
     }
+
+    // A round stick reaches about 0.7 on both axes, and that is enough for both at full.
+    await reset()
+    await game.pads.sticks(0, { left: [0, -0.71] })
+    await game.run(1500)
+    const { hull } = await mate()
+    await game.pads.sticks(0, { left: [0.71, -0.71] })
+    await game.run(1000)
+    const diagonal = await mate()
+    expect(diagonal.speed).toBeCloseTo(60, 5)
+    expect(Math.abs(diagonal.hull - hull - 60)).toBeLessThan(1.5)
+    await game.pads.sticks(0, {})
 
     // Before the right stick is used, the turret points forward and the cross is there.
     await reset()
@@ -182,6 +232,35 @@ test('the sticks drive, turn and aim', rule, async ({ game }) => {
         expect((await mate()).turret, name).not.toBeCloseTo(hull, 0)
         await game.pads.sticks(0, {})
     }
+})
+
+test('near the edge of the room the aim of a gamepad stays visible', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore')
+    await pacify(game)
+    const signs = async (x, y, right) => {
+        await game.page.evaluate(([x, y]) => place(room().players[1], x, y), [x, y])
+        await game.pads.sticks(0, { right })
+        // Long enough for the turret.
+        await game.run(4000)
+        return game.page.evaluate(() => [room().players[1]._aimCross, room().players[1]._turretRing].map(({ x, y }) => ({ x, y })))
+    }
+    for(const { x, y } of await signs(1760, 500, [1, 0])) {
+        expect(x).toBeCloseTo(1888, 0)
+        expect(Math.abs(y - 500)).toBeLessThan(2)
+    }
+    for(const { x, y } of await signs(900, 900, [0, 1])) {
+        expect(y).toBeCloseTo(992, 0)
+        expect(Math.abs(x - 900)).toBeLessThan(2)
+    }
+    const [cross] = await signs(1760, 900, [0.8, 0.6])
+    expect(Math.max(cross.x - 1888, cross.y - 992)).toBeCloseTo(0, 5)
+    expect(Math.atan2(cross.y - 900, cross.x - 1760)).toBeCloseTo(Math.atan2(0.6, 0.8), 5)
+
+    // The ring of player 1 keeps its distance to the tank.
+    await game.page.evaluate(() => { const [player] = room().players; player.setAngle(0); place(player, 1760, 300) })
+    await game.aim(1910, 300)
+    await game.run(3000)
+    expect(await game.page.evaluate(() => room().players[0]._turretRing.x)).toBeGreaterThan(1900)
 })
 
 test('a tank without its gamepad rolls to a stop until a button takes it over', rule, async ({ game }) => {

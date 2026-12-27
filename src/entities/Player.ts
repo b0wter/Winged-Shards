@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
-import { AimDistance, PlayerInput } from '~/rules/input'
+import { AimDistance, PlayerInput, distanceInRoom, stillSilent } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
 import { Damage } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
@@ -52,6 +52,12 @@ export class PlayerEntity extends PhysicalEntity
      */
     private _aim: PlayerInput['aim']
 
+    private static readonly AllSilent : readonly boolean[] = Array(6).fill(true)
+    /**
+     * Triggers that do nothing although they are held, the index is the trigger group.
+     */
+    private _silent = PlayerEntity.AllSilent
+
     /**
      * Relative to the hull, like the image of the turret.
      */
@@ -67,7 +73,7 @@ export class PlayerEntity extends PhysicalEntity
                 private _state: PlayerState, 
                 colliderGroupFunc: AddEntityFunc, 
                 private _projectileCollider: AddProjectileFunc, 
-                index: number, 
+                public readonly playerNumber: number, 
                 private _input: IInputProvider, 
                 private _providerCollection: IProviderCollection
                 )
@@ -77,23 +83,23 @@ export class PlayerEntity extends PhysicalEntity
         this._turretSprite = scene.add.image(_tank.turretOffset.x, _tank.turretOffset.y, _tank.turretSpriteKey) 
         this.add(this._turretSprite)
         
-        const directionArrow = scene.add.line(35, 0, 0, 0, 35, 0, PlayerEntity.Colors[index].lighter)
+        const directionArrow = scene.add.line(35, 0, 0, 0, 35, 0, PlayerEntity.Colors[playerNumber].lighter)
         directionArrow.setOrigin(0, 0)
         directionArrow.setLineWidth(2)
         this.add(directionArrow)
 
-        this._turretDirection = scene.add.line(_tank.turretOffset.x, _tank.turretOffset.y, 35 , 0, 70, 0, PlayerEntity.Colors[index].darker)
+        this._turretDirection = scene.add.line(_tank.turretOffset.x, _tank.turretOffset.y, 35 , 0, 70, 0, PlayerEntity.Colors[playerNumber].darker)
         this._turretDirection.setOrigin(0, 0)
         this._turretDirection.setLineWidth(2)
         this.add(this._turretDirection)
 
-        const color = PlayerEntity.Colors[index].normal
+        const color = PlayerEntity.Colors[playerNumber].normal
         const outline = scene.add.circle(0, 0, 8).setStrokeStyle(4, 0x000000)
         this._turretRingCircle = scene.add.circle(0, 0, 8, color).setStrokeStyle(2, color)
         this._turretRing = scene.add.container(position.x, position.y, [outline, this._turretRingCircle]).setDepth(1)
 
         // Everyone but player number 0 uses a gamepad.
-        if(index > 0) {
+        if(playerNumber > 0) {
             const cross = [[12, 4, 0x000000], [4, 12, 0x000000], [8, 2, color], [2, 8, color]]
             this._aimCross = scene.add.container(position.x, position.y, cross.map(([width, height, fill]) => scene.add.rectangle(0, 0, width, height, fill))).setDepth(1)
         }
@@ -124,7 +130,9 @@ export class PlayerEntity extends PhysicalEntity
     {
         if(this.active === false) return
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
-        this.handleTriggers(this.requestInput(), t)
+        const held = this.requestInput()?.triggers
+        this._silent = stillSilent(this._silent, held)
+        this.handleTriggers(held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? [], t)
         this.showAim()
     }
 
@@ -159,7 +167,7 @@ export class PlayerEntity extends PhysicalEntity
     }
 
     /**
-     * Neither motion nor a tank that has been destroyed in another room survives a room change.
+     * Neither motion nor held triggers nor a tank that has been destroyed in another room survive a room change.
      */
     public enterRoom()
     {
@@ -171,6 +179,7 @@ export class PlayerEntity extends PhysicalEntity
         this.setVelocity(0, 0)
         this.turretAngle = 0
         this._aim = undefined
+        this._silent = PlayerEntity.AllSilent
     }
 
     private updateEquipment(t, dt, x, y, angle)
@@ -183,9 +192,9 @@ export class PlayerEntity extends PhysicalEntity
         //TODO: speed bonus is not included!
     }
 
-    private handleTriggers(input: PlayerInput | undefined, t: number)
+    private handleTriggers(triggers: readonly boolean[], t: number)
     {
-        const equipment = input?.triggers.flatMap((isHeld, group) => isHeld ? this.tank.triggeredEquipmentGroup(group) : []) ?? []
+        const equipment = triggers.flatMap((isTriggered, group) => isTriggered ? this.tank.triggeredEquipmentGroup(group) : [])
         this.triggerEquipmentGroup(equipment, t)
     }
 
@@ -195,8 +204,12 @@ export class PlayerEntity extends PhysicalEntity
         const turret = this.angle + this.turretAngle
         // The position of the tank itself follows the body only after this update.
         const { center } = this.body as Phaser.Physics.Arcade.Body
-        const place = (sign: Phaser.GameObjects.Container | undefined, direction: number, distance: number) =>
-            sign?.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
+        const { width, height } = this.gameplayScene.roomSize
+        const place = (sign: Phaser.GameObjects.Container | undefined, direction: number, distance: number) => {
+            // Unlike a mouse pointer, the aim of a gamepad can be outside of the room.
+            const shown = this._aimCross ? Math.min(distance, distanceInRoom(center, direction, width, height, 32)) : distance
+            sign?.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * shown, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * shown)
+        }
         place(this._turretRing, turret, Phaser.Math.Clamp(aim.distance, 70, 450))
         place(this._aimCross, aim.direction, aim.distance)
         this._turretRingCircle.isFilled = Math.abs(shortestTurn(turret, aim.direction)) <= 2

@@ -197,7 +197,7 @@ test('three tanks fit into every exit', rule, async ({ game }) => {
             // Out of the entrance, then side by side into the exit.
             await game.page.evaluate(() => {
                 const { exits } = room(), { update } = exits
-                exits.update = () => update.call(exits, [{ x: -1000, y: -1000 }])
+                exits.update = () => update.call(exits, [{ x: -1000, y: -1000, playerNumber: 0 }])
                 window.reopen = () => { exits.update = update }
             })
             const points = [32, 96, 160].map(d => width > height ? [x + d, y + height / 2] : [x + width / 2, y + d])
@@ -213,4 +213,220 @@ test('three tanks fit into every exit', rule, async ({ game }) => {
         }
     }
     expect(count).toBe(13)
+})
+
+test('the entrance leads back only when somebody drives back into it', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore', 'Hornet')
+    // The exit begins at y = 928. All start in it.
+    const enter = async () => {
+        await game.switchRoom(secondRoom)
+        await killEnemies(game)
+        await placePlayers(game, [832, 960], [750, 960], [914, 960])
+        await game.run(100)
+    }
+    const stays = async what => {
+        await game.run(3000)
+        expect(await activeRoom(game), what).toBe(secondRoom)
+    }
+    await enter()
+    await placePlayers(game, [832, 828])
+    await game.run(100)
+    await placePlayers(game, [832, 960])
+    await game.runUntilActive(firstRoom)
+
+    // Player 2 drives ahead and loses the gamepad.
+    await enter()
+    await placePlayers(game, [832, 960], [750, 828])
+    await game.run(100)
+    await game.pads.disconnect(0)
+    await stays('without the gamepad')
+    await game.pads.connect(0, 'A')
+    await game.run(100)
+
+    // The notes from before are gone. Player 1 drives ahead and is destroyed.
+    await game.page.evaluate(name => {
+        room().players.forEach((p, i) => place(p, [832, 750, 914][i], 960))
+        room().switchScene(name)
+    }, firstRoom)
+    await game.runUntilActive(firstRoom)
+    await enter()
+    await placePlayers(game, [832, 828])
+    await game.run(100)
+    await game.page.evaluate(() => room().players[0].kill())
+    await stays('without player 1')
+})
+
+test('one player gets back through the entrance after 64 px', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await game.switchRoom(secondRoom)
+    await killEnemies(game)
+    for(const [distance, target] of [[40, secondRoom], [80, firstRoom]]) {
+        await placePlayers(game, [832, 928 - distance])
+        await game.run(100)
+        await placePlayers(game, [832, 960])
+        await game.run(500)
+        expect(await activeRoom(game), `${distance} px`).toBe(target)
+    }
+})
+
+/** Notes every shot of the players from now on, in all rooms, as the player number. */
+const recordShots = game => game.page.evaluate(() => {
+    window.shots = []
+    const proto = Object.getPrototypeOf(room().colliders.playerProjectiles), { add } = proto
+    proto.add = function(child, ...args) {
+        const owner = game.scene.getScenes(false).flatMap(s => s.players ?? []).find(p => p.name === child._ownerId)
+        if(owner) shots.push(owner.playerNumber)
+        return add.call(this, child, ...args)
+    }
+})
+/** The numbers of the players who have fired since the last call. */
+const shooters = game => game.page.evaluate(() => [...new Set(window.shots.splice(0))].sort())
+
+test('triggers held during a room change have to be pressed again', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore')
+    await killEnemies(game)
+    await recordShots(game)
+    const points = () => game.page.evaluate(() => room().registry.get('team').map(s => s.shield.current + s.hull.current + s.structure.current))
+    const hold = async value => {
+        for(const button of ['left', 'right']) await game.page.mouse[value ? 'down' : 'up']({ button })
+        for(const button of ['RT', 'LT']) await game.pads.button(0, button, value)
+    }
+    await hold(1)
+    await game.pads.sticks(0, { left: [0, -1] })
+    await game.run(1000)
+    expect(await shooters(game)).toEqual([0, 1])
+    // Into a new room, then back into a known one, where each has a place of its own.
+    for(const [from, to] of [[[[1710, 60], [1810, 60]], secondRoom], [[[790, 960], [874, 960]], firstRoom]]) {
+        await placePlayers(game, [900, 400], [900, 600])
+        await game.run(100)
+        await placePlayers(game, ...from)
+        await game.run(17)
+        await shooters(game)
+        const before = await points()
+        await game.runUntilActive(to)
+        await killEnemies(game)
+        await placePlayers(game, [600, 300], [600, 700])
+        await game.run(8000)
+        expect(await shooters(game), `held into ${to}`).toEqual([])
+        expect(await points()).toEqual(before)
+        expect(await game.page.evaluate(() => Math.hypot(room().players[1].x - 600, room().players[1].y - 700)), 'the stick acts at once').toBeGreaterThan(100)
+        await hold(0)
+        await game.run(50)
+        await hold(1)
+        await game.run(500)
+        expect(await shooters(game), `pressed again in ${to}`).toEqual([0, 1])
+    }
+    await game.pads.sticks(0, {})
+    await hold(0)
+
+    // A first press counts from the second frame on.
+    await game.run(6000)
+    await game.page.evaluate(name => room().switchScene(name), secondRoom)
+    await game.page.evaluate(() => {
+        window.fired = undefined
+        let frames = 0
+        const count = () => { if(!room()?.players?.length) return; frames++; if(frames === 1) window.pads[0].buttons[7].value = 1 }
+        game.events.on('poststep', count)
+        const { tank } = game.registry.get('team')[1], original = tank.triggeredEquipmentGroup
+        tank.triggeredEquipmentGroup = group => { window.fired ??= frames; return original.call(tank, group) }
+    })
+    await game.runUntilActive(secondRoom)
+    expect(await game.page.evaluate(() => window.fired)).toBe(1)
+})
+
+test('the repetition of a held key fires nothing', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await killEnemies(game)
+    await game.page.evaluate(() => {
+        window.groups = []
+        const { tank } = room().players[0], original = tank.triggeredEquipmentGroup
+        tank.triggeredEquipmentGroup = group => { groups.push(group); return original.call(tank, group) }
+    })
+    const groups = () => game.page.evaluate(() => [...new Set(window.groups.splice(0))].sort())
+    const keys = ['KeyQ', 'KeyE', 'KeyF', 'KeyG']
+    // Playwright sends repeated events for a key that is already down.
+    const press = async () => { for(const key of keys) await game.page.keyboard.down(key) }
+    const release = async () => { for(const key of keys) await game.page.keyboard.up(key) }
+    await press()
+    await game.run(50)
+    expect(await groups()).toEqual([2, 3, 4, 5])
+    for(const name of [secondRoom, firstRoom]) {
+        await game.switchRoom(name)
+        await groups()
+        for(let i = 0; i < 5; i++) {
+            await press()
+            await game.run(50)
+        }
+        expect(await groups(), `held into ${name}`).toEqual([])
+        await release()
+        await press()
+        await game.run(50)
+        expect(await groups(), `pressed again in ${name}`).toEqual([2, 3, 4, 5])
+        // Repetition does not end a press either.
+        await press()
+        await game.run(50)
+        expect(await groups()).toEqual([2, 3, 4, 5])
+    }
+    await release()
+})
+
+for(const [what, ms] of [['0.2 s before', 200], ['in the frame of', 0]])
+    test(`a salvo triggered ${what} the room change is lost`, rule, async ({ game }) => {
+        await game.startTeam('Broadsword', 'Claymore')
+        await killEnemies(game)
+        await recordShots(game)
+        await placePlayers(game, [900, 400], [900, 600])
+        await game.run(100)
+        const ammo = () => game.page.evaluate(() => room().registry.get('team')[1].tank.triggeredEquipmentGroup(0).map(([e]) => e.numberOfUses))
+        const before = await ammo()
+        await game.pads.button(0, 'RT', 1)
+        if(ms) await game.run(ms)
+        await placePlayers(game, [1710, 60], [1810, 60])
+        await game.run(17)
+        await game.pads.button(0, 'RT', 0)
+        await shooters(game)
+        await game.runUntilActive(secondRoom)
+        await killEnemies(game)
+        expect((await ammo())[0], 'it was triggered').toBeLessThan(before[0])
+        await game.run(3000)
+        expect(await shooters(game), 'in the new room').toEqual([])
+        await game.switchRoom(firstRoom)
+        await game.run(3000)
+        expect(await shooters(game), 'after returning').toEqual([])
+    })
+
+test('a gamepad that takes over in the frame in which the old one disappears does not fire', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore')
+    await killEnemies(game)
+    await game.run(100)
+    await recordShots(game)
+    await game.pads.connect(3, 'RT')
+    await game.pads.disconnect(0)
+    await game.run(3000)
+    expect(await shooters(game)).toEqual([])
+    await game.pads.button(3, 'RT', 0)
+    await game.run(50)
+    await game.pads.button(3, 'RT', 1)
+    await game.run(500)
+    expect(await shooters(game)).toEqual([1])
+})
+
+test('enemies stop at every player', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore', 'Hornet')
+    await game.page.evaluate(() => {
+        closeExits()
+        const enemy = window.enemy = keepOneEnemy(), idle = enemy._ai.compute
+        enemy._ai.compute = () => {
+            const [dx, dy] = [1000 - enemy.x, 500 - enemy.y], distance = Math.hypot(dx, dy)
+            return { ...idle(), desiredVelocity: { x: 175 * dx / distance, y: 175 * dy / distance } }
+        }
+    })
+    for(const inTheWay of [0, 1, 2]) {
+        await placePlayers(game, ...[0, 1, 2].map(i => [1000, i === inTheWay ? 500 : 150 + 100 * i]))
+        await game.page.evaluate(() => place(enemy, 800, 500))
+        await game.run(3000)
+        const distance = await game.page.evaluate(i => Math.hypot(enemy.x - room().players[i].x, enemy.y - room().players[i].y), inTheWay)
+        expect(distance, `player number ${inTheWay}`).toBeGreaterThan(50)
+        expect(distance, `player number ${inTheWay}`).toBeLessThan(56)
+    }
 })

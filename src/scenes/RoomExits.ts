@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
-import { Area, checkExits } from '~/rules/exits'
-import { Vector } from '~/rules/movement'
+import { Area, Away, CountedPlayer, checkExits } from '~/rules/exits'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants'
 
 /**
@@ -32,9 +31,9 @@ export default class RoomExits
 
     private readonly exits: Exit[]
     /**
-     * The team starts in the entrance, which would lead it straight back.
+     * The team starts in the entrance, which must not lead it straight back.
      */
-    private isArmed = false
+    private away: Away = []
 
     constructor(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap)
     {
@@ -46,14 +45,21 @@ export default class RoomExits
     }
 
     /**
+     * Has to be called when the team returns to the room.
+     */
+    public enterRoom()
+    {
+        this.away = []
+    }
+
+    /**
      * @param counted The players who have to be in the exit.
      * @returns The name of the scene that the team changes to, if it does.
      */
-    public update(counted: readonly Vector[]) : string | undefined
+    public update(counted: readonly CountedPlayer[]) : string | undefined
     {
-        const { isArmed, inside, open } = checkExits(this.exits.map(e => e.area), counted, this.isArmed)
-        // The team may come back through the exit it leaves by.
-        this.isArmed = isArmed && open === undefined
+        const { away, inside, open } = checkExits(this.exits.map(e => e.area), counted, this.away)
+        this.away = away
         this.exits.forEach(({ sign }, i) => {
             const isIncomplete = inside[i] > 0 && inside[i] < counted.length
             sign.setVisible(isIncomplete)

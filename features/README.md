@@ -9,8 +9,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it, confirm the architecture and the revised R7; minor: QA-01-r3-2 |
-| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | qa r1 | developer: QA-02-r1-1 (Major) to r1-5 and r1-8; user: confirm the architecture and the assumptions in the feature file |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it, confirm the architecture and the revised R7 |
+| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | qa r2 | user: confirm the architecture and the assumptions in the feature file |
 | F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | planned | |
 | F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |
 
@@ -27,7 +27,6 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Stays that way until there are supply stops, see "Ideas for later".
 - **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user has to say whether that is meant as a shortcut.
-- **Entrance**: the start points of some rooms lie on the border of the entrance. A tiny step out and back in counts as having left, and leads the team straight back (seen in room 7).
 - **Doorway in room 1**: the walkable area of the enemies does not seem to cover the whole doorway at x 1568 to 1664. For moments they find no route to a player there.
 - C17, C18, C20, C21, C23 to C25, C27, C32 to C34 and C36 to C39, lower severity.
 

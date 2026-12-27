@@ -36,6 +36,7 @@ check('a third gamepad is ignored', [[keys, 0], [0, 1], [1, 2]], [[[0, {}], [1, 
 check('holding moves once', [[keys, 0]], [[[keys, right]], [[keys, right]], [[keys, right]]], [[keys, 1]])
 check('every push moves', [[keys, 0]], [[[keys, right]], [[keys, {}]], [[keys, right]]], [[keys, 2]])
 check('straight to the other side is no new push', [[keys, 2]], [[[keys, right]], [[keys, left]]], [[keys, 3]])
+check('a stick can go straight to the other side', [[keys, 0], [0, 2]], [[[0, right]], [[0, left]], [[0, left]]], [[keys, 0], [0, 2]])
 check('skips others to the right', [[keys, 0], [0, 1], [1, 2]], [[[keys, right], [0, {}], [1, {}]]], [[keys, 3], [0, 1], [1, 2]])
 check('skips others to the left', [[keys, 0], [0, 1], [1, 2]], [[[0, {}], [1, left]]], [[keys, 0], [0, 1], [1, 2]])
 check('left end', [[keys, 0]], [[[keys, left]]], [[keys, 0]])
@@ -48,7 +49,12 @@ check('confirming again takes it back', [[keys, 0, true]], [[[keys, A]]], [[keys
 check('others go on', [[keys, 0, true], [0, 1]], [[[0, right]], [[0, {}]], [[0, A]]], [[keys, 0, true], [0, 2, true]])
 
 // F-02 R5: leaving moves the others up.
-check('B leaves', [[keys, 0], [0, 1], [1, 4, true]], [[[0, B], [1, {}]]], [[keys, 0], [1, 4, true]])
+check('B leaves', [[keys, 0], [0, 1], [1, 4]], [[[0, B], [1, {}]]], [[keys, 0], [1, 4]])
+// Everybody else confirms again, also who has just confirmed.
+check('B takes back confirmations', [[keys, 0, true], [0, 1], [1, 4, true]], [[[0, B], [1, {}]]], [[keys, 0], [1, 4]])
+check('a gamepad drops out for a frame', [[keys, 0, true], [0, 1]], [[[0, {}]], [], [[0, {}]]], [[keys, 0]])
+check('and joins again', [[keys, 0, true], [0, 1]], [[[0, {}]], [], [[0, A]]], [[keys, 0], [0, 1]])
+check('confirming in the same frame', [[keys, 0], [0, 1], [1, 4]], [[[keys, A], [0, B], [1, A]]], [[keys, 0], [1, 4]])
 check('unplugging leaves', [[keys, 0], [0, 1], [1, 4]], [[[1, {}]]], [[keys, 0], [1, 4]])
 check('leaving and joining with the same press is not possible', [[keys, 0], [0, 1]], [[[0, { ...A, ...B }]], [[0, A]]], [[keys, 0]])
 check('the keyboard never leaves', [[keys, 0]], [[[keys, B]]], [[keys, 0]])
@@ -56,6 +62,10 @@ check('the keyboard never leaves', [[keys, 0]], [[[keys, B]]], [[keys, 0]])
 // The stick moves the choice from half its way on.
 const pushAt = x => readMenuPad({ index: 3, axes: [x, 1], buttons: [] }).push
 assert.deepStrictEqual([-1, -0.7, -0.5, -0.4, 0, 0.4, 0.5, 1].map(pushAt), [-1, -1, -1, 0, 0, 0, 1, 1])
+// Afterwards it counts as pushed until it is below 0.3 or on the other side.
+const pushes = (...xs) => xs.reduce((list, x) => [...list, readMenuPad({ index: 3, axes: [x], buttons: [] }, list[list.length - 1]).push], [])
+assert.deepStrictEqual(pushes(0.49, 0.51, 0.49, 0.51, 0.3, 0.29, 0.4, 0.5), [0, 1, 1, 1, 1, 0, 0, 1])
+assert.deepStrictEqual(pushes(-0.5, -0.31, 0.31, -0.4, 1, -1), [-1, -1, 0, 0, 1, -1])
 assert.deepStrictEqual(readMenuPad({ index: 3, axes: [], buttons: [{ value: 1 }, { value: 0 }] }), { pad: 3, push: 0, confirm: true, leave: false })
 assert.deepStrictEqual(readMenuPad({ index: 3, axes: [], buttons: [{ value: 0 }, { value: 1 }] }), { pad: 3, push: 0, confirm: false, leave: true })
 
