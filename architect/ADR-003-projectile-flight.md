@@ -69,7 +69,9 @@ Swarm missile:         velocity = 200   stages = [{ from: 0.25, engine: { accele
 
 ### The end of the flight
 
-**A projectile ends when it is as far from its start as its range, or has flown twice as far in total.** The second limit replaces the lifetime. At a constant speed it is the same (twice the time for the range), and it also holds for changing speeds. A missile that circles still comes to an end.
+**A projectile ends when it is as far from its start as its range, or has flown twice as far in total.** The second limit replaces the lifetime. In a running room it is the same at a constant speed (twice the time for the range), and it also holds for changing speeds. A missile that circles still comes to an end.
+
+**When the team leaves a room, all shots in it are removed.** A sleeping room has no steps, so no limit ends them there: they would wait and hit the team when it returns.
 
 ### The target
 
