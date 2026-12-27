@@ -9,10 +9,10 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | developer: hit areas that fit the pictures (R16); user: confirm the architecture and the revised R7 |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | developer: hit areas that fit the pictures (R16), then the smaller body for driving (R17), both small lane; user: confirm the architecture and the open questions 1 to 3 in the feature file |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, confirm the architecture and the assumptions in the feature file |
-| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | developer: QA-03-r1-1 and r1-2 (minor); user: play it, confirm the assumptions in the feature file, first 2 (the Bumblebee carries it) and 3 (it can fire meanwhile) |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | user: agree to the architecture before code is written, and confirm the assumptions in the feature file, first 1 (more points in total), 2 (left and right separate) and 3 (double damage in the rear only for the structure) |
+| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | developer: QA-03-r1-1 and r1-2 (minor); user: play it, confirm the remaining assumptions in the feature file |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | architect: adapt the design to the user's decisions (no doubled damage, points per side and tank); user: agree to the architecture before code is written, confirm the assumptions 5 to 9 in the feature file |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -23,7 +23,6 @@ F-04 comes last for now: it keeps the agreed order and can use what playing F-01
 Known issues that no feature covers yet. IDs refer to [the code review](../design/reviews/code-review.md).
 
 - **C6**, what F-01 R8 leaves open: enemies still drive through each other, and no tank can push another one out of the way.
-- **Body of the tanks**: every tank and enemy has a body of 64 x 64 px that does not turn (`src/entities/PhysicalEntity.ts`), but the image of the Claymore is only 44 x 40 px. Tanks stop 10 to 12 px before a wall, get caught on corners that they do not touch (exactly head-on also with the revised F-01 R7), and keep a visible distance in contact (F-01 R8). Suggestion: a circle of about 48 px in diameter for all. What shots hit no longer depends on it (F-01 R16).
 - **Shots at walls**: the box of a shot does not turn with it either, so a bolt that flies downwards is stopped by a wall up to 11 px beside it. Seen in the code, not yet in the game.
 - **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. After that, only its barrier (F-03) is left. Stays that way until there are supply stops, see "Ideas for later".
@@ -43,6 +42,12 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, hit area is a rectangle**: instead of a circle, every tank and enemy gets a rectangle that turns with the hull and is never larger than the picture. Pixel perfect would be the ideal, but is probably too expensive for now. Replaces the round hit area. (F-01 R16, F-02, F-03)
+- **27 Dec 2026, body for driving**: square collision shapes that fit the tanks, no circles. Assumed by the designer: one square of 44 px for all that does not turn, and a contact distance of 48 px. (F-01 R17, R8)
+- **27 Dec 2026, points per side**: front, left, right and rear each have their own points, set per tank. The front keeps the points of today, so a tank has more in total. (F-04)
+- **27 Dec 2026, same damage from all sides**: no doubled damage any more, neither for hull nor structure. Different points per side take its place. Replaces "friendly fire in the rear" below. Applies as soon as F-04 is built. (F-04, F-01 R11 and R12)
+- **27 Dec 2026, barrier**: the Bumblebee carries it and can fire meanwhile, "yes for now". (F-03)
+- **27 Dec 2026, room 6 to room 1**: stays without a way back for now.
 - **27 Dec 2026, hit area**: shots that visibly miss must not hit: "I'd rather have a few hits not register than too many". Every tank and enemy gets a round hit area no larger than its picture, separate from the body for driving. The radii are placeholders. (F-01 R16, F-02 to F-04)
 - **27 Dec 2026, hits in our own code**: the game decides itself what a shot hits, along its whole way, instead of Phaser. (F-03 assumption 9)
 - **27 Dec 2026, one screen**: all local players share one screen. (F-02)
