@@ -17,7 +17,7 @@ import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/provider
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import AxisInput from '~/input/AxisInput'
-import { drive, shortestTurn } from '~/rules/movement'
+import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
 
 export class PlayerEntity extends PhysicalEntity
 {
@@ -36,7 +36,13 @@ export class PlayerEntity extends PhysicalEntity
     /**
      * Shows where the turret points. Not a child of the tank, because enemies would cover it.
      */
-    private _turretRing: Phaser.GameObjects.Arc
+    private _turretRing: Phaser.GameObjects.Container
+    private _turretRingCircle: Phaser.GameObjects.Arc
+
+    /**
+     * Along the hull, negative in reverse.
+     */
+    private _speed = 0
 
     /**
      * Relative to the hull, like the image of the turret.
@@ -74,7 +80,9 @@ export class PlayerEntity extends PhysicalEntity
         this.add(this._turretDirection)
 
         const color = PlayerEntity.Colors[index].normal
-        this._turretRing = scene.add.circle(position.x, position.y, 8, color).setStrokeStyle(2, color).setDepth(1)
+        const outline = scene.add.circle(0, 0, 8).setStrokeStyle(4, 0x000000)
+        this._turretRingCircle = scene.add.circle(0, 0, 8, color).setStrokeStyle(2, color)
+        this._turretRing = scene.add.container(position.x, position.y, [outline, this._turretRingCircle]).setDepth(1)
     }
 
     private triggerEquipmentGroup(group: [TriggeredEquipment, HardPoint][], t: number)
@@ -112,16 +120,23 @@ export class PlayerEntity extends PhysicalEntity
     public step(seconds: number)
     {
         const input = this._input.request()
-        if(input === undefined)
-            return
-        const leftAxis = input.leftAxis()
+        const leftAxis = input?.leftAxis()
+        // Without an input device the tank rolls to a stop, and the turret stays where it is.
+        const driveInput = {
+            throttle: -(leftAxis?.vertical ?? 0),
+            steering: leftAxis?.horizontal ?? 0,
+            aim: input?.rightAxis().direction ?? this.angle + this.turretAngle
+        }
+        // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
+        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity)
 
-        const { hull, turret } = drive({ hull: this.angle, turret: this.turretAngle }, this.tank, { steering: leftAxis.horizontal, aim: input.rightAxis().direction }, seconds)
+        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, this.tank, driveInput, seconds)
+        this._speed = speed
         this.setAngle(hull)
         this.turretAngle = turret
 
-        const speed = -leftAxis.vertical * this.tank.maxSpeed
-        this.setVelocity(Math.cos(this.rotation) * speed, Math.sin(this.rotation) * speed)
+        const { players, enemies } = this._providerCollection
+        this.moveAround([...players.all(), ...enemies.all()], { x: Math.cos(this.rotation) * speed, y: Math.sin(this.rotation) * speed })
     }
 
     /**
@@ -129,6 +144,8 @@ export class PlayerEntity extends PhysicalEntity
      */
     public enterRoom()
     {
+        this._speed = 0
+        this.setVelocity(0, 0)
         this.turretAngle = 0
     }
 
@@ -142,7 +159,7 @@ export class PlayerEntity extends PhysicalEntity
         //TODO: speed bonus is not included!
     }
 
-    private handleInput(input: PlayerInput, t: number)
+    private handleInput(input: PlayerInput | undefined, t: number)
     {
         if(input === undefined)
             return;
@@ -176,7 +193,7 @@ export class PlayerEntity extends PhysicalEntity
         // The position of the tank itself follows the body only after this update.
         const { center } = this.body as Phaser.Physics.Arcade.Body
         this._turretRing.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
-        this._turretRing.isFilled = Math.abs(shortestTurn(direction, aim.direction)) <= 2
+        this._turretRingCircle.isFilled = Math.abs(shortestTurn(direction, aim.direction)) <= 2
     }
 
     public takeDamage(damage: Damage) : DamageDealt

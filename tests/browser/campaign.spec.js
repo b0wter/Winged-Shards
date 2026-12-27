@@ -19,15 +19,19 @@ const condition = game => game.page.evaluate(() => {
 async function expectToDrive(game) {
     const position = () => game.page.evaluate(() => {
         const [player] = room().players
-        return { x: player.x, y: player.y, angle: player.angle, maxSpeed: player.tank.maxSpeed, angularSpeed: player.tank.angularSpeed }
+        return { x: player.x, y: player.y, angle: player.angle, maxSpeed: player.tank.maxSpeed, timeToFullSpeed: player.tank.maxSpeed / player.tank.acceleration * 1000, angularSpeed: player.tank.angularSpeed }
     })
     await game.page.evaluate(() => { room().players[0].setAngle(0); place(room().players[0], 900, 500) })
     await game.hold('KeyD', 500)
     const turned = await position()
     expect(turned.angle / (turned.angularSpeed * 0.5), 'turning').toBeCloseTo(1, 1)
-    await game.hold('KeyW', 1000)
+    await game.page.keyboard.down('KeyW')
+    await game.run(turned.timeToFullSpeed + 100)
+    const atFullSpeed = await position()
+    await game.run(1000)
     const driven = await position()
-    expect(Math.hypot(driven.x - turned.x, driven.y - turned.y) / turned.maxSpeed, 'driving').toBeCloseTo(1, 1)
+    await game.page.keyboard.up('KeyW')
+    expect(Math.hypot(driven.x - atFullSpeed.x, driven.y - atFullSpeed.y) / turned.maxSpeed, 'driving').toBeCloseTo(1, 1)
     await game.run(100)
 }
 const pacify = game => game.page.evaluate(() => {

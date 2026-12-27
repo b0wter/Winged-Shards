@@ -1,10 +1,13 @@
 import PlayerInput from '~/input/PlayerInput';
 
-export type InputRequestType = () => PlayerInput
+export type InputRequestType = () => PlayerInput | undefined
 
 export interface IInputProvider
 {
-    request() : PlayerInput
+    /**
+     * Undefined for a player without an input device.
+     */
+    request() : PlayerInput | undefined
 }
 
 export class SceneInputProvider
@@ -14,7 +17,7 @@ export class SceneInputProvider
         //
     }
 
-    request() : PlayerInput
+    request() : PlayerInput | undefined
     {
         return this.inputs()
     }

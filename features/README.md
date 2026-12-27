@@ -9,7 +9,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | implementation | step 2 of 3; user: confirm the architecture |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | implementation | step 3 of 3; user: confirm the architecture |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | design | F-01; user: confirm the assumptions in the feature file |
 | F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | planned | |
 | F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |
@@ -23,6 +23,7 @@ F-04 comes last for now: it keeps the agreed order and can use what playing F-01
 Known issues that no feature covers yet. IDs refer to [the code review](../design/reviews/code-review.md).
 
 - **C6**, what F-01 R8 leaves open: enemies still drive through each other, and no tank can push another one out of the way.
+- **Enemies stuck at walls**: enemies do not collide with walls. With two players, one that slides along a tank can end up about 20 px inside a wall and stay there, probably because it finds no route from there (measured in F-01, step 2). With one player it did not happen in 78 attempts. Has to be solved in F-02.
 - **C28**: with several players, nobody can change their tank any more once player 1 has chosen. Belongs to F-02.
 - **Gamepad**: `src/input/GamePadInput.ts` only returns zeros. Belongs to F-02.
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Stays that way until there are supply stops, see "Ideas for later".

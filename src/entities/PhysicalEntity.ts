@@ -7,6 +7,7 @@ import { AddEntityFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
+import { Vector, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
 
@@ -217,6 +218,17 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     {
         const body = this.body as Phaser.Physics.Arcade.Body
         body?.setVelocity(x, y)
+    }
+
+    /**
+     * Sets the velocity for the next step of the physics, without the part that leads into contact with other tanks.
+     */
+    protected moveAround(others: PhysicalEntity[], velocity: Vector)
+    {
+        // The positions of the tanks themselves follow their bodies only after the last step of a frame.
+        const centerOf = (e: PhysicalEntity) => (e.body as Phaser.Physics.Arcade.Body).center
+        const { x, y } = velocityInContact(centerOf(this), velocity, others.map(centerOf))
+        this.setVelocity(x, y)
     }
 
     public addKilledCallback(c: PhysicalEntityCallbacks)

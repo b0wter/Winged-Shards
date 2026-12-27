@@ -12,6 +12,7 @@ import InitialPosition from '~/utilities/InitialPosition'
 import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
+import { Vector } from '~/rules/movement'
 
 export type VisibilityChangedCallback = (_: Enemy, isVisible: boolean) => void
 
@@ -27,6 +28,8 @@ export class Enemy extends PhysicalEntity
     private _ai = new DefaultEnemyAi(300, ((this.equipment.map(e => e.range)).sort()[0] ?? 500) - 100 , 1000, true)
 
     public get equipment() { return this._equipment }
+
+    private _desiredVelocity: Vector = { x: 0, y: 0 }
 
     private _debugRouteElements : Phaser.GameObjects.Line[] = []
     private _debugColor = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
@@ -79,6 +82,15 @@ export class Enemy extends PhysicalEntity
         this.heatValue.substract(this._heatDissipation * dt / 1000)
     }
 
+    /**
+     * Moves for one step of the physics, which can run several times per frame or not at all.
+     * Thinking and turning happen once per frame in `update`.
+     */
+    public step()
+    {
+        this.moveAround(this._providerCollection.players.all(), this._desiredVelocity)
+    }
+
     private updatePlayerInteraction(t: number, dt: number, players: PlayerEntity[])
     {
         if(players === undefined || players === null || players.length === 0)
@@ -96,7 +108,7 @@ export class Enemy extends PhysicalEntity
         turning = sign === 1 ? Math.min(turning, difference) : Math.max(turning, difference)
 
         this.angle += turning
-        this.setVelocity(ai.desiredVelocity.x, ai.desiredVelocity.y)
+        this._desiredVelocity = ai.desiredVelocity
 
         ai.equipmentTriggers.forEach(x => { if(x[1]) { this.fireWeapon(t, x[0]) }} )
 

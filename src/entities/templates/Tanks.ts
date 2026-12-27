@@ -16,6 +16,8 @@ export class HeavyTankTemplate extends TankTemplate
     heatDissipation = 7
     maxHeat = 135
     maxSpeed = 60
+    acceleration = 40
+    braking = 100
     angularSpeed = 60
     turretAngularSpeed = 90
     hardpoints = [
@@ -39,6 +41,8 @@ export class MediumTankTemplate extends TankTemplate
     heatDissipation = 5
     maxHeat = 100
     maxSpeed = 65
+    acceleration = 65
+    braking = 130
     angularSpeed = 90
     turretAngularSpeed = 120
     hardpoints = [
@@ -57,6 +61,8 @@ export class TestingTankTemplate extends MediumTankTemplate
     hull = 1000
     heatDissipation = 1000
     maxSpeed = 300
+    acceleration = 600
+    braking = 600
     angularSpeed = 240
     turretAngularSpeed = 360
     hardpoints = [
@@ -84,6 +90,8 @@ export class HoverScoutTemplate extends TankTemplate
     heatDissipation = 8
     maxHeat = 50
     maxSpeed = 90
+    acceleration = 180
+    braking = 90
     angularSpeed = 150
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretAngularSpeed = 240
@@ -107,6 +115,8 @@ export class SupportHoverTankTemplate extends TankTemplate
     heatDissipation = 8
     maxHeat = 120
     maxSpeed = 70
+    acceleration = 80
+    braking = 70
     angularSpeed = 120
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretAngularSpeed = 150
@@ -132,6 +142,8 @@ export class LightHoverTankTemplate extends TankTemplate
     heatDissipation = 6
     maxHeat = 100
     maxSpeed = 80
+    acceleration = 120
+    braking = 80
     angularSpeed = 120
     turretSpriteKey = "hover_tank_turret_single_barrel"
     turretOffset = new Point(0, 0)

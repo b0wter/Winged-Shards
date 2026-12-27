@@ -55,9 +55,6 @@ export class ColliderCollection
         this._scene.physics.add.overlap(this.playerProjectiles, this.enemies, playerHitsEnemy, canHit)
         this._scene.physics.add.overlap(this.playerProjectiles, this.players, playerHitsPlayer, canHit)
         this._scene.physics.add.overlap(this.enemyProjectiles, this.players, enemyHitsPlayer, canHit)
-        this._scene.physics.add.collider(this.players, this.enemies, (player, enemy) => {(player as PhysicalEntity)?.setVelocity(0,0); (enemy as PhysicalEntity)?.setVelocity(0, 0)})
-        this._scene.physics.add.collider(this.players, this.players, (a, b) => (b as PhysicalEntity)?.setVelocity(0,0))
-        this._scene.physics.add.collider(this.enemies, this.enemies, (a, b) => (b as PhysicalEntity)?.setVelocity(0,0))
     }
 
     public addPlayer(player: PlayerEntity)

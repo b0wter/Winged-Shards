@@ -69,6 +69,14 @@ export class Tank
         return this.allEquipment.map(e => e.maxStatusChange.speed).reduce((a, b) => a + b, this._maxSpeed)
     }
 
+    public get acceleration() {
+        return this._acceleration
+    }
+
+    public get braking() {
+        return this._braking
+    }
+
     public get angularSpeed() {
         return this._angularSpeed
     }
@@ -92,6 +100,8 @@ export class Tank
     constructor(private readonly _hull: number,
                 private readonly _structure: number,
                 private readonly _maxSpeed: number,
+                private readonly _acceleration: number,
+                private readonly _braking: number,
                 private readonly _angularSpeed: number,
                 private readonly _turretAngularSpeed: number,
                 private readonly _maxHeat: number,
@@ -172,6 +182,8 @@ export abstract class TankTemplate
     public abstract maxHeat: number
     public abstract heatDissipation: number
     public abstract maxSpeed: number
+    public abstract acceleration: number
+    public abstract braking: number
     public abstract angularSpeed: number
     public abstract turretAngularSpeed: number
     public abstract hardpoints: HardPoint[] 
@@ -181,6 +193,6 @@ export abstract class TankTemplate
     public instantiate()
     {
         const hardpoints = this.hardpoints.map(h => HardPoint.empty(h.size, h.type, h.position, h.offsetX, h.offsetY, h.angle))
-        return new Tank(this.hull, this.structure, this.maxSpeed, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
+        return new Tank(this.hull, this.structure, this.maxSpeed, this.acceleration, this.braking, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
     }
 }

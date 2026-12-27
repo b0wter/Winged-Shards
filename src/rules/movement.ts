@@ -1,13 +1,29 @@
-// The rules of F-01 for movement. Angles are degrees, clockwise positive.
+// The rules of F-01 for movement. Angles are degrees, clockwise positive. Speeds are pixels per second.
+
+/** Top speed backwards, as a part of the top speed forwards. */
+const ReverseFactor = 0.6
+/** Tanks whose centres are closer than this do not get any closer. */
+const ContactDistance = 56
+
+export interface Vector
+{
+    readonly x: number
+    readonly y: number
+}
 
 export interface DriveValues
 {
+    readonly maxSpeed: number
+    readonly acceleration: number
+    readonly braking: number
     readonly angularSpeed: number
     readonly turretAngularSpeed: number
 }
 
 export interface DriveInput
 {
+    /** From -1 (backwards) to 1 (forwards). */
+    readonly throttle: number
     /** From -1 (left) to 1 (right). */
     readonly steering: number
     /** Direction in the room. */
@@ -16,6 +32,8 @@ export interface DriveInput
 
 export interface Motion
 {
+    /** Along the hull, negative in reverse. */
+    readonly speed: number
     /** Direction in the room. */
     readonly hull: number
     /** Relative to the hull. */
@@ -23,14 +41,60 @@ export interface Motion
 }
 
 /**
- * Turns hull and turret for the given time. The turret sits on the hull, so its own rate comes on top (R1, R2).
+ * Changes speed, hull and turret for the given time. The turret sits on the hull, so its own rate comes on top (R1, R2, R4 to R6).
  */
 export function drive(motion: Motion, values: DriveValues, input: DriveInput, seconds: number) : Motion
 {
     const hull = motion.hull + values.angularSpeed * input.steering * seconds
     const maxTurn = values.turretAngularSpeed * seconds
     const turn = shortestTurn(motion.turret, input.aim - hull)
-    return { hull, turret: motion.turret + Math.max(-maxTurn, Math.min(maxTurn, turn)) }
+    return { speed: approach(motion.speed, values, input.throttle, seconds), hull, turret: motion.turret + Math.max(-maxTurn, Math.min(maxTurn, turn)) }
+}
+
+function approach(speed: number, values: DriveValues, throttle: number, seconds: number) : number
+{
+    const target = throttle * values.maxSpeed * (throttle < 0 ? ReverseFactor : 1)
+    if(speed * target < 0)
+    {
+        const rate = values.braking + values.acceleration
+        const untilStop = Math.abs(speed) / rate
+        if(untilStop >= seconds)
+            return speed + Math.sign(target) * rate * seconds
+        // The rest of the time goes into accelerating the other way.
+        speed = 0
+        seconds -= untilStop
+    }
+    const change = (Math.abs(target) > Math.abs(speed) ? values.acceleration : values.braking) * seconds
+    return speed + Math.max(-change, Math.min(change, target - speed))
+}
+
+/**
+ * What an obstacle leaves of the speed of a tank: all of it, or nothing if it took more than half of the velocity (R7).
+ * It does not matter whether the obstacle is a wall or another tank.
+ */
+export function speedAfterObstacles(speed: number, velocityLeft: Vector) : number
+{
+    // The margin keeps rounding errors from stopping a tank at exactly half.
+    return Math.hypot(velocityLeft.x, velocityLeft.y) < Math.abs(speed) / 2 - 1e-6 ? 0 : speed
+}
+
+/**
+ * Drops the part of the velocity that leads towards tanks in contact (R8).
+ * Tanks on exactly the same spot do not block each other, so the tank itself may be among the others.
+ */
+export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]) : Vector
+{
+    const directions = others
+        .map(o => ({ x: o.x - position.x, y: o.y - position.y, distance: Math.hypot(o.x - position.x, o.y - position.y) }))
+        .filter(o => o.distance > 0 && o.distance < ContactDistance)
+        .map(o => ({ x: o.x / o.distance, y: o.y / o.distance }))
+    const towards = (v: Vector, direction: Vector) => v.x * direction.x + v.y * direction.y
+
+    // Dropping the part towards one tank must not push into another one. Then the tank stands still.
+    const without = (v: Vector, d: Vector) => ({ x: v.x - Math.max(0, towards(v, d)) * d.x, y: v.y - Math.max(0, towards(v, d)) * d.y })
+    const options = [velocity, ...directions.map(d => without(velocity, d))]
+    // The margin is for rounding errors.
+    return options.find(v => directions.every(d => towards(v, d) < 1e-6)) ?? { x: 0, y: 0 }
 }
 
 /**
