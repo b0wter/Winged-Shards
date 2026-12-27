@@ -1,6 +1,6 @@
 # ADR-003 The flight belongs to the projectile, as data
 
-- **Status:** proposed, nothing is built before the user has agreed
+- **Status:** accepted by the user on 27 Dec 2026
 - **Date:** 27 Dec 2026
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-03](F-03-barrier.md) (hits are decided per step of the physics)
 - **For:** a rocket that ignites later, a swarm of missiles, a weapon that charges, recoil

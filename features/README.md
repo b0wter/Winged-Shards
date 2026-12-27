@@ -12,7 +12,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it with the new hit areas (R16), the smaller body (R17) and the glow of the shield |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, best with a gamepad (stick along the hull, or bumpers for forwards and reverse?), confirm the smaller assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: play it (sine rule R12, bars, sparks), then decide about merging `f-04-armour`. |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: is the sine rule (R12) too strong? Merged into `master` |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | qa r1 | QA: built on branch `f-06-aim-ahead` (contains F-04). User: play it |
 
@@ -46,7 +46,8 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
-- **27 Dec 2026, weapons and projectiles**: a weapon only launches a projectile, and how it flies belongs to the projectile itself (speed, engine, steering). This has to be a proper abstraction and no special case for one weapon. It comes before the planned new weapons: a swarm of missiles, a rocket that ignites later, a weapon that charges, and recoil. (no feature yet)
+- **27 Dec 2026, recoil**: two kinds. Horizontal recoil is random and turns the turret, weapons mounted on the hull are not affected by it. Vertical recoil pushes the tank along its hull. (no feature yet)
+- **27 Dec 2026, weapons and projectiles**: a weapon only launches a projectile, and how it flies belongs to the projectile itself (speed, engine, steering). This has to be a proper abstraction and no special case for one weapon. The design in [ADR-003](../architect/ADR-003-projectile-flight.md) is accepted, it may grow later. It comes before the planned new weapons: a swarm of missiles, a rocket that ignites later, a weapon that charges, and recoil. (no feature yet)
 - **27 Dec 2026, bars after playing**: the diamonds can be read, but the shield has to be bigger in the turning drawing. (F-04)
 - **27 Dec 2026, numbers as a diamond**: the points in the bars stand in the shape of a diamond, because that is easier to read. Changed after a first look: the armour is the inner diamond, the shield the outer one around it (before: armour and shield next to each other in every place). A shield without zones shows its one value in all four places. (F-04)
 - **27 Dec 2026, flat hits spark**: a hit that does little damage because of its angle gets a small spark along the edge. (F-04)
