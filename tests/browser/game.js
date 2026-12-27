@@ -120,6 +120,8 @@ const test = base.extend({
         page.on('console', m => { if(m.type() === 'error') errors.push(m.text()) })
         page.on('requestfailed', r => errors.push(`failed: ${r.url()}`))
         page.on('response', r => { if(r.status() >= 400) errors.push(`${r.status()}: ${r.url()}`) })
+        // The server keeps a reload for a saved file until the next page connects. It would cancel requests of the test.
+        await page.routeWebSocket(/./, () => {})
         await use(new Game(page))
         expect(errors, 'errors in the browser').toEqual([])
     }

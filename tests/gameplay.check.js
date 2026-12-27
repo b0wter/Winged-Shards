@@ -64,10 +64,10 @@ assert.strictEqual(ai.lastPlayerSeenAt, undefined)
 
 // Shots fly through their owner and, without friendly fire, through friends. Neither changes the shot.
 function shot(properties) {
-    const fields = { _ownerId: 'me', _team: 'players', _friendlyFire: false, _pierces: false, _pierceHitsContinuously: false, _scale: 1, _damage: new Damage(0, 20, 0, 0), piercedEnemyIds: [], destroy() { this.destroyed = true } }
+    const fields = { _ownerId: 'me', _team: 'players', _friendlyFire: false, _pierces: false, _pierceHitsContinuously: false, _scale: 1, _damage: new Damage(0, 20, 0, 0), piercedEnemyIds: [], destroy() { this.destroyed = true }, body: { velocity: new Point(100, 0) } }
     return Object.assign(Object.create(Projectile.prototype), fields, properties)
 }
-const target = (name, team) => ({ name, team, taken: 0, takeDamage(damage) { this.taken += damage.energy } })
+const target = (name, team) => ({ name, team, taken: 0, takeDamage(damage) { this.taken += damage.energy; return {} } })
 const [me, friend, foe] = [target('me', 'players'), target('friend', 'players'), target('foe', 'enemies')]
 assert.deepStrictEqual([me, friend, foe].map(e => shot().canHit(e)), [false, false, true])
 assert.deepStrictEqual([me, friend, foe].map(e => shot({ _friendlyFire: true }).canHit(e)), [false, true, true])

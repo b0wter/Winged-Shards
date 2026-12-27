@@ -6,7 +6,7 @@ import { AddEntityFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
-import { Damage, takeHit } from '~/rules/damage'
+import { Damage, hitSide, takeHit } from '~/rules/damage'
 import { Vector, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
@@ -75,6 +75,14 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     public readonly mainSprite: Phaser.Physics.Arcade.Sprite
     public readonly shieldSprite: Phaser.Physics.Arcade.Sprite
 
+    private static readonly RearBarColor = 0xff8800
+    private static readonly RearBarAlpha = 0.6
+    /**
+     * Shows where the weak rear armour is.
+     */
+    private readonly _rearBar: Phaser.GameObjects.Rectangle
+    private _rearFlash?: ReturnType<typeof setTimeout>
+
     private readonly killedCallbacks: PhysicalEntityCallbacks[] = []
 
     protected gameplayScene = this.scene as GameplayScene
@@ -105,7 +113,12 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         this.mainSprite = new Phaser.Physics.Arcade.Sprite(scene, 0, 0, spriteKey)
         this.add(this.mainSprite)
 
+        this._rearBar = scene.add.rectangle(-this.mainSprite.width / 2, 0, 4, 32)
+        this.showRearBar(PhysicalEntity.RearBarColor, PhysicalEntity.RearBarAlpha)
+        this.add(this._rearBar)
+
         this.shieldSprite = new Phaser.Physics.Arcade.Sprite(scene, 0, 0, 'shield_circular')
+        this.shieldSprite.alpha = this._shields.percentage
         this._shields.addChangeListener((v) => this.shieldSprite.alpha = v.percentage)
         this.add(this.shieldSprite)
 
@@ -126,18 +139,38 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         body.setImmovable(true)
     }
 
-    public takeDamage(damage: Damage) : DamageDealt
+    /**
+     * @param flightDirection Direction in degrees in which the projectile flies. Together with the hull it decides which side is hit.
+     */
+    public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
     {
+        const side = hitSide(flightDirection, this.angle)
         const before = { shield: this.shields, hull: this.hull, structure: this.structure }
-        const after = takeHit(before, damage)
+        const after = takeHit(before, damage, side)
         this.shields = after.shield
         this.hull = after.hull
         this.structure = after.structure
 
+        const dealt = new DamageDealt(before.shield - after.shield, before.hull - after.hull, before.structure - after.structure, side)
         if(this.structure <= 0)
             this.kill()
+        else if(dealt.hurtRear)
+            this.flashRearBar()
 
-        return new DamageDealt(before.shield - after.shield, before.hull - after.hull, before.structure - after.structure)
+        return dealt
+    }
+
+    private showRearBar(color: number, alpha: number)
+    {
+        this._rearBar.setFillStyle(color).setAlpha(alpha)
+    }
+
+    private flashRearBar()
+    {
+        this.showRearBar(0xffffff, 1)
+        // Not a timer of the scene: leaving the room would remove it, and the bar would stay white.
+        clearTimeout(this._rearFlash)
+        this._rearFlash = setTimeout(() => this.showRearBar(PhysicalEntity.RearBarColor, PhysicalEntity.RearBarAlpha), 200)
     }
 
     public kill()

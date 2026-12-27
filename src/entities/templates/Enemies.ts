@@ -17,6 +17,11 @@ export abstract class EnemyTemplate
     public readonly abstract hull
     public readonly abstract structure
     public readonly abstract maxVelocity
+    public readonly abstract angularSpeed
+    /**
+     * The enemy backs off when a player gets closer than this. 0 for never.
+     */
+    public readonly abstract minimalDistance
     public readonly abstract maxHeat
     public readonly abstract heatDissipation
     public readonly abstract equipment : TriggeredEquipmentTemplate[]
@@ -33,6 +38,8 @@ export abstract class EnemyTemplate
                          new ClampedNumber(this.maxHeat, 0, 0), 
                          this.heatDissipation, 
                          this.maxVelocity, 
+                         this.angularSpeed, 
+                         this.minimalDistance, 
                          colliderFunc, 
                          bulletsColliderFunc, 
                          equipment, 
@@ -48,11 +55,31 @@ export class LightFighter extends EnemyTemplate {
     hull = 20
     structure = 10
     maxVelocity = 175
+    angularSpeed = 120
+    minimalDistance = 300
+    maxHeat = 100
+    heatDissipation = 10
+    equipment = [ LightLaserTemplate ]
+}
+
+/**
+ * Sturdy, but slow to turn: a target that is worth flanking.
+ */
+export class Bulwark extends EnemyTemplate {
+    name = "bulwark"
+    spriteKey = "spaceship_01"
+    shield = 0
+    hull = 450
+    structure = 100
+    maxVelocity = 60
+    angularSpeed = 30
+    minimalDistance = 0
     maxHeat = 100
     heatDissipation = 10
     equipment = [ LightLaserTemplate ]
 }
 
 export const EnemyTemplates : { [id: string] : EnemyTemplate; } = { 
-    "light_fighter": new LightFighter ()
+    "light_fighter": new LightFighter (),
+    "bulwark": new Bulwark()
 }

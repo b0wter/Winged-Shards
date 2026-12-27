@@ -164,6 +164,7 @@
   <object id="15" type="spawn_enemy" x="1184" y="512">
    <properties>
     <property name="angle" type="float" value="180"/>
+    <property name="template" value="bulwark"/>
    </properties>
    <point/>
   </object>

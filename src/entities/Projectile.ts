@@ -6,6 +6,7 @@ import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import InitialPosition from '~/utilities/InitialPosition'
 import { IEnemyProvider, IPlayerProvider, IPhysicalEntityProvider, IProviderCollection, ProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
+import { ParticleHelpers } from '~/helpers/Particles'
 
 export class Projectile extends Phaser.Physics.Arcade.Sprite
 {
@@ -103,7 +104,12 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
      */
     public hit(e: PhysicalEntity, damageFactor = 1)
     {
-        e.takeDamage(this.damage.scale(damageFactor))
+        const { center, velocity } = this.body as Phaser.Physics.Arcade.Body
+        // A destroyed target is no longer visible.
+        const isVisible = e.visible
+        const dealt = e.takeDamage(this.damage.scale(damageFactor), velocity.angle() * Phaser.Math.RAD_TO_DEG)
+        if(dealt.hurtRear && isVisible)
+            ParticleHelpers.rearHit(this.scene, center.x, center.y)
         if(this.pierces === false)
             this.kill()
         else if(this.pierceHitsContinuously === false)

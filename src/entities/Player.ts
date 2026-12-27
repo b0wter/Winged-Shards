@@ -196,9 +196,9 @@ export class PlayerEntity extends PhysicalEntity
         this._turretRingCircle.isFilled = Math.abs(shortestTurn(direction, aim.direction)) <= 2
     }
 
-    public takeDamage(damage: Damage) : DamageDealt
+    public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
     {
-        const damageTaken = super.takeDamage(damage)
+        const damageTaken = super.takeDamage(damage, flightDirection)
         if(damageTaken.dealtStructureDamage)
         {
             const equipmentDestroyedChance = damageTaken.structureDamage / this.structureValue.max

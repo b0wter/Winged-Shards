@@ -9,7 +9,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | implementation | step 3 of 3; user: confirm the architecture |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | qa r1 | user: confirm the architecture |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | design | F-01; user: confirm the assumptions in the feature file |
 | F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | planned | |
 | F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |

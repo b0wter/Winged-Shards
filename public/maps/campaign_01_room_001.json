@@ -374,7 +374,7 @@
                         {
                          "name":"template",
                          "type":"string",
-                         "value":"light_fighter"
+                         "value":"bulwark"
                         }],
                  "rotation":0,
                  "type":"spawn_enemy",

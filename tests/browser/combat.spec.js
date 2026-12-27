@@ -5,7 +5,7 @@ test('shots hit at any distance and angle with full damage', async ({ game }) =>
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(), takeDamage = enemy.takeDamage
         window.hits = []
-        enemy.takeDamage = function(damage) { hits.push(damage.energy); return takeDamage.call(this, damage) }
+        enemy.takeDamage = function(damage, ...rest) { hits.push(damage.energy); return takeDamage.call(this, damage, ...rest) }
         window.counter = countShots(room().colliders.playerProjectiles)
     })
     for(const [distance, angle] of [[20, 0], [45, 0], [45, 30], [90, 90], [250, 0], [250, -35]]) {
@@ -34,7 +34,8 @@ test('friendly fire does a third of the damage and stops the shot', async ({ gam
         // The second player has a tank without a shield and no input.
         const template = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === 'Broadsword').template
         room().registry.set('1', new player._state.constructor(template.instantiate()))
-        const mate = room().createPlayer(900, 400, 0, 1)
+        // Like the enemy, the teammate faces the shooter, so both are hit in the front.
+        const mate = room().createPlayer(900, 400, 180, 1)
         room().players.push(mate)
         const enemy = keepOneEnemy()
         player.setAngle(0)

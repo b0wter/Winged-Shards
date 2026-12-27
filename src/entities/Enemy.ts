@@ -19,13 +19,12 @@ export type VisibilityChangedCallback = (_: Enemy, isVisible: boolean) => void
 export class Enemy extends PhysicalEntity
 {
     public get angularSpeed() { return this._angularSpeed }
-    private _angularSpeed = 120
 
     public get velocity() { const b = this.body as Phaser.Physics.Arcade.Body; return b.velocity ?? new Phaser.Math.Vector2(0,0)}
 
     public get maxVelocity() { return this._maxVelocity }
 
-    private _ai = new DefaultEnemyAi(300, ((this.equipment.map(e => e.range)).sort()[0] ?? 500) - 100 , 1000, true)
+    private _ai = new DefaultEnemyAi(this._minimalDistance, ((this.equipment.map(e => e.range)).sort()[0] ?? 500) - 100 , 1000, true)
 
     public get equipment() { return this._equipment }
 
@@ -45,6 +44,8 @@ export class Enemy extends PhysicalEntity
                 heat: ClampedNumber,
                 private _heatDissipation: number,
                 private _maxVelocity: number,
+                private _angularSpeed: number,
+                private _minimalDistance: number,
                 collider: AddEntityFunc, 
                 private _projectileCollider: AddProjectileFunc,
                 private _equipment: TriggeredEquipment[],
