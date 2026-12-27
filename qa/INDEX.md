@@ -4,4 +4,5 @@ QA reports for Winged Shards, written by `game-qa-engineer`: one report per feat
 
 | Report | Feature | Round | Date | Verdict | Blockers | Majors | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [F-01-movement-r1.md](F-01-movement-r1.md) | [F-01](../features/F-01-movement.md) Movement | 1 | 2026-12-27 | not ready | 0 | 1 | open |
+| [F-01-movement-r1.md](F-01-movement-r1.md) | [F-01](../features/F-01-movement.md) Movement | 1 | 2026-12-27 | not ready | 0 | 1 | superseded |
+| [F-01-movement-r2.md](F-01-movement-r2.md) | [F-01](../features/F-01-movement.md) Movement | 2 | 2026-12-27 | not ready | 0 | 1 | open |
