@@ -1,10 +1,11 @@
 import Phaser from 'phaser'
+import BarrierLine from '~/entities/BarrierLine'
 import PhysicalEntity from '~/entities/PhysicalEntity'
 import { Projectile } from '~/entities/Projectile'
 import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
 import { FriendlyFireFactor } from '~/rules/damage'
-import { Path, contact } from '~/rules/shots'
+import { Path, contact, crossing } from '~/rules/shots'
 
 interface Meeting
 {
@@ -13,7 +14,11 @@ interface Meeting
      */
     readonly at: number
     readonly shot: Projectile
+    /**
+     * The tank that the shot touches, or the carrier of the barrier that it crosses.
+     */
     readonly tank: PhysicalEntity
+    readonly barrier?: BarrierLine
 }
 
 interface Moved
@@ -36,6 +41,8 @@ export default class RoomShots
      */
     public step()
     {
+        // Also without shots, because the barriers have to follow every step.
+        const barriers = this.players.all().flatMap(tank => tank.barrier?.isUp ? [{ tank, barrier: tank.barrier, ...tank.barrier.nextStep() }] : [])
         const shots = this.shots()
         if(shots.length === 0)
             return
@@ -55,13 +62,29 @@ export default class RoomShots
                 if(at !== undefined)
                     meetings.push({ at, shot, tank })
             }
+            for(const { tank, barrier, before, after } of barriers)
+            {
+                const at = crossing(own.path, before, after)
+                if(at !== undefined)
+                    meetings.push({ at, shot, tank, barrier })
+            }
         }
 
         meetings.sort((a, b) => a.at - b.at)
-        for(const { shot, tank } of meetings)
-            // An earlier meeting can have destroyed both.
-            if(shot.active && tank.active && shot.canHit(tank))
-                shot.hit(tank, shot.team === tank.team ? FriendlyFireFactor : 1)
+        for(const { shot, tank, barrier } of meetings)
+        {
+            // An earlier meeting can have destroyed the shot or the tank, or made the barrier collapse.
+            if(!shot.active || !tank.active)
+                continue
+            const damageFactor = shot.team === tank.team ? FriendlyFireFactor : 1
+            if(barrier)
+            {
+                if(barrier.isUp)
+                    barrier.stop(shot, damageFactor)
+            }
+            else if(shot.canHit(tank))
+                shot.hit(tank, damageFactor)
+        }
     }
 }
 

@@ -7,7 +7,7 @@
 		"build": "vite build",
 		"typecheck": "tsc",
 		"lint": "eslint src",
-		"test": "node tests/damage.check.js && node tests/gameplay.check.js && node tests/movement.check.js && node tests/input.check.js && node tests/selection.check.js && node tests/sight.check.js && node tests/targeting.check.js && node tests/exits.check.js && node tests/shots.check.js",
+		"test": "node tests/damage.check.js && node tests/gameplay.check.js && node tests/movement.check.js && node tests/input.check.js && node tests/selection.check.js && node tests/sight.check.js && node tests/targeting.check.js && node tests/exits.check.js && node tests/shots.check.js && node tests/barrier.check.js",
 		"test:browser": "playwright test",
 		"check": "npm run typecheck && npm run lint && npm test && vite build --logLevel warn --outDir \"${TMPDIR:-/tmp}/winged-shards-check\" --emptyOutDir"
 	},

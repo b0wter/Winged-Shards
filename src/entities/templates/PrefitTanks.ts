@@ -7,12 +7,16 @@ import * as Weapons from './Weapons'
 import * as ShieldGenerators from './ShieldGenerators'
 import * as HeatExchangers from './HeatExchangers'
 import { DummyAbilityTemplate } from './Abilities'
+import { BarrierGenerator } from '../BarrierGenerator'
 
 export abstract class PrefitTank
 {
     public abstract readonly tank: TankTemplate
     public abstract readonly equipment: (() => Equipment)[]
-    public abstract readonly triggeredEquipment: [TriggeredEquipmentTemplate, number][]
+    /**
+     * Everything that belongs to a trigger group.
+     */
+    public abstract readonly triggeredEquipment: [() => Equipment, number][]
 
     /**
      * Creates a tank with its own hardpoints and equipment.
@@ -88,12 +92,12 @@ export class SupportHoverTank extends PrefitTank
     tank = Tanks.SupportHoverTank
     equipment = [
         () => new ShieldGenerators.SmallShieldGenerator(),
-        () => new ShieldGenerators.SmallShieldGenerator(),
         () => new HeatExchangers.SmallHeatExchanger(),
         () => new HeatExchangers.SmallHeatExchanger()
     ]
-    triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
-        [Weapons.SmallHomingMissleLauncherTemplate, 0]
+    triggeredEquipment : [() => Equipment, number][] = [
+        [Weapons.SmallHomingMissleLauncherTemplate, 0],
+        [() => new BarrierGenerator(), 1]
     ]
 }
 

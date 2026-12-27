@@ -1,6 +1,7 @@
 import { HardPoint, HardPointEquipment } from './Hardpoint';
 import { Equipment, EquipmentTypes } from './Equipment';
 import { TriggeredEquipment } from './TriggeredEquipment';
+import { BarrierGenerator } from './BarrierGenerator';
 import { CurrentStatusChange } from './StatusChanges';
 import { Manufacturers } from '~/utilities/Manufacturers';
 
@@ -132,6 +133,15 @@ export class Tank
     {
         const equipment = this.equipmentBy(new HardpointEquipmentQuery(e => e.class === TriggeredEquipment.class, h => h.equipmentGroup === index))
         return equipment.map(([e, h]) : [TriggeredEquipment, HardPoint] => [e as TriggeredEquipment, h])
+    }
+
+    /**
+     * With its trigger group. Undefined for a tank without one.
+     */
+    public get barrierGenerator()
+    {
+        const [found] = this.equipmentBy(HardpointEquipmentQuery.forEquipment(e => e instanceof BarrierGenerator))
+        return found && { generator: found[0] as BarrierGenerator, group: found[1].equipmentGroup }
     }
 
     public equipmentBy(q: HardpointEquipmentQuery = HardpointEquipmentQuery.always) : [Equipment, HardPoint][]
