@@ -1,6 +1,6 @@
 const { test, expect, firstRoom, rule } = require('./game')
 
-const secondRoom = 'Campaign_01_Room_002', fifthRoom = 'Campaign_01_Room_005'
+const secondRoom = 'Campaign_01_Room_002', fourthRoom = 'Campaign_01_Room_004', fifthRoom = 'Campaign_01_Room_005'
 
 const activeRoom = game => game.page.evaluate(() => room().scene.key)
 const killEnemies = game => game.page.evaluate(() => room().enemies.slice().forEach(e => e.kill()))
@@ -266,6 +266,62 @@ test('one player gets back through the entrance after 64 px', rule, async ({ gam
         await placePlayers(game, [832, 960])
         await game.run(500)
         expect(await activeRoom(game), `${distance} px`).toBe(target)
+    }
+})
+
+const hint = 'DRIVE OUT\nAND BACK IN'
+/** Like `switchRoom`, but returns as soon as the team is in the room. */
+const enterRoom = async (game, name) => {
+    await game.page.evaluate(name => room().switchScene(name), name)
+    await game.runUntilActive(name)
+}
+
+test('the closed entrance tells one player what to do', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    // The second time the team returns to the room, and the time starts anew.
+    for(let visit = 0; visit < 2; visit++) {
+        await enterRoom(game, fourthRoom)
+        await killEnemies(game)
+        await game.run(1900)
+        expect(await signs(game), `visit ${visit}, after 2 s`).toEqual([])
+        if(visit === 0) await enterRoom(game, secondRoom)
+    }
+    await game.run(1500)
+    expect([await activeRoom(game), await signs(game)]).toEqual([fourthRoom, [hint]])
+    await placePlayers(game, [960, 900])
+    await game.run(50)
+    expect(await signs(game)).toEqual([])
+})
+
+test('the closed entrance tells who is left what to do', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore')
+    await enterRoom(game, fourthRoom)
+    await killEnemies(game)
+    await placePlayers(game, [960, 700])
+    await game.run(3500)
+    expect(await signs(game)).toEqual(['1 / 2'])
+    await game.page.evaluate(() => room().players[0].kill())
+    await game.run(2800)
+    expect(await signs(game)).toEqual([])
+    await game.run(400)
+    expect([await activeRoom(game), await signs(game)]).toEqual([fourthRoom, [hint]])
+})
+
+test('the text at both exits of room 1 is completely on the screen', async ({ game }) => {
+    await game.start('Broadsword')
+    await killEnemies(game)
+    for(const [y, target] of [[60, secondRoom], [960, fifthRoom]]) {
+        await placePlayers(game, [1760, y])
+        await game.runUntilActive(target)
+        await enterRoom(game, firstRoom)
+        await game.run(3500)
+        expect(await signs(game)).toEqual([hint])
+        const isOnScreen = await game.page.evaluate(() => {
+            const { left, right, top, bottom } = room().children.list.find(c => c.type === 'Text' && c.visible).getBounds()
+            const { worldView } = room().cameras.main
+            return left >= worldView.left && right <= worldView.right && top >= worldView.top && bottom <= worldView.bottom
+        })
+        expect(isOnScreen, `exit at y = ${y}`).toBe(true)
     }
 })
 

@@ -19,6 +19,9 @@ export type Away = readonly (readonly number[])[]
 /** Who was this many pixels away from an exit since entering the room can open it (F-02 R16). */
 const AwayDistance = 64
 
+/** Milliseconds. Keeps the hint from appearing at every arrival (F-02, Feedback "Exit"). */
+const HintDelay = 3000
+
 /** From a point to an area. 0 inside and on the border: some start points lie exactly on the border of the entrance. */
 export function distanceTo({ x, y, width, height }: Area, p: Vector) : number
 {
@@ -40,4 +43,22 @@ export function checkExits(exits: readonly Area[], counted: readonly CountedPlay
     })
     const open = inside.findIndex((n, i) => n === counted.length && counted.some(p => awayNow[i].includes(p.playerNumber)))
     return { away: awayNow, inside, open: open === -1 ? undefined : open }
+}
+
+/**
+ * What the sign of an exit that stays closed says (F-02, Feedback "Exit").
+ * @param inside The number of players in the exit.
+ * @param counted The number of players who have to be in it.
+ * @param waited Pass on the result of the last call, and 0 when the team enters the room.
+ * @param dt Milliseconds since the last call.
+ * @returns `waited`: for how long everybody has been in the exit, in milliseconds. `text`: undefined if there is nothing to say.
+ */
+export function checkSign(inside: number, counted: number, waited: number, dt: number) : { readonly waited: number, readonly text?: string }
+{
+    if(inside === 0)
+        return { waited: 0 }
+    if(inside < counted)
+        return { waited: 0, text: `${inside} / ${counted}` }
+    const total = waited + dt
+    return { waited: total, text: total >= HintDelay ? "DRIVE OUT\nAND BACK IN" : undefined }
 }

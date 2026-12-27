@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { Area, Away, CountedPlayer, checkExits } from '~/rules/exits'
+import { Area, Away, CountedPlayer, checkExits, checkSign } from '~/rules/exits'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants'
 
 /**
@@ -15,9 +15,13 @@ interface Exit
      */
     readonly target: string
     /**
-     * Shows how many players are in the exit while others are missing.
+     * Says why the exit stays closed.
      */
     readonly sign: Phaser.GameObjects.Text
+    /**
+     * For how long everybody has been in the exit, in milliseconds.
+     */
+    waited: number
 }
 
 /**
@@ -40,7 +44,7 @@ export default class RoomExits
         const objects = map.getObjectLayer(RoomExits.LayerName)?.objects ?? []
         this.exits = objects.filter(o => o.type === RoomExits.ExitType).map(o => {
             const area = { x: o.x!, y: o.y!, width: o.width!, height: o.height! }
-            return { area, target: o.properties.find(p => p.name === RoomExits.TargetTag).value, sign: createSign(scene, map, area) }
+            return { area, target: o.properties.find(p => p.name === RoomExits.TargetTag).value, sign: createSign(scene, map, area), waited: 0 }
         })
     }
 
@@ -50,21 +54,24 @@ export default class RoomExits
     public enterRoom()
     {
         this.away = []
+        this.exits.forEach(exit => exit.waited = 0)
     }
 
     /**
      * @param counted The players who have to be in the exit.
+     * @param dt Milliseconds since the last frame.
      * @returns The name of the scene that the team changes to, if it does.
      */
-    public update(counted: readonly CountedPlayer[]) : string | undefined
+    public update(counted: readonly CountedPlayer[], dt: number) : string | undefined
     {
         const { away, inside, open } = checkExits(this.exits.map(e => e.area), counted, this.away)
         this.away = away
-        this.exits.forEach(({ sign }, i) => {
-            const isIncomplete = inside[i] > 0 && inside[i] < counted.length
-            sign.setVisible(isIncomplete)
-            if(isIncomplete)
-                sign.setText(`${inside[i]} / ${counted.length}`)
+        this.exits.forEach((exit, i) => {
+            const { waited, text } = checkSign(inside[i], counted.length, exit.waited, dt)
+            exit.waited = waited
+            exit.sign.setVisible(text !== undefined)
+            if(text !== undefined)
+                exit.sign.setText(text)
         })
         return open === undefined ? undefined : this.exits[open].target
     }
@@ -78,6 +85,6 @@ function createSign(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, { x, y, w
     const middle = { x: x + width / 2, y: y + height / 2 }
     const [toRight, toBottom] = width < height ? [Math.sign(map.widthInPixels / 2 - middle.x), 0] : [0, Math.sign(map.heightInPixels / 2 - middle.y)]
     return scene.add.text(middle.x + toRight * (width / 2 + SignDistance), middle.y + toBottom * (height / 2 + SignDistance), "",
-        { fontSize: 28, fontStyle: 'bold', backgroundColor: '#000000', padding: { x: 8, y: 4 } })
+        { fontSize: 28, fontStyle: 'bold', align: 'center', backgroundColor: '#000000', padding: { x: 8, y: 4 } })
         .setOrigin((1 - toRight) / 2, (1 - toBottom) / 2).setDepth(UI_TEXT_DEPTH).setVisible(false)
 }

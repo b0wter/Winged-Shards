@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { checkExits } = require('../src/rules/exits.ts')
+const { checkExits, checkSign } = require('../src/rules/exits.ts')
 
 const exits = [{ x: 100, y: 100, width: 200, height: 50 }, { x: 500, y: 100, width: 50, height: 200 }]
 const at = (x, y) => ({ x, y })
@@ -43,5 +43,20 @@ for(const [x, y] of [[100, 100], [300, 150], [100, 150], [300, 100]])
     check(`border at ${x},${y}`, [[outside], [at(x, y)]], [1, 0], 0)
 for(const [x, y] of [[99.9, 120], [300.1, 120], [150, 99.9], [150, 150.1]])
     check(`outside at ${x},${y}`, [[outside], [at(x, y)]], [0, 0])
+
+/** What the sign says after each step, given as [inside, counted, ms]. */
+function readSign(...steps) {
+    let waited = 0
+    return steps.map(([inside, counted, ms]) => {
+        const sign = checkSign(inside, counted, waited, ms)
+        waited = sign.waited
+        return sign.text
+    })
+}
+const hint = 'DRIVE OUT\nAND BACK IN'
+assert.deepStrictEqual(readSign([1, 1, 2999], [1, 1, 1], [1, 1, 5000], [0, 1, 16]), [undefined, hint, hint, undefined], 'hint after 3 s, until somebody leaves')
+assert.deepStrictEqual(readSign([2, 2, 2900], [1, 2, 16], [2, 2, 2900], [2, 2, 100]), [undefined, '1 / 2', undefined, hint], 'a break starts the time anew')
+assert.deepStrictEqual(readSign([1, 2, 5000], [1, 1, 2900], [1, 1, 100]), ['1 / 2', undefined, hint], 'the time runs only while nobody is missing')
+assert.deepStrictEqual(readSign([0, 0, 5000], [0, 2, 5000]), [undefined, undefined], 'nobody inside or nobody counts')
 
 console.log('exits checks passed')

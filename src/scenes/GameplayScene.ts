@@ -282,7 +282,7 @@ export default abstract class GameplayScene extends BaseScene
 
         // At the end of the frame, because it drops the timers of everything that has been fired.
         // A tank without an input device could never get to the exit.
-        const target = this.exits.update(this.players.filter(p => p.hasInput))
+        const target = this.exits.update(this.players.filter(p => p.hasInput), dt)
         if(target !== undefined)
             this.switchScene(target)
     }
