@@ -91,9 +91,6 @@ export class FullRessourceList extends PreloadRessourceList
         this.addImage('hover_tank_turret_dual_laser', 'images/tanks/hover_tank_turret_dual_laser.png')
         this.addImage('hover_tank_turret_dual_barrel', 'images/tanks/hover_tank_turret_dual_barrel.png')
 
-        // --- EQUIPMENT ---
-        this.addImage('shield_regular', 'images/equipment/shield_regular.png')
-
         // --- PROJECTILES ---
         this.addImage('fusion_01', 'images/projectiles/fusion-01.png')
         this.addImage('projectile_01', 'images/projectiles/projectile-green.png')
