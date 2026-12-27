@@ -14,7 +14,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | qa r1 | QA: the whole feature is built (branch `f-04-armour`). User: try the sine rule (R12) and the drawing in the bars, two open questions in the feature file |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
-| [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | design | user: two open questions. Built only after F-04 |
+| [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | architecture | architect: short design. Built after F-04 |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -36,7 +36,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 - **Supply stops**: places where tanks can rearm.
 - **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date. In the bars, the box around the tank is then split into front, sides and rear.
-- **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Armour per side only matters if enemies hit, so this is the first candidate after F-04 (the user wants F-04 first).
+- **Smoke from a broken side**: a thin trail of dark smoke from every broken side, on every tank, so that a team can aim at the same side. Agreed by the user, waits for more sturdy enemies than the Bulwark.
 - **An enemy with a turret** that shows a corner on purpose, so that players have to go round it. Suggested by the designer, because flat hits (F-04 R12) only help the players so far: enemies always turn their front to their target.
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
@@ -46,6 +46,10 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, numbers as a diamond**: the points in the bars stand in the shape of a diamond, because that is easier to read. In each place first the armour, behind it the shield. A shield without zones shows its one value in all four places. (F-04)
+- **27 Dec 2026, flat hits spark**: a hit that does little damage because of its angle gets a small spark along the edge. (F-04)
+- **27 Dec 2026, broken sides smoke**: a broken side shows at the tank itself, for example as a thin trail of smoke. Later, once there are more sturdy enemies than the Bulwark. (no feature yet)
+- **27 Dec 2026, enemies that aim ahead**: agreed as designed. Driving straight on does not protect any more against light fighters, only a change of direction does. The game should then be as hard as something between now and the time before armour per side. (F-06)
 - **27 Dec 2026, strokes around the tanks**: the four strokes that show the sides of every tank are for debugging only. "They are great for testing but not to be shipped later on." Replaces the frame as part of the game. (F-04)
 - **27 Dec 2026, shield in the bars**: in the same style as the armour, in two versions. A simple shield protects the whole tank and is a closed box around the drawing. An advanced shield with zones is broken up into front, sides and rear (built together with shields per side). (F-04)
 - **27 Dec 2026, no phones**: the game does not have to work on phones. The touch controls are only there for some rudimentary testing on the go, so no feature takes phones into account. (F-05)
