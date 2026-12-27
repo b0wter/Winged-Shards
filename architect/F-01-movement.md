@@ -88,7 +88,7 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 
 - **Who decides the side.** The edge of the hit area that a shot enters: `contact` tells it, and everybody after it only passes it on ([F-04](F-04-armour-per-side.md)). `DamageDealt` carries the side for the feedback.
 - **What a side costs** follows from its own points, and a hit does the same damage everywhere ([F-04](F-04-armour-per-side.md)).
-- **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
+- **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar for hits in the rear, the projectile creates the burst for structure damage because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
 - **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes.
 - **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
@@ -118,7 +118,7 @@ Two browser tests are known to break: aiming expects the turret on target after 
 | R8: one and two neighbours, same spot, moving away, movement that led closer | R8: against a standing and an approaching enemy, starting inside each other, in a passage and along a wall |
 | R12 | R9: first visit and return; R13, R14 |
 | R16: edges of the hit area for every direction of the hull; R17: in every room, the body gets at most 16 px beyond the places that one of 64 px reaches | R16: hit areas drawn over the pictures; R17: stop at walls on all sides, corners, passages of 32, 64 and 96 px, enemies still see and back off as before |
-| Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
+| Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure, burst only for hits that damage the structure |
 
 ## Costs and risks
 

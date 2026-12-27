@@ -13,7 +13,7 @@
 		"paths": {
 			"~/*": ["./src/*"]
 		},
-		"types": ["phaser"]
+		"types": ["phaser", "vite/client"]
 	},
 	"include": ["src"],
 	// Unused scene that imports a member that does not exist.

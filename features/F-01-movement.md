@@ -193,7 +193,8 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 
 - **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour with a thin dark outline, so that it stands out on an enemy of the same colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
-- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. There is no burst on an enemy that the player cannot see. Front and side hits get no sign of their own.
+- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, it does not flash. Hits on the other sides do not flash.
+- **Hit on the structure:** a burst appears at the point of impact, whatever side was hit, on players and enemies. There is none for a hit that only takes hull points, and none on an enemy that the player cannot see ([F-04](F-04-armour-per-side.md)).
 - **Shield:** while a tank has shield points, it glows slightly in blue along the outline of its picture, only a few px wide. The strength follows the share of the shield, at 0 there is no glow. This applies to players and visible enemies and replaces the circle.
 - Speed needs no display: the tank's movement shows it.
 
@@ -252,7 +253,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R17: driven head-on against walls on all four sides, every tank stops with its centre 22 px from the wall. Turning on the spot there does not move it, also in a corner. The criteria for R7 hold with the new body.
 - [ ] R17, passages: no tank fits through a gap of 32 px. In 64 px nobody gets past a standing tank. In 96 px a player tank gets past another one that stands at the wall, but not past an enemy in the middle. Every tank can always drive back out.
 - [ ] R17, routes, rule check: in all rooms, every place that a body of 44 px can reach is at most 16 px away from a place that one of 64 px can reach. The walkable area itself is no measure, because it has gaps in rooms 1 to 5 (backlog).
-- [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
+- [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those. A burst appears for hits that damage the structure, from every side, and only for those.
 - [ ] Shield: Wasp, Hornet, Bumblebee and light fighter glow with a full shield, visibly less at half and not at all at 0. The glow follows the outline when the hull turns. Broadsword, Claymore and Bulwark never glow. No tank has a circle any more, and the distances of R16 are the same with a full shield and without one.
 - [ ] Room 1 can be played with all five regular tanks without errors.
 

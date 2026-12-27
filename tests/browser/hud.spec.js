@@ -128,6 +128,60 @@ test('the box around the tank shows the shield, and only tanks with a shield hav
     expect(shield.px).toBeGreaterThanOrEqual(1)
 })
 
+test('the box flashes once when the shield is gone, and again only after a recharge above 10 %', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await pacify(game)
+    await game.page.evaluate(() => {
+        toughen(room().players[0])
+        window.flashes = []
+        let isFlashing = false
+        game.events.on('prerender', () => {
+            const { time } = game.loop, { box, emptyBox } = game.scene.getScene('HudScene').plates[0].tankPlate, white = [box, emptyBox].filter(b => b.strokeColor === 0xffffff).length
+            if(white === 1) throw new Error('only one of the two boxes is white')
+            if(white === 2 && !isFlashing) flashes.push({ start: time })
+            if(white === 0 && isFlashing) flashes.at(-1).ms = time - flashes.at(-1).start
+            isFlashing = white === 2
+        })
+    })
+    const flashes = async () => {
+        await game.run(670)
+        return game.page.evaluate(() => flashes.splice(0).map(f => f.ms))
+    }
+    // The tank recharges its shield in the same frame.
+    const hit = damage => game.page.evaluate(async damage => {
+        const { Damage } = await import('/rules/damage.ts')
+        room().players[0].takeDamage(new Damage(damage, 0, 0, 0), 'front')
+    }, damage)
+    const recharge = share => game.page.evaluate(share => { const { shieldValue } = room().players[0]; shieldValue.current = shieldValue.max * share }, share)
+    const colors = () => game.page.evaluate(() => { const { box, emptyBox } = game.scene.getScene('HudScene').plates[0].tankPlate; return [box.strokeColor, emptyBox.strokeColor] })
+    const before = await colors()
+
+    expect(await flashes(), 'start of the run').toEqual([])
+    await hit(50)
+    expect(await flashes(), 'shield left').toEqual([])
+    await hit(1000)
+    const [ms, ...more] = await flashes()
+    expect(Math.abs(ms - 300), `${ms} ms`).toBeLessThanOrEqual(50)
+    expect(more).toEqual([])
+    expect(await colors()).toEqual(before)
+    for(let i = 0; i < 4; i++) {
+        await hit(1000)
+        expect(await flashes(), 'under fire').toEqual([])
+    }
+    await recharge(0.09)
+    await hit(1000)
+    expect(await flashes(), 'after 9 %').toEqual([])
+    for(const name of ['Campaign_01_Room_002', firstRoom]) {
+        await game.switchRoom(name)
+        expect(await flashes(), `${name} without a shield`).toEqual([])
+    }
+    await recharge(0.11)
+    await game.switchRoom('Campaign_01_Room_002')
+    expect(await flashes(), 'room change with a shield').toEqual([])
+    await hit(1000)
+    expect(await flashes(), 'after 11 %').toHaveLength(1)
+})
+
 for(const tank of ['Broadsword', 'Claymore'])
     test(`${tank} has neither box nor shield number`, rule, async ({ game }) => {
         await game.start(tank)

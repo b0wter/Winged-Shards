@@ -109,8 +109,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         // A destroyed target is no longer visible.
         const isVisible = e.visible
         const dealt = e.takeDamage(this.damage.scale(damageFactor), side)
-        if(dealt.hurtRear && isVisible)
-            ParticleHelpers.rearHit(this.scene, center.x, center.y)
+        if(dealt.dealtStructureDamage && isVisible)
+            ParticleHelpers.structureHit(this.scene, center.x, center.y)
         if(this.pierces === false)
             this.kill()
         else if(this.pierceHitsContinuously === false)

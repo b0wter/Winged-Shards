@@ -19,7 +19,7 @@ async function setUp(game) {
                 isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc, 'somebody',
                 isPlayer ? r.playerProviderCollection : r.enemyProviderCollection, r.time.now)
         }
-        // Counts the bursts of hits in the rear.
+        // Counts the bursts of hits on the structure.
         window.bursts = () => room().children.list.filter(c => c.type === 'ParticleEmitter').length
         window.bar = target => ({ color: target._rearBar.fillColor, alpha: target._rearBar.alpha })
     })
@@ -181,7 +181,7 @@ test('bullets of a teammate destroy a tank, soonest from behind', rule, async ({
     }
 })
 
-test('only a hit that hurts the rear flashes the bar and shows a burst', async ({ game }) => {
+test('a hit that hurts the rear flashes the bar, and one that hurts the structure shows a burst', async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     await game.run(500)
@@ -205,22 +205,31 @@ test('only a hit that hurts the rear flashes the bar and shows a burst', async (
         return game.page.evaluate(() => seen)
     }
     for(const [target, by] of [['bulwark', 'players'], ['player', 'enemies']]) {
-        await game.page.evaluate(() => { room().players[0].setAngle(0); toughen(room().players[0]) })
-        const rear = await watch(target, 0, by)
-        expect(Math.abs(rear.flash - 200), `${target}: flash of ${rear.flash} ms`).toBeLessThanOrEqual(40)
-        expect(rear.bursts, target).toBe(1)
-        for(const flight of [90, 180])
-            expect(await watch(target, flight, by), `${target}, hit at ${flight}`).toEqual({ flash: 0, bursts: 0 })
-        await game.page.evaluate(target => {
+        const prepare = (hull, shield = 0) => game.page.evaluate(([target, hull, shield]) => {
             const tank = target === 'bulwark' ? bulwark : room().players[0]
-            tank.shieldValue.max = 200
-            tank.shields = 200
-        }, target)
+            tank.setAngle(0)
+            toughen(tank)
+            if(hull !== undefined) setHull(tank, hull)
+            tank.structureValue.max = 1e6
+            tank.structure = 1e6
+            tank.shieldValue.max = shield
+            tank.shields = shield
+        }, [target, hull, shield])
+        // The laser does 13.2 hull damage. With 5 points left, one hit takes hull and structure.
+        for(const [hull, bursts] of [[undefined, 0], [5, 1], [0, 1]])
+            for(const flight of [0, 90, 180, -90]) {
+                await prepare(hull)
+                const seen = await watch(target, flight, by), what = `${target}, ${hull ?? 'all'} hull points, hit at ${flight}`
+                expect(seen.bursts, what).toBe(bursts)
+                if(flight === 0) expect(Math.abs(seen.flash - 200), `${what}: flash of ${seen.flash} ms`).toBeLessThanOrEqual(40)
+                else expect(seen.flash, what).toBe(0)
+            }
+        await prepare(0, 200)
         expect(await watch(target, 0, by), `${target}, absorbed by the shield`).toEqual({ flash: 0, bursts: 0 })
     }
 
     // Bar and burst stay hidden on an enemy that the player cannot see.
-    await game.page.evaluate(() => { bulwark.shieldValue.max = 0; bulwark.shields = 0; place(room().players[0], 200, 850); place(bulwark, 1000, 850) })
+    await game.page.evaluate(() => { bulwark.shieldValue.max = 0; bulwark.shields = 0; setHull(bulwark, 0); place(room().players[0], 200, 850); place(bulwark, 1000, 850) })
     await game.run(800)
     expect(await game.page.evaluate(() => [bulwark.visible, bulwark._rearBar.parentContainer === bulwark])).toEqual([false, true])
     const { flash, bursts } = await watch('bulwark', 0, 'players')
@@ -362,4 +371,44 @@ test('an enemy loses its glow with its shield, and a destroyed tank does not com
     })
     expect(result).toEqual({ alphas: [0, 1, 0.25, 0], left: 0 })
     await game.run(500)
+})
+
+/** The strokes of all tanks in the room, by side: colour, or undefined for a broken side. The first tank is the player. */
+const strokes = game => game.page.evaluate(() => [...room().players, ...room().enemies].map(tank => Object.fromEntries(
+    tank.list.filter(c => c.name.endsWith(' stroke')).map(c => [c.name.split(' ')[0], c.visible ? c.fillColor.toString(16) : undefined])
+)))
+
+test('strokes for testing show the sides of every tank, but only with ?debug', rule, async ({ game }) => {
+    const [good, worn, weak] = ['3fae2a', 'e0b020', 'd83a2e'], full = { front: good, left: good, right: good, rear: good }
+    const pacify = () => game.page.evaluate(() => { closeExits(); room().enemies.forEach(e => { e._ai.compute = () => ({ desiredAngle: e.angle, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] }) }) })
+    await game.start('Broadsword', '?debug')
+    await pacify()
+    const atStart = await strokes(game)
+    expect(atStart.length).toBeGreaterThan(2)
+    atStart.forEach(tank => expect(tank).toEqual(full))
+    // They lie on the edges of the hit area, front to the right.
+    expect(await game.page.evaluate(() => {
+        const [player] = room().players, { length, width } = player.hitArea
+        return player.list.filter(c => c.name.endsWith(' stroke')).map(c => [c.name, c.x / length, c.y / width])
+    })).toEqual([['front stroke', 0.5, 0], ['rear stroke', -0.5, 0], ['left stroke', 0, -0.5], ['right stroke', 0, 0.5]])
+
+    await game.page.evaluate(() => {
+        setHull(room().players[0], { front: 100, left: 37, right: 10, rear: 0 })
+        room().enemies[0].hull.front.current = 0
+    })
+    const player = { front: good, left: worn, right: weak, rear: undefined }, enemy = { ...full, front: undefined }
+    expect((await strokes(game)).slice(0, 2)).toEqual([player, enemy])
+    await game.switchRoom('Campaign_01_Room_002')
+    await pacify()
+    expect((await strokes(game))[0], 'in the next room').toEqual(player)
+    await game.page.evaluate(() => setHull(room().players[0], { front: 0, left: 37, right: 10, rear: 0 }))
+    await game.switchRoom(firstRoom)
+    expect((await strokes(game)).slice(0, 2), 'on return').toEqual([{ ...player, front: undefined }, enemy])
+})
+
+test('without ?debug there are no strokes', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    const tanks = await strokes(game)
+    expect(tanks.length).toBeGreaterThan(2)
+    tanks.forEach(tank => expect(tank).toEqual({}))
 })

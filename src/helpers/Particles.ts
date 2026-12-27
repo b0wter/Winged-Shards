@@ -31,7 +31,7 @@ export abstract class ParticleHelpers
     /**
      * A short burst that differs from explosions by its colour. Automatic weapons cause many at once, so it is small.
      */
-    public static rearHit(scene: Phaser.Scene, x: number, y: number)
+    public static structureHit(scene: Phaser.Scene, x: number, y: number)
     {
         const lifespan = 250
         const particles = scene.add.particles(x, y, 'particle_red_mini', { speed: { min: 60, max: 220 }, lifespan, scale: 1.5, tint: 0xffcc00, tintMode: Phaser.TintModes.FILL, emitting: false })

@@ -26,6 +26,12 @@ export default class TankPlate
     private static readonly EmptyShieldColor = 0x1d2a35
     private static readonly NameColor = '#aaaaaa'
 
+    private static readonly FlashTime = 300
+    /**
+     * Share of the shield above which its loss flashes again. The recharge starts at once, so under fire every hit would flash.
+     */
+    private static readonly FlashAgainAbove = 0.1
+
     private static readonly BlinkTime = 200
     /**
      * Odd, so that the side is empty at the end. Together 1 s.
@@ -44,6 +50,8 @@ export default class TankPlate
      * What is left of the shield. Undefined for a tank that cannot have one.
      */
     private readonly box?: Phaser.GameObjects.Rectangle
+    private readonly emptyBox?: Phaser.GameObjects.Rectangle
+    private mayFlash = false
     private readonly shieldNumber?: Phaser.GameObjects.Text
     private readonly fillings: Sides<Phaser.GameObjects.Triangle>
     private readonly frames: Sides<Phaser.GameObjects.Triangle>
@@ -68,7 +76,7 @@ export default class TankPlate
 
         if(shield.max > 0) {
             this.box = this.addBox(toNumber(GlowColor))
-            this.addBox(TankPlate.EmptyShieldColor)
+            this.emptyBox = this.addBox(TankPlate.EmptyShieldColor)
             this.shieldNumber = this.addNumber(x + 98, y + 2, "Shield", 44).setColor(GlowColor)
             // The tank writes its shield in every frame, mostly without a change.
             shield.addChangeListener(() => this.showShield(this.box!, this.shieldNumber!))
@@ -131,6 +139,23 @@ export default class TankPlate
         const isEmpty = condition(current, max) === 'broken'
         this.setThickness(box, Math.max(TankPlate.MinShield, TankPlate.ShieldThickness * percentage)).setVisible(!isEmpty)
         number.setText(isEmpty ? "0" : Math.ceil(current).toString())
+
+        if(percentage > TankPlate.FlashAgainAbove)
+            this.mayFlash = true
+        else if(isEmpty && this.mayFlash) {
+            this.mayFlash = false
+            this.colorBoxes(0xffffff, 0xffffff)
+            this.scene.time.delayedCall(TankPlate.FlashTime, () => this.colorBoxes(toNumber(GlowColor), TankPlate.EmptyShieldColor))
+        }
+    }
+
+    /**
+     * Both, because the recharge brings the first one back in the frame in which the shield is lost.
+     */
+    private colorBoxes(left: number, empty: number)
+    {
+        this.box!.strokeColor = left
+        this.emptyBox!.strokeColor = empty
     }
 
     private showSide(side: HitSide, points: ClampedNumber)
