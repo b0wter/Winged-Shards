@@ -105,10 +105,17 @@ Assumptions 1 to 4 of the feature file are decided and built in above. Still ope
 | Assumption | If the user decides otherwise |
 | --- | --- |
 | 5 (a broken side has no effect) | slower: one value for `drive`. Costs equipment: **structure**, equipment needs a side |
-| **6 (one shield)** | **structure:** the shield becomes `Sides` as well, with its recharge, its bar and its glow |
+| 6 (shield and structure one pool each) | the structure is decided: one pool, for good. One shield is right for F-04, but not for good: the user wants directions for it later, see below |
 | 7 (enemies do not react) | the AI, nothing here |
 | 8 (frame) | only `HullFrame` in step 3. A ring would need prepared pictures, because Phaser draws an arc as a square over the whole circle. One outline for shield and sides would tie frame and glow together. Only in the bars: no frame, but flash and burst still need a decision |
 | 9 (front at the top) | only the bars, but noticeably: `HudScene` knows no direction of the hull today, and the fields would be redrawn all the time |
+
+## What comes later
+
+The user wants both, without a date. **F-04 does nothing differently for them.**
+
+- **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), a place for four more values in the bars, and a glow in four parts next to the frame.
+- **Glancing hits:** `contact` can tell the edge and so the angle, and a rule between `contact` and `takeHit` turns angle and a random number into a factor for the damage. `takeHit` stays without chance. The number is an argument (ADR-001, point 3) and is drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result.
 
 ## What would change this design
 
