@@ -9,7 +9,15 @@ import RAD_TO_DEG = Phaser.Math.RAD_TO_DEG
 import DEG_TO_RAD = Phaser.Math.DEG_TO_RAD
 import Vector2 = Phaser.Math.Vector2
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver';
-import { chooseTarget } from '~/rules/targeting';
+import { chooseTarget, pointAhead, rememberedVelocity } from '~/rules/targeting';
+import { Vector } from '~/rules/movement';
+
+export interface AimAhead
+{
+    /** How far the remembered movement of the target lags behind, in seconds. */
+    readonly memoryTime: number
+    readonly projectileSpeed: number
+}
 
 export default class DefaultEnemyAi extends EnemyAi
 {
@@ -30,6 +38,11 @@ export default class DefaultEnemyAi extends EnemyAi
 
     private target?: PlayerEntity
 
+    /**
+     * How the target moves, as far as the enemy remembers (F-06 R1).
+     */
+    private targetVelocity: Vector = { x: 0, y: 0 }
+
     private lastPlayerSeenAt?: Point = undefined
 
     /**
@@ -40,7 +53,8 @@ export default class DefaultEnemyAi extends EnemyAi
     constructor(private _minimalDistance: number,
                 private _maximalDistance: number,
                 private _activityDistance: number,
-                private _shootAlways: boolean = false
+                private _shootAlways: boolean = false,
+                private readonly _aimAhead?: AimAhead
                 )
     {
         super()
@@ -57,6 +71,8 @@ export default class DefaultEnemyAi extends EnemyAi
             .map(player => ({ player, distance: Phaser.Math.Distance.BetweenPoints(enemy, player) }))
         const seen = inSight.filter(({ player }) => enemy.seesPointFromAllEdges(player.point))
         const target = chooseTarget(seen, seen.find(({ player }) => player === this.target))
+        if(target?.player !== this.target)
+            this.forgetMovement()
         this.target = target?.player
 
         // Whoever is seen only partly is no target, the enemy just drives there.
@@ -76,8 +92,8 @@ export default class DefaultEnemyAi extends EnemyAi
         }
 
         const nextRoutePoint = route.length === 0 ? enemy.point : route[1]
-        const angleToLook = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, targetPoint)
-        const angleToMove = wantsToBackOff ? angleToLook + 180 : this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint)
+        const angleToLook = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, this.aimPoint(enemy, targetPoint, lineOfSight))
+        const angleToMove = wantsToBackOff ? this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, targetPoint) + 180 : this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint)
 
         this.lastPlayerSeenAt = targetPoint
         this.active = true
@@ -88,6 +104,32 @@ export default class DefaultEnemyAi extends EnemyAi
         const triggers = enemy.equipment.map(this.shouldTrigger.bind(this))
 
         return new AiResult(angleToLook, desiredVelocity, triggers, route, inSight.length > 0)
+    }
+
+    /**
+     * Follows the movement of the target for one step of the physics.
+     */
+    public step(seconds: number)
+    {
+        // A shot can have destroyed the target earlier in the same step.
+        if(this._aimAhead && this.target?.active)
+            this.targetVelocity = rememberedVelocity(this.targetVelocity, this.target.realVelocity(seconds), this._aimAhead.memoryTime, seconds)
+    }
+
+    public forgetMovement()
+    {
+        this.targetVelocity = { x: 0, y: 0 }
+    }
+
+    /**
+     * Where the shot meets the target, unless a wall is in the way (F-06 R2, R4).
+     */
+    private aimPoint(enemy: Enemy, targetPoint: Point, lineOfSight: ILineOfSightProvider) : Point
+    {
+        if(this._aimAhead === undefined || this.target === undefined) return targetPoint
+        const { x, y } = pointAhead(enemy.point, targetPoint, this.targetVelocity, this._aimAhead.projectileSpeed)
+        const ahead = new Point(x, y)
+        return lineOfSight.seesPoint(enemy.point, ahead) ? ahead : targetPoint
     }
 
     /**

@@ -78,6 +78,27 @@ assert(partly.desiredVelocity.y < 0 && Math.abs(partly.desiredVelocity.x) < 1e-6
 const [behindCorner, inTheOpen] = [new Point(0, -200), new Point(600, 0)]
 assert(compute(newAi(), [behindCorner, inTheOpen], { edges: p => p.equals(inTheOpen) }).desiredVelocity.x > 0)
 
+// F-06: it looks ahead of its target, but backs off straight away from it.
+const at = (x, y, velocity) => ({ x, y, point: new Point(x, y), active: true, realVelocity: () => velocity })
+const look = (ai, target, seesPoint = () => true) => ai.compute(0, 16, { x: 0, y: 0, width: 64, angle: 0, maxVelocity: 175, equipment: [{}], point: new Point(0, 0), seesPointFromAllEdges: () => true },
+    [target], { seesPoint }, false, (from, to) => [from, to])
+const expecting = new DefaultEnemyAi(300, 400, 1000, true, { memoryTime: 1, projectileSpeed: 400 })
+const crossing = at(200, 0, { x: 0, y: 65 })
+assert.strictEqual(look(expecting, crossing).desiredAngle, 0)
+for(let i = 0; i < 600; i++) expecting.step(1 / 60)
+const ahead = look(expecting, crossing)
+assert(Math.abs(ahead.desiredAngle - 9.35) < 0.05, `looks ${ahead.desiredAngle} degrees ahead`)
+assert(ahead.desiredVelocity.x < 0 && Math.abs(ahead.desiredVelocity.y) < 1e-6)
+// R4: a wall in front of the point ahead.
+assert.strictEqual(look(expecting, crossing, (_, p) => p.y === 0).desiredAngle, 0)
+// R3: hidden for a moment, then seen again.
+look(expecting, crossing, () => false)
+assert.strictEqual(look(expecting, crossing).desiredAngle, 0)
+// A tank that has been destroyed has no body any more.
+crossing.active = false
+crossing.realVelocity = () => assert.fail('a destroyed target was asked')
+expecting.step(1 / 60)
+
 // Enemies never go further from the walkable area than from where they find a way back, but always closer.
 const navigation = new Navigation({ objects: [{ x: 100, y: 100, width: 200, height: 100 }, { x: 300, y: 100, width: 50, height: 300 }] }, 16)
 for(const [from, to, expected] of [
