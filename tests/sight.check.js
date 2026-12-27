@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 require('./load')
 
-const { isClear } = require('../src/rules/sight.ts')
+const { isClear, touchesWall } = require('../src/rules/sight.ts')
 const touches = require('../node_modules/phaser/src/geom/intersects/LineToRectangle')
 
 /** Whether a line is clear in a room of 32 px tiles, drawn with # for walls. It has to be the same in both directions. */
@@ -43,6 +43,13 @@ assert.strictEqual(clear(['#.', '.#'], 40, 20, 60, 24), true)
 // Exactly over one corner of a wall, once on each side of the line.
 assert.strictEqual(clear(['..', '#.'], 16, 16, 48, 48), false)
 assert.strictEqual(clear(['.#', '..'], 16, 16, 48, 48), false)
+
+// A wall includes its border, the same on all four sides.
+const touchesBlock = (x, y) => touchesWall({ x, y }, 32, (column, row) => block[row]?.[column] === '#')
+for(const [x, y] of [[80, 80], [64, 80], [96, 80], [80, 64], [80, 96], [64, 64], [96, 96], [96, 64]])
+    assert(touchesBlock(x, y), `${x},${y} touches the wall`)
+for(const [x, y] of [[63.99, 80], [96.01, 80], [80, 63.99], [80, 96.01], [48, 80], [-10, -10], [1000, 80]])
+    assert(!touchesBlock(x, y), `${x},${y} does not touch the wall`)
 
 // Random lines in the rooms of the campaign: clear if they touch none of the walls.
 let seed = 1

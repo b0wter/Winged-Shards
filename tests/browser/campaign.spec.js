@@ -35,7 +35,7 @@ async function expectToDrive(game) {
     await game.run(100)
 }
 const pacify = game => game.page.evaluate(() => {
-    room().objectivesLayer = undefined
+    closeExits()
     room().enemies.slice().forEach(e => e.kill())
 })
 
@@ -88,10 +88,10 @@ test('tanks keep their condition and ammunition when changing rooms', async ({ g
 test('driving into an exit leads to the next room', async ({ game }) => {
     await game.start('Broadsword')
     const target = await game.page.evaluate(() => {
-        const exit = room().objectivesLayer.objects.find(o => o.type === 'objectives_change_room')
+        const exit = room().map.getObjectLayer('objectives').objects.find(o => o.type === 'objectives_change_room')
         window.exit = exit
         place(room().players[0], 900, 500)
-        return room().getTargetRoomFromObjective(exit)
+        return exit.properties.find(p => p.name === 'target').value
     })
     await game.run(100)
     // The first exit is at the top.
@@ -138,7 +138,7 @@ test('a fight with mouse and keyboard', async ({ game }) => {
     await game.start('Broadsword')
     const enemies = await game.page.evaluate(() => {
         const [player] = room().players
-        room().objectivesLayer = undefined
+        closeExits()
         toughen(player)
         place(player, 700, 400)
         return room().enemies.length

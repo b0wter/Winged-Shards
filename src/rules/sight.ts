@@ -30,3 +30,12 @@ export function isClear(from: Vector, to: Vector, tileSize: number, isWall: (col
     }
     return true
 }
+
+/**
+ * Whether a point is inside a wall or on its border, on any side.
+ */
+export function touchesWall({ x, y }: Vector, tileSize: number, isWall: (column: number, row: number) => boolean) : boolean
+{
+    const tiles = (position: number) => [Math.ceil(position / tileSize) - 1, Math.floor(position / tileSize)]
+    return tiles(x).some(column => tiles(y).some(row => isWall(column, row)))
+}

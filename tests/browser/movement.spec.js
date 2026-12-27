@@ -16,7 +16,7 @@ const turretOf = game => game.page.evaluate(() => {
 
 /** Removes enemies and exits, and puts the tank into the open middle of the room. */
 const setUp = (game, angle = 0) => game.page.evaluate(angle => {
-    room().objectivesLayer = undefined
+    closeExits()
     room().enemies.slice().forEach(e => e.kill())
     const [player] = room().players
     place(player, 900, 500)
@@ -313,7 +313,7 @@ for(const tank of ['Claymore', 'Wasp'])
             expect(steps.slice(-60).every(s => s.x === lastOf(steps).x && s.y === lastOf(steps).y), `${name} at ${angle} degrees: no trembling`).toBe(true)
         }
         const prepare = async () => {
-            await game.page.evaluate(() => { room().objectivesLayer = undefined; keepOneEnemy() })
+            await game.page.evaluate(() => { closeExits(); keepOneEnemy() })
             await record(game)
         }
 
@@ -338,7 +338,7 @@ for(const tank of ['Claymore', 'Wasp'])
 test('tanks in contact get no closer and can always leave', async ({ game }) => {
     await game.start('Wasp')
     await game.page.evaluate(() => {
-        room().objectivesLayer = undefined
+        closeExits()
         const enemy = keepOneEnemy(), idle = enemy._ai.compute
         window.setEnemy = (x, y, charges) => {
             place(enemy, x, y)

@@ -173,7 +173,7 @@
                  "y":448
                 }, 
                 {
-                 "height":64,
+                 "height":2,
                  "id":46,
                  "name":"",
                  "rotation":0,
@@ -181,7 +181,7 @@
                  "visible":true,
                  "width":224,
                  "x":768,
-                 "y":576
+                 "y":607
                 }, 
                 {
                  "height":512,

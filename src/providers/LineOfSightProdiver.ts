@@ -7,6 +7,10 @@ export interface ILineOfSightProvider
      */
     seesPoint(from: Vector, to: Vector) : boolean
     /**
+     * Whether a point is inside a wall or on its border.
+     */
+    touchesWall(p: Vector) : boolean
+    /**
      * Whether the given point is on a tile that the team sees.
      */
     isVisiblePoint(p: Vector) : boolean

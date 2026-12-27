@@ -25,6 +25,7 @@ import { ScenePlayerProvider, SceneEnemyProvider, IEnemyProvider, IPlayerProvide
 import { IInputProvider, SceneInputProvider } from '~/providers/InputProvider';
 import InitialPosition from '~/utilities/InitialPosition';
 import RoomVisibility from './RoomVisibility'
+import RoomExits from './RoomExits'
 import { DummySpawner, Spawner } from '~/entities/Spawner';
 
 export default abstract class GameplayScene extends BaseScene
@@ -33,8 +34,6 @@ export default abstract class GameplayScene extends BaseScene
     private static readonly EnemySpawnTag = "spawn_enemy"
     private static readonly EnemySpawnerTag = "enemy_spawner"
     private static readonly EntitiesTag = "entities"
-    private static readonly ObjectivesTag = "objectives"
-    private static readonly ObjectivesTargetTag = "target"
 
     /**
      * Contains all active PlayerEntity instances.
@@ -91,9 +90,7 @@ export default abstract class GameplayScene extends BaseScene
 
     protected navmeshLayer!: Phaser.Tilemaps.ObjectLayer
 
-    protected objectivesLayer?: Phaser.Tilemaps.ObjectLayer
-
-    private leftEntranceObjective = false
+    private exits!: RoomExits
 
     private finishedInitialization = false
 
@@ -112,7 +109,6 @@ export default abstract class GameplayScene extends BaseScene
     
     create()
     {
-        this.leftEntranceObjective = false
         if(this.finishedInitialization === false)
         {
             console.log("Initializing a scene.")
@@ -127,7 +123,7 @@ export default abstract class GameplayScene extends BaseScene
                                                     this.enemyBulletHitsPlayer.bind(this)
                                                     )
             const heights = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
-            this.objectivesLayer = this.map.objects.find(l => l.name === GameplayScene.ObjectivesTag)
+            this.exits = new RoomExits(this, this.map)
             this.navmeshLayer = this.map.getObjectLayer("navmesh")!
             this.navigation = new Navigation(this.navmeshLayer, 16)
             this.tilemapDefinitions.forEach(def => this.layers.push(this.createTilemapLayer(this.map, def)!))
@@ -137,7 +133,7 @@ export default abstract class GameplayScene extends BaseScene
             this.createEntities(this.map.objects)
             this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => {
                 this.players.forEach(p => p.step(seconds))
-                this.enemies.forEach(e => e.step())
+                this.enemies.forEach(e => e.step(seconds))
             })
 
             console.log(`map size (in pixels): ${this.map.widthInPixels}, ${this.map.heightInPixels}`)
@@ -276,47 +272,16 @@ export default abstract class GameplayScene extends BaseScene
 
         this.visibility.update(t, this.enemies, this.colliders.allProjectiles)
 
-        this.switchSceneIfOnObjective(this.players, this.objectivesLayer)
+        // A tank without an input device could never get to the exit.
+        const target = this.exits.update(this.players.filter(p => p.hasInput))
+        if(target !== undefined)
+            this.switchScene(target)
         this.sceneSpecificUpdate(t, dt)
-    }
-
-    private switchSceneIfOnObjective(players: PlayerEntity[], objectives: Phaser.Tilemaps.ObjectLayer | undefined)
-    {
-        const objective = this.arePlayersOnObjective(players, objectives)
-        if(objective === undefined)
-            this.leftEntranceObjective = true
-
-        if(this.leftEntranceObjective)
-        {
-            if(objective !== undefined)
-                this.switchScene(this.getTargetRoomFromObjective(objective))
-        }
-    }
-
-    private arePlayersOnObjective(players: PlayerEntity[], objectives: Phaser.Tilemaps.ObjectLayer | undefined) : Phaser.Types.Tilemaps.TiledObject | undefined
-    {
-        if(objectives === undefined || players.length === 0)
-            return undefined
-        const exits = this.objectivesLayer?.objects.filter(o => o.type === "objectives_change_room") ?? []
-        const exitWithPlayers = exits.find(e => {
-            const rectangle = new Phaser.Geom.Rectangle(e.x, e.y, e.width, e.height)
-            return this.players.every(p => rectangle.contains(p.x, p.y))
-        })
-        return exitWithPlayers
-    }
-
-    private getTargetRoomFromObjective(object: Phaser.Types.Tilemaps.TiledObject)
-    {
-        if(object.properties === undefined || object.properties!.length === 0)
-            return
-        
-        return object.properties.find(p => p.name === GameplayScene.ObjectivesTargetTag).value as string
     }
 
     protected switchScene(sceneName)
     {
         console.log(`Changing room to '${sceneName}'.`)
-        this.leftEntranceObjective = false
         this.time.removeAllEvents()
         this.keyboardMouse?.deactivate()
         this.scene.switch(sceneName)

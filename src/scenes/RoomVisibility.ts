@@ -6,7 +6,7 @@ import { Projectile } from '~/entities/Projectile'
 import { IPlayerProvider } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { Vector } from '~/rules/movement'
-import { isClear } from '~/rules/sight'
+import { isClear, touchesWall } from '~/rules/sight'
 import { HeightLayer } from '~/utilities/HeightLayer'
 
 /**
@@ -65,6 +65,11 @@ export default class RoomVisibility implements ILineOfSightProvider
     public seesPoint(from: Vector, to: Vector)
     {
         return isClear(from, to, this.tileSize, this.isWall)
+    }
+
+    public touchesWall(p: Vector)
+    {
+        return touchesWall(p, this.tileSize, this.isWall)
     }
 
     public isVisiblePoint(p: Vector)

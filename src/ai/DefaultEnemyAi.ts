@@ -9,6 +9,7 @@ import RAD_TO_DEG = Phaser.Math.RAD_TO_DEG
 import DEG_TO_RAD = Phaser.Math.DEG_TO_RAD
 import Vector2 = Phaser.Math.Vector2
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver';
+import { chooseTarget } from '~/rules/targeting';
 
 export default class DefaultEnemyAi extends EnemyAi
 {
@@ -26,6 +27,8 @@ export default class DefaultEnemyAi extends EnemyAi
     get shootAlways() { return this._shootAlways }
 
     get activityDistance() { return this._activityDistance }
+
+    private target?: PlayerEntity
 
     private lastPlayerSeenAt?: Point = undefined
 
@@ -50,44 +53,41 @@ export default class DefaultEnemyAi extends EnemyAi
         if(enemy === undefined) return this.inactivityAiResult(enemy)
         if(players === undefined || players === null || players.length === 0) return this.inactivityAiResult(enemy)
 
-        const visiblePlayers = players.filter(p => lineOfSight.seesPoint(enemy.point, p.point))
-        if(visiblePlayers.length === 0 && this.lastPlayerSeenAt === undefined) return this.inactivityAiResult(enemy)
+        const inSight = players.filter(p => lineOfSight.seesPoint(enemy.point, p.point))
+            .map(player => ({ player, distance: Phaser.Math.Distance.BetweenPoints(enemy, player) }))
+        const seen = inSight.filter(({ player }) => enemy.seesPointFromAllEdges(player.point))
+        const target = chooseTarget(seen, seen.find(({ player }) => player === this.target))
+        this.target = target?.player
 
-        const target = this.findPriorityTarget(enemy, players, visiblePlayers[0]?.point ?? this.lastPlayerSeenAt)
-        if(target.target === undefined) {
+        // Whoever is seen only partly is no target, the enemy just drives there.
+        const targetPoint = (target ?? chooseTarget(inSight, undefined))?.player.point ?? this.lastPlayerSeenAt
+        if(targetPoint === undefined) return this.inactivityAiResult(enemy)
+
+        const distance = Phaser.Math.Distance.BetweenPoints(enemy, targetPoint)
+        const wantsToBackOff = target !== undefined && distance < this.minimalDistance
+        const wantsToClose = target === undefined || distance > this.maximalDistance
+        const route = navigateBetween(enemy.point, targetPoint); if(route === undefined) { return this.inactivityAiResult(enemy) };
+
+        // The player is not where it was last seen: stop looking.
+        if(inSight.length === 0 && (route.length === 0 || distance < enemy.width / 2)) {
+            this.lastPlayerSeenAt = undefined
             this.active = false
             return this.inactivityAiResult(enemy)
         }
-        else
-        {
-            const targetPoint = (target.target as PlayerEntity).point ?? (target.target as Point)
-            const hasLineOfSight = target.hasLineOfSight
-            const distance = Phaser.Math.Distance.Between(enemy.x, enemy.y, targetPoint.x, targetPoint.y)
-            const wantsToBackOff = hasLineOfSight ? distance < this.minimalDistance : false
-            const wantsToClose = hasLineOfSight ? distance > this.maximalDistance : true
-            const route = navigateBetween(enemy.point, targetPoint); if(route === undefined) { return this.inactivityAiResult(enemy) };
 
-            // The player is not where it was last seen: stop looking.
-            if(visiblePlayers.length === 0 && (route.length === 0 || distance < enemy.width / 2)) {
-                this.lastPlayerSeenAt = undefined
-                this.active = false
-                return this.inactivityAiResult(enemy)
-            }
+        const nextRoutePoint = route.length === 0 ? enemy.point : route[1]
+        const angleToLook = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, targetPoint)
+        const angleToMove = wantsToBackOff ? angleToLook + 180 : this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint)
 
-            const nextRoutePoint = route.length === 0 ? enemy.point : route[1]
-            const angleToLook = this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, targetPoint)
-            const angleToMove = wantsToBackOff ? angleToLook + 180 : this.turnTo(dt, enemy.x, enemy.y, enemy.angle, enemy.angularSpeed, nextRoutePoint)
+        this.lastPlayerSeenAt = targetPoint
+        this.active = true
 
-            this.lastPlayerSeenAt = targetPoint
-            this.active = true
+        const speed = wantsToBackOff ? this.retreatSpeed(enemy, angleToMove, navigateBetween) : wantsToClose ? enemy.maxVelocity : 0
+        const desiredVelocity = route.length === 0 ? Vector2.ZERO : new Vector2(Math.cos(angleToMove * DEG_TO_RAD) * RAD_TO_DEG, Math.sin(angleToMove * DEG_TO_RAD) * RAD_TO_DEG).normalize().scale(speed)
 
-            const speed = wantsToBackOff ? this.retreatSpeed(enemy, angleToMove, navigateBetween) : wantsToClose ? enemy.maxVelocity : 0
-            const desiredVelocity = route.length === 0 ? Vector2.ZERO : new Vector2(Math.cos(angleToMove * DEG_TO_RAD) * RAD_TO_DEG, Math.sin(angleToMove * DEG_TO_RAD) * RAD_TO_DEG).normalize().scale(speed)
+        const triggers = enemy.equipment.map(this.shouldTrigger.bind(this))
 
-            const triggers = enemy.equipment.map(this.shouldTrigger.bind(this))
-
-            return new AiResult(angleToLook, desiredVelocity, triggers, route, visiblePlayers.length > 0)
-        }
+        return new AiResult(angleToLook, desiredVelocity, triggers, route, inSight.length > 0)
     }
 
     /**
@@ -97,27 +97,6 @@ export default class DefaultEnemyAi extends EnemyAi
     {
         const behind = enemy.point.add(new Vector2(1, 0).setAngle(angle * DEG_TO_RAD).scale(enemy.width / 2 + 8))
         return navigateBetween(enemy.point, behind).length === 2 ? this.retreatVelocity : 0
-    }
-
-    private findPriorityTarget(enemy: Enemy, players: PlayerEntity[], lastPlaterSeenAt?: Point) : {target: PlayerEntity | Point | undefined, hasLineOfSight: boolean }
-    {
-        /*
-        function fourPointSeesPlayer(p: PlayerEntity) {
-            const w = enemy.width / 2
-            const h = enemy.height / 2
-            const points = [ new Point(enemy.x + w, enemy.y), new Point(enemy.x - w, enemy.y), new Point(enemy.x, enemy.y + h), new Point(enemy.x, enemy.y - h) ]
-            const visible = points.map(p => enemy.seesPoint(p))
-            const reduced = visible.reduce((a, b) => a && b)
-            return reduced
-        }
-        */
-
-        let mapDistance = function(p: PlayerEntity) : [PlayerEntity, number] { return [p, Phaser.Math.Distance.Between(p.x, p.x, enemy.x, enemy.y)] }
-        const playersInRange = players.filter(p => enemy.seesPointFromAllEdges(p.point)).map(mapDistance).sort(([_, distance]) => distance)
-        if(playersInRange.length !== 0)
-            return { target: playersInRange[0][0], hasLineOfSight: true }
-        else
-            return { target: lastPlaterSeenAt, hasLineOfSight: false }
     }
 
     /**

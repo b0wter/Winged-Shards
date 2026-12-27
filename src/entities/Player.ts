@@ -28,6 +28,8 @@ export class PlayerEntity extends PhysicalEntity
 
     public get tank() { return this._state.tank }
 
+    public get hasInput() { return this._input.request() !== undefined }
+
     private _turretSprite: Phaser.GameObjects.Image
     private _turretDirection: Phaser.GameObjects.Line
     /**

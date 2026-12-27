@@ -87,9 +87,14 @@ export class Enemy extends PhysicalEntity
      * Moves for one step of the physics, which can run several times per frame or not at all.
      * Thinking and turning happen once per frame in `update`.
      */
-    public step()
+    public step(seconds: number)
     {
         this.moveAround(this._providerCollection.players.all(), this._desiredVelocity)
+
+        // Walls do not stop enemies. Sliding along a tank could lead them to where they find no way back (F-02 R19).
+        const { center, velocity } = this.body as Phaser.Physics.Arcade.Body
+        if(!this.gameplayScene.navigation.allowsStep(center, { x: center.x + velocity.x * seconds, y: center.y + velocity.y * seconds }))
+            this.setVelocity(0, 0)
     }
 
     private updatePlayerInteraction(t: number, dt: number, players: PlayerEntity[])
@@ -116,14 +121,16 @@ export class Enemy extends PhysicalEntity
         //this.debugRouteElements(this.point, ai.route)
     }
 
+    /**
+     * Edges at a wall do not count, otherwise an enemy next to a wall would take everybody for hidden (F-02 R15).
+     */
     public seesPointFromAllEdges(point: Phaser.Math.Vector2) : boolean
     {
         const w = this.width / 2
         const h = this.height / 2
         const points = [ new Point(this.x + w, this.y), new Point(this.x - w, this.y), new Point(this.x, this.y + h), new Point(this.x, this.y - h) ]
-        const visible = points.map(p => this._providerCollection.los.seesPoint(p, point))
-        const reduced = visible.reduce((a, b) => a && b)
-        return reduced
+        const { los } = this._providerCollection
+        return points.every(p => los.touchesWall(p) || los.seesPoint(p, point))
     }
 
     private fireWeapon(t: number, e: TriggeredEquipment)

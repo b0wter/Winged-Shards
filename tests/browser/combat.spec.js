@@ -165,7 +165,7 @@ test('places out of sight no longer count as visible', rule, async ({ game }) =>
         await game.run(700)
         return game.page.evaluate(() => room().visibility.isVisiblePoint({ x: 1200, y: 300 }))
     }
-    await game.page.evaluate(() => { keepOneEnemy(); room().objectivesLayer = undefined })
+    await game.page.evaluate(() => { keepOneEnemy(); closeExits() })
     expect(await isVisible(900, 300)).toBe(true)
     expect(await isVisible(200, 850)).toBe(false)
 })

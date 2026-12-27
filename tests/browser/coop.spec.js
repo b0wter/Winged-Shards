@@ -4,7 +4,7 @@ const secondRoom = 'Campaign_01_Room_002', thirdRoom = 'Campaign_01_Room_003'
 
 /** Removes enemies and exits. */
 const pacify = game => game.page.evaluate(() => {
-    room().objectivesLayer = undefined
+    closeExits()
     room().enemies.slice().forEach(e => e.kill())
 })
 const slots = game => game.page.evaluate(() => room().slots.map(({ pad, tank, confirmed }) => [pad ?? 'keys', tank, confirmed]))
@@ -99,7 +99,7 @@ for(const [what, getGamepads] of [['is missing', 'undefined'], ['returns nothing
         await game.start('Broadsword')
         expect(Object.keys(await tanks(game))).toEqual(['0'])
         expect(await notices(game)).toEqual([''])
-        await game.page.evaluate(() => { room().objectivesLayer = undefined })
+        await game.page.evaluate(() => { closeExits() })
         await game.hold('KeyW', 500)
         expect((await tanks(game))[0].speed).toBeGreaterThan(0)
         // Neither a strip nor a cross.

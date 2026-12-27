@@ -28,7 +28,7 @@ for(const [renderer, query] of [['WebGL', ''], ['Canvas', '?renderer=canvas']])
         await game.start('Broadsword', query)
         expect(await game.page.evaluate(() => window.game.renderer.gl ? 'WebGL' : 'Canvas')).toBe(renderer)
         await game.page.evaluate(() => {
-            room().objectivesLayer = undefined
+            closeExits()
             room().enemies.slice().forEach(e => e.kill())
         })
         const views = new Set()

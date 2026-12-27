@@ -104,6 +104,7 @@ class Game {
             window.room = () => window.game.scene.getScenes(true)[0]
             window.place = (entity, x, y) => { entity.setPosition(x, y); entity.body.reset(x, y) }
             window.toughen = entity => { entity.hullValue.max = 1e6; entity.hull = 1e6 }
+            window.closeExits = () => { room().exits.update = () => undefined }
             // Leaves a single enemy without a shield that survives everything. It neither moves nor fires unless `active`.
             window.keepOneEnemy = (active = false) => {
                 const [enemy, ...others] = room().enemies

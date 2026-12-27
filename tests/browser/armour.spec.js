@@ -4,7 +4,7 @@ const { test, expect, firstRoom, rule } = require('./game')
 async function setUp(game) {
     await game.page.evaluate(async () => {
         window.projectiles = { ...await import('/entities/templates/Projectiles.ts'), ...await import('/entities/templates/Missiles.ts') }
-        room().objectivesLayer = undefined
+        closeExits()
         window.bulwark = room().enemies.find(e => e.hullValue.max === 450)
         room().enemies.slice().filter(e => e !== bulwark).forEach(e => e.kill())
         bulwark._ai.compute = () => ({ desiredAngle: bulwark.angle, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
@@ -233,7 +233,7 @@ test('the Bulwark is sturdy, turns slowly and does not back off', rule, async ({
 test('the light fighter turns 90 degrees in 0.75 s', rule, async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {
-        room().objectivesLayer = undefined
+        closeExits()
         window.fighter = room().enemies.find(e => e.hullValue.max === 20)
         room().enemies.slice().filter(e => e !== fighter).forEach(e => e.kill())
         place(fighter, 1000, 500)

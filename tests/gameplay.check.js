@@ -13,6 +13,7 @@ const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { HoverScout, AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { PlayerState } = require('../src/entities/Player.ts')
 const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
+const { Navigation } = require('../src/utilities/Navigation.ts')
 const { Projectile } = require('../src/entities/Projectile.ts')
 const { Missile } = require('../src/entities/Missile.ts')
 const { Damage } = require('../src/rules/damage.ts')
@@ -34,10 +35,10 @@ const state = new PlayerState(b)
 assert.deepStrictEqual([state.shield.current, state.shield.max, state.heat.current, state.heat.max], [200, 200, 0, b.maxHeat])
 
 // Enemy at the origin that prefers 300 to 400 px. `wall` blocks every way, `sees` is the line of sight.
-function compute(ai, player, { sees = true, wall = false } = {}) {
-    const enemy = { x: 0, y: 0, width: 64, angle: 0, maxVelocity: 175, equipment: [{}], get point() { return new Point(0, 0) }, seesPointFromAllEdges: () => sees }
+function compute(ai, players, { sees = true, edges = () => sees, wall = false } = {}) {
+    const enemy = { x: 0, y: 0, width: 64, angle: 0, maxVelocity: 175, equipment: [{}], get point() { return new Point(0, 0) }, seesPointFromAllEdges: edges }
     const route = (from, to) => wall ? [] : [from, to]
-    return ai.compute(0, 16, enemy, [{ x: player.x, y: player.y, point: player }], { seesPoint: () => sees }, false, route)
+    return ai.compute(0, 16, enemy, [players].flat().map(p => ({ x: p.x, y: p.y, point: p })), { seesPoint: () => sees }, false, route)
 }
 const newAi = () => new DefaultEnemyAi(300, 400, 1000, true)
 const fires = result => result.equipmentTriggers.some(([_, triggered]) => triggered)
@@ -61,6 +62,30 @@ assert(compute(ai, new Point(5000, 0), { sees: false }).desiredVelocity.x > 0)
 ai.lastPlayerSeenAt = new Point(10, 0)
 assert(!fires(compute(ai, new Point(5000, 0), { sees: false })))
 assert.strictEqual(ai.lastPlayerSeenAt, undefined)
+
+// With several players it drives to the nearest one it sees only partly, but does not back off from anybody.
+const partly = compute(newAi(), [new Point(600, 0), new Point(0, -200)], { edges: () => false })
+assert(partly.desiredVelocity.y < 0 && Math.abs(partly.desiredVelocity.x) < 1e-6)
+// It fights whom it sees, also if somebody nearer is seen only partly.
+const [behindCorner, inTheOpen] = [new Point(0, -200), new Point(600, 0)]
+assert(compute(newAi(), [behindCorner, inTheOpen], { edges: p => p.equals(inTheOpen) }).desiredVelocity.x > 0)
+
+// Enemies never go further from the walkable area than from where they find a way back, but always closer.
+const navigation = new Navigation({ objects: [{ x: 100, y: 100, width: 200, height: 100 }, { x: 300, y: 100, width: 50, height: 300 }] }, 16)
+for(const [from, to, expected] of [
+    [[150, 150], [153, 150], true],
+    [[250, 215], [250, 216], true],
+    [[250, 215], [250, 217], false],
+    [[250, 230], [250, 227], true],
+    [[250, 230], [250, 230], false],
+    [[230, 230], [233, 230], false],
+    [[85, 90], [83, 88], false]
+]) {
+    const [a, b] = [from, to].map(([x, y]) => new Point(x, y))
+    assert.strictEqual(navigation.allowsStep(a, b), expected, `${from} to ${to}`)
+}
+// That is the limit of the route search.
+assert.deepStrictEqual([216, 216.5].map(y => navigation.between(new Point(250, y), new Point(150, 150)).length > 0), [true, false])
 
 // Shots fly through their owner and, without friendly fire, through friends. Neither changes the shot.
 function shot(properties) {
@@ -113,6 +138,13 @@ const rooms = new Map(fs.readdirSync(maps).filter(f => /^campaign_.*\.json$/.tes
     const objects = name => layers.find(l => l.name === name).objects
     const exits = objects('objectives').filter(o => o.type === 'objectives_change_room')
         .map(o => ({ ...o, target: o.properties.find(p => p.name === 'target').value.toLowerCase() }))
+    // F-02 R19: routes themselves do not lead into walls. A tank is 64 px wide, walls are tiles of 32 px, 1 px is the tolerance.
+    const { data, width } = layers.find(l => l.name === 'collision')
+    objects('navmesh').forEach(({ x, y, width: w, height: h }) => {
+        for(let row = Math.floor((y - 31) / 32); row * 32 < y + h + 31; row++)
+            for(let column = Math.floor((x - 31) / 32); column * 32 < x + w + 31; column++)
+                assert(!data[row * width + column], `${file}: the walkable area at ${x},${y} reaches into the wall at tile ${column},${row}`)
+    })
     return [path.basename(file, '.json'), { exits, spawns: objects('entities').filter(o => o.type === 'spawn_player') }]
 }))
 assert(rooms.size > 6)
