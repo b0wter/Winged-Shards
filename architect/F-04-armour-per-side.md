@@ -14,6 +14,7 @@ One type carries the whole feature: `Sides<T>`, one value for each of the four s
 | Hull points of a player, `Sides<ClampedNumber>` | `PlayerState`, next to shield and structure | the `PlayerEntity` of the active room, in `takeDamage` |
 | Hull points of an enemy, the same type | the `Enemy` | itself |
 | Maximum per side | the pools, calculated from template and equipment | a change of equipment |
+| Direction that the bars show | `PlayerState`, a plain number | the `PlayerEntity` of the active room, once per frame |
 | Strokes and their flash | `HullFrame`, one per tank and room | itself, listens to the four pools |
 
 ## Rules in `src/rules/`
@@ -55,7 +56,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 
 - `hull` becomes `Sides<ClampedNumber>` in `PlayerState` and in `PhysicalEntity`. The shortcuts `hull` (a number) and its setter go away. **There is no sum in their place:** no rule knows one, and it would invite code that ignores the sides.
 - Pools instead of plain numbers with a new way of listening, because shield, structure and heat work like that too. If the network needs another kind of state one day, it needs it for all of them.
-- **`takeDamage` writes only the side that was hit.** A pool reports every write, also one without a change, so writing all four would redraw all four fields.
+- **`takeDamage` writes only the side that was hit.** A pool reports every write, also one without a change, so writing all four would update all four parts of the bars.
 - `DamageDealt` keeps `side`, now with four values. What the feedback needs is already there: the stroke flashes for hull or structure damage, the burst only comes for structure damage. `hurtRear` goes away together with the flash of the orange bar (step 3).
 
 ## Templates and equipment (R8)
@@ -83,9 +84,32 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 
 ## Bars
 
-- Four fields replace the hull bar, each listens to its own pool. The block keeps its place and its 300 x 78 px, so nothing to the right of it moves, neither weapons nor barrier.
-- A field blinks by colour, because `showCondition` sets the alpha of all parts. Timers of `HudScene` are allowed here: that scene stays when the room changes.
-- The number is rounded up. Otherwise a side with 0.4 points shows "0" and is not broken.
+**A drawing of the tank replaces the bars of shield and hull.** It is one container of plain shapes per player, a part of `PlayerPlate` with a class of its own. The numbers stand outside of the container, because they do not turn.
+
+| What happens | What is done |
+| --- | --- |
+| Every frame | the container gets the angle of the hull |
+| The points of a side change | scale and colour of its filling, and its number |
+| A side breaks | no filling, red frame, blinks for 1 s |
+| The shield changes | thickness and size of one rectangle, and its number if the rounded value is another one |
+
+**The direction comes through `PlayerState`.** The tank writes its angle there once per frame, the bars read it. They know `PlayerState` already, and neither room nor tank has to know the bars.
+
+- **A room change and a destroyed tank need no code of their own.** Only the tank of the active room is updated, so it is the only one that writes, and a destroyed tank stops writing. What is left is its last direction.
+- **It is a copy for the display.** The angle of the Phaser object stays the truth, and nothing in a room reads the copy back. A tank that enters a room keeps the direction it has there.
+- **The bars have to read it after the rooms have run.** Phaser updates the scenes in reverse order, so `HudScene.update` comes before the room and would show the direction of the frame before: for a turning Wasp 2.5 degrees off at 60 frames per second, 5 at 30, and 2 are allowed. So the drawings turn on the game's `POST_STEP` event, which comes after all scenes. It belongs to the game and not to the scene, so `HudScene` has to remove its listener when it shuts down.
+
+**Filling:** a triangle with its tip at the centre, and its scale is the share of the points. That is exactly "from the centre outwards". The frame of a side is an object of its own, because scaling would change its thickness.
+
+**Shield:** two rectangles without a filling, only with an outline: a dark blue one that never changes, and the blue one on top. Phaser centres an outline on its path, so the size of the blue one has to change together with its thickness. Only then does the inner edge stay in place. Whether a tank has a box at all is decided once: the maximum does not change when a generator is destroyed.
+
+**The recharge needs no steps and no limit.** Phaser draws every shape anew in every frame anyway, with WebGL and with Canvas, so a new thickness adds only a few assignments. What costs is a text: it is drawn into a picture of its own, which WebGL then uploads again. The number is rounded up, so the recharge changes it only a few times per second (a generator gives 2 to 6 points). Today's shield bar draws itself anew with every write, so the box is the cheaper one of the two. This is derived from the code, not measured.
+
+- **A listener must not take a write for a change.** A tank writes its shield in every frame, also when it is full or has none. So a colour of a text is only set when it changes, because Phaser draws the text again for that even if it is the same colour.
+- **The blinking starts only when a side becomes broken,** not with every hit on a broken side. Its timer may belong to `HudScene`: that scene stays when the room changes.
+- **State by colour, dimming by alpha.** `showCondition` sets the alpha of the whole container, so nothing inside may show its state by alpha.
+- **`condition` decides for number, filling and frame alike.** Rounding up alone would show a rest of 1e-14 points as "1" on a broken side. The colours for the conditions are defined once, outside of the rules, and `HullFrame` uses the same ones in step 3.
+- **Places come from the place of the plate, not from the shield bar.** Heat bar, strip and the height of the weapons are worked out from the bars of shield and hull today, and both go away. Everything from the heat bar on stays where it is.
 
 ## Steps
 
@@ -93,7 +117,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 1. a. **The new shape, the same game as after step 0.** `contact` tells left and right apart, `Sides` everywhere, but all four sides point to **the same pool**, with the points of today, and the rear factor still applies. All tests keep what they expect of the game and only change their access.
    b. **Points of their own:** templates with four values, four pools, and the rear factor goes, all in one commit: without the factor but with the old points, the rear would be as strong as the front. Only here do the expectations about damage change. The hull bar shows the side with the lowest share.
    c. **Flat hits do less damage** (R12), a commit of its own, so that it can be reverted alone.
-2. The bars.
+2. The bars: the drawing with the box of the shield, and `condition`. `ShieldBar`, `HullBar` and "the side with the lowest share" go away.
 3. The frame, flash and burst, and the orange bar moves inwards. Until then, bar and burst react to hits in the rear as today, so no step is without a sign.
 
 ## Tests
@@ -122,7 +146,14 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 
 In step 3, the two tests in `armour.spec.js` about flash and burst change: every side flashes at its stroke, the burst needs a hit on the structure, and the orange bar no longer changes. New is that shield and frame do not influence each other: a hit that the shield absorbs changes no stroke, a broken side does not change the glow.
 
-`hud.spec.js` changes again with the bars in step 2: a hit redraws one field. `campaign.spec.js` takes every text that is only a number for ammunition, so there the numbers of the fields have to be left out.
+**Step 2, the bars:**
+
+| Test | Change |
+| --- | --- |
+| `hud.spec.js` | the bars of shield and hull go. New: a hit changes only the filling and the number of its side, the shield only its box and number. The direction is right while turning, after a room change in both directions and for a destroyed tank |
+| `campaign.spec.js` | takes every text that is only a number for ammunition, so the numbers of shield and sides have to be left out |
+| `coop.spec.js` | reads the place of the bars from the shield bar. That all parts are dimmed alike should stay true without a change |
+| `view.spec.js` | finds the bars by a width of more than 200 px. The structure bar now has exactly 200, so the test could pass without having looked at any bar |
 
 Without Phaser: all rules above, including the tables of the feature file. In the running game: one hit per side, room change and return for players and enemies, frame and bars. **Before and after step 3,** measure the time per frame in Firefox with ten tanks, with WebGL and with Canvas.
 
@@ -130,18 +161,13 @@ Without Phaser: all rules above, including the tables of the feature file. In th
 
 **The shape of `HitPoints` and of the hull in `PlayerState`: four sides with these names.** Network, storage and equipment per side will build on it. The user has decided on exactly these four sides. Everything else (which side is hit, values, bars, frame) can be changed later in one place each, also a factor per side if it is wanted again: `takeHit` knows the side.
 
-The structure stays one pool for good, one shield is right for F-04 but not for good (see below). Two assumptions of the feature file are still open:
-
-| Assumption | If the user decides otherwise |
-| --- | --- |
-| 7 (enemies do not react) | the AI, nothing here |
-| 9 (front at the top) | only the bars, but noticeably: `HudScene` knows no direction of the hull today, and the fields would be redrawn all the time |
+The structure stays one pool for good, one shield is right for F-04 but not for good (see below). Of the assumptions that are still open in the feature file, 7 (enemies do not act on their sides) would only change the AI, 12 and 13 only the drawing in the bars.
 
 ## What comes later
 
 The user wants shields per side, without a date. **F-04 does nothing differently for what is listed here.**
 
-- **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), a place for four more values in the bars, and a glow in four parts next to the frame.
+- **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), and a glow in four parts next to the frame. In the bars, the user has decided on a box in four pieces, open at the corners: four shapes, each listening to its own pool, take the place of the one rectangle. Direction, container and hull stay as they are, only three more numbers need a place.
 - **Glancing hits that depend on chance** (a shot bounces off or not): not wanted now, R12 has no chance in it. If it comes, the random number is an argument (ADR-001, point 3), drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result.
 
 ## What would change this design
