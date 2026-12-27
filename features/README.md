@@ -43,6 +43,8 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, no phones**: the game does not have to work on phones. The touch controls are only there for some rudimentary testing on the go, so no feature takes phones into account. (F-05)
+- **27 Dec 2026, armour in the bars**: a simple drawing of the tank that turns with the tank on the field, split into four parts like an X, numbers below it. Every part is filled against its own maximum, so that one sees how much is missing and what a repair would bring. The filling disappears from the outside first. Replaces the plan with four boxes. (F-04)
 - **27 Dec 2026, flat hits do less damage**: "just to try it", the damage of a hit is multiplied by the sine of the angle between shot and edge: 100 % at a right angle, 0 % if it flew along the edge. No chance involved. Replaces "glancing hits" below, and becomes part of F-04 as a step of its own after the points per side. (F-04)
 - **27 Dec 2026, side of a hit**: the side that is actually hit takes the damage, so the edge of the hit area that a shot enters decides, not its direction. (F-04 R1, F-01 R10)
 - **27 Dec 2026, glancing hits, more precise**: hits at a flat angle might bounce off without damage or do less, because sloped armour is more effective. Still not part of F-04. (no feature yet)

@@ -2,15 +2,15 @@
 
 - **Lane:** foundation
 - **Depends on:** F-01, F-02. Not on F-03: it can be built with or without the barrier
-- **Status of the design:** agreed. Only the assumptions 7 and 9 at the end of this file have not been put to the user yet
+- **Status of the design:** agreed. The user has not confirmed the assumptions at the end of this file yet, nor answered the open question there
 
 ## Goal
 
 Today it hardly matters which side takes the hits, as long as it is not the rear. With points of their own, the sides wear out one by one, and a tank carries its damage as a shape. The decision is **which side to show next**: turn the broken side away and give up the direction you wanted to drive in, or keep going and risk the structure.
 
-An example with today's numbers. The left side of a Broadsword is broken. From the left, a light fighter now destroys it with 3 bolts in 1.3 s, from the untouched right it needs 9 bolts and 5.3 s. And whoever can see the left edge can hit it (R1), so turning it away only partly is not enough. So the player
+An example with today's numbers. The left side of a Broadsword is broken. From the left, a light fighter now destroys it with 3 bolts in 1.3 s, from the untouched right it needs 9 bolts and 5.3 s. Whoever can see the left edge can hit it (R1), but flat hits do little there (R12). So the player
 
-- turns the left completely out of sight, instead of showing a corner,
+- turns the left away until shots can only graze it, or completely out of sight,
 - passes enemies on their other side and circles them clockwise, which keeps them on the right,
 - drives along a wall that covers the left,
 - asks a teammate to take the place on the left.
@@ -45,8 +45,21 @@ The state of the code after step 1. In the rest of this file, "today" means the 
 
 - **R2** Every player tank and every enemy has separate hull points for each of the four sides. The maximum of every side is a value of the type of tank or enemy. At the start, left and right are equal everywhere, but that is a value and not a rule. A hit only takes points from the side it hits.
 - **R3** The order stays: shield, then the side that is hit, then structure. What one layer does not absorb hits the next one in the same hit, as today. Nothing ever carries over to another side.
-- **R4** Dropped on 27 Dec 2026 (it kept the doubled damage of rear hits for the structure). A hit does the same damage from every side, to hull and structure. Only the points of the sides make a difference. So the doubled damage of F-01 R11 goes completely, for enemies, players and teammates.
+- **R4** Dropped on 27 Dec 2026 (it kept the doubled damage of rear hits for the structure). At the same angle (R12), a hit does the same damage from every side, to hull and structure. Only the points of the sides make a difference. So the doubled damage of F-01 R11 goes completely, for enemies, players and teammates.
 - **R5** A side with 0 points is broken. Hits on it go from the shield straight to the structure. Nothing else happens to the tank.
+
+### The angle of a hit (a try-out)
+
+- **R12** The damage of a hit is multiplied by the **sine of the angle between the way of the shot and the edge it enters**. The way is the one of R1: as seen from the tank, also for a shot that is already inside. No chance is involved.
+
+  | Angle to the edge | 90 | 75 | 60 | 45 | 30 | 15 | 5 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Damage | 100 % | 97 % | 87 % | 71 % | 50 % | 26 % | 9 % |
+
+  - It holds for every shot that hits a tank, whoever fired it, missiles included, and for all kinds of damage. For teammates it comes on top of the factor of R9.
+  - It is applied once, to the whole hit, before the shield. So shield, side and structure all lose less, and a flat hit destroys equipment less often.
+  - A shot that does not move as seen from the tank does full damage.
+  - The barrier (F-03) knows no angle: a stopped shot costs heat for its full damage.
 
 ### What stays one
 
@@ -58,7 +71,7 @@ The state of the code after step 1. In the rest of this file, "today" means the 
 
 ### Technical requirement
 
-- **R11** R1 to R3, R5 and R8 can be calculated without Phaser. The points of the sides are plain numbers, so that they can be stored and later sent over a network.
+- **R11** R1 to R3, R5, R8 and R12 can be calculated without Phaser. The points of the sides are plain numbers, so that they can be stored and later sent over a network.
 
 ## Starting values
 
@@ -76,6 +89,8 @@ All values are hypotheses. The front keeps the hull of today. The rear of the pl
 | Bulwark | 450 | 450 | 300 | 160 | from behind one salvo is enough, from the side it takes a second one |
 
 Shields and structure do not change.
+
+**All numbers of shots, times and raw damage in this file hold for hits at a right angle,** unless R12 is mentioned. For another angle, divide them by the share in R12.
 
 **The limit of this way:** without a multiplier, the structure is the least that every side holds. Even a rear with 0 points leaves a Broadsword 50 structure. If the rear should become weaker than that, the structure has to shrink, and that weakens the front too.
 
@@ -114,9 +129,26 @@ A light fighter still takes 4 bolts from the front or side and 3 from the rear. 
 The user wants the side that is actually hit to take the damage. With the direction of flight alone (F-01 R10), a bolt that scrapes along the left edge would cost the front points.
 
 - **The tables above** assume that all shots hit the same side. That is right for a shooter straight in front of it, also with spread.
-- **Shots at the centre** change sides at 42 to 48 degrees, depending on the shape of the tank (Bulwark 45, light fighter 55). With all other shots, more and more of them hit the next side the further the tank turns.
-- **One salvo from behind** destroys a Bulwark if 16 of 20 bullets hit the rear. Aimed at its centre, that works up to 39 degrees off straight behind at 100 px, 31 at 200 px and 24 at 300 px. Whoever is further round can aim at the rear edge, but sees less and less of it: at 60 degrees, 37 % of what is visible of the Bulwark, exactly from the side nothing.
-- **Showing a corner** protects a tank that is not hit exactly in the centre, for example because it moves. If hits are spread evenly over a Broadsword that is turned by 30 degrees, 61 % land in the front and 39 % in the side. It then takes 315 raw damage instead of 202. If that makes the game too easy, turn the points of the sides first.
+- **Shots at the centre** change sides at 42 to 48 degrees, depending on the shape of the tank (Bulwark 45, light fighter 55). With all other shots, more and more of them hit the next side the further the tank turns. R12 never takes much from a shot at the centre: at least 74 % are left in the front and 68 % at the side of a Broadsword, 57 % in the front of a light fighter, 71 % everywhere at a Bulwark. Flatter hits only happen off the centre, close to a corner.
+- **One salvo from behind** destroys a Bulwark if 16 of 20 bullets hit the rear straight on. With R12 it takes 17 from 19 degrees off straight behind, 19 from 33, and from 41 degrees one salvo is never enough. Aimed at the centre, it works up to about 36 degrees at 100 px, 27 at 200 px and 20 at 300 px (estimated; without R12 39, 31 and 24). A teammate's salvo into the rear of a Claymore is only deadly up to 18 degrees, into that of a Broadsword still at every angle.
+- **Showing a corner** now does two things: it spreads the hits over two sides (R1), and it weakens each of them (R12).
+
+A Broadsword against shots from one direction, its hull turned away from them:
+
+| Hull turned by | 0 | 15 | 30 | 40 | 45 | 60 | 90 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Standing, bolts at the centre, without R12 | 11 | 11 | 11 | 11 | 9 | 9 | 9 |
+| the same with R12 | 11 | 11 | 12 | 14 | 12 | 10 | 9 |
+| Hits spread evenly, raw damage without R12 | 202 | 260 | 315 | 315 | 313 | 250 | 164 |
+| the same with R12 | 202 | 270 | 380 | 446 | 443 | 289 | 164 |
+
+The lower half stands for a tank that moves: one that drove to and fro lasted 15.6 bolts at 30 degrees and 15.2 at 45 (measured without R12), which is 312 and 304 raw damage. So R12 changes three things:
+
+- **About 40 degrees is the best angle against a single shooter,** for a moving tank 2.2 times as good as the front. It has a price: the hull weapons point past the target, the tank drives past it instead of at it, and an enemy somewhere else sees another angle. Circling an enemy shows it a side at a right angle and gains nothing.
+- **A broken side may be shown, if it is flat enough.** A Broadsword without its left side, turned by 30 degrees, lasts for 258 raw damage, more than with its front alone (202). From about 35 degrees on it is worse.
+- **The jump at a corner is large.** The same shot does 98 % in the front and 17 % at the side, if it comes in at 10 degrees to the side.
+
+**If turning the tank becomes too strong,** turn the power of the sine first: with 0.5 (its square root) the 446 at 40 degrees become 375, about half of the effect, and hits at a right angle stay the same. A lower limit, for example 30 %, does not help there, because both sides are above 60 % at 40 degrees. It is the answer if flat hits feel like a mistake. Fewer points at the sides come last, because they also change every hit at a right angle. If the idea itself does not work, R12 goes: no other rule depends on it.
 
 ### Does the game get easier?
 
@@ -129,7 +161,7 @@ Raw energy damage that a tank takes until it is destroyed, today and with F-04:
 | all in the rear | 101 to 80 (-20 %) | 141 to 115 (-18 %) | 215 to 210 (-2 %) |
 | 60 % front, 15 % each side, 10 % rear | 183 to 331 (+81 %) | 257 to 468 (+82 %) | 261 to 340 (+30 %) |
 
-So nobody gets sturdier by standing still. Whoever spreads the hits lasts longer, most of all the tanks without a shield. **That is on purpose:** it is the reward for turning in time, and there is no repair between the rooms. Enemies hardly profit, because they always turn their front to their target. If the game gets too easy, turn the points of all sides of the player tanks first, to 80 %.
+So nobody gets sturdier by standing still. Whoever spreads the hits lasts longer, most of all the tanks without a shield. **That is on purpose:** it is the reward for turning in time, and there is no repair between the rooms. Enemies hardly profit, because they always turn their front to their target. R12 adds to that: if shots came evenly from everywhere, a hit would do 79 % on average, so a tank would last about a quarter longer. If the game gets too easy, turn the points of all sides of the player tanks first, to 80 %.
 
 **Spinning on the spot** spreads the hits evenly and the turret stays on its target meanwhile (F-01 R2). A Broadsword then takes about 340 instead of the 202 of its front alone, because the rear breaks early. Turning only when a side is used up is clearly better, at most 459, and spinning means standing in the fire without the hull weapons. It is no dominant answer on paper, but see the playtest questions.
 
@@ -137,6 +169,7 @@ So nobody gets sturdier by standing still. Whoever spreads the hits lasts longer
 
 - **Aim at the same side.** Two salvos of 20 bullets into the front of a Bulwark destroy it, as today. One into the front and one into the left do not: the front has 75 of 450 points left, the left is broken, the structure is at 40 of 100.
 - **Getting behind it stays the best answer:** 16 bullets, one salvo. The one in front only has to keep it busy (F-02).
+- **Go all the way round, not only to the corner:** only at a right angle to a side do shots have their full effect (R12).
 - **Changing places:** a tank with a broken front is a reason for another one to go first.
 
 ## Feedback
@@ -155,28 +188,41 @@ Simple shapes, no new pictures. The same colours in the bars and at the tank: **
 
 **Why no ring any more:** its radius of 42 px came from the circle of the shield. That circle is gone because it did not match the hull. A ring would again be a shape that shots cross without hitting, and at 48 px (F-01 R8) it would reach almost to the centre of the next tank. The strokes of two large tanks in contact cover the edge of the other picture by 4 to 8 px. **Why not one outline for shield and sides:** they would share the same few px, and a little shield would hide a broken side.
 
-### In the bars: the tank from above
+### In the bars: a drawing of the tank
 
-The block of 300 x 78 px keeps its size and place, so heat, abilities and weapons do not move, with or without the barrier of F-03.
+- **It turns with the hull,** so every side points where it points in the room. The turret does not matter. It is the same simple drawing for every tank, seen from above: a hull of 50 x 42 px with dark tracks along its sides and a white arrow at the front.
+- **Its diagonals split it into four parts,** one per side. Each part is measured against the maximum of its own side and filled from the centre outwards, so the outer part empties first: with half of the points, the filling reaches halfway from the centre to the edge. It has the colour of its state, and what is missing is black. A side that is not broken always keeps at least 3 px of filling.
+- **A broken side** is empty and has a red frame. When it breaks, its part blinks red for 1 s.
+- **Below the drawing, the points left:** Front, Left, Right and Rear with their numbers, in the colours of the filling. They do not turn. Numbers are rounded up, so "0" always means broken. Colours follow the exact points.
+- **A destroyed tank:** its drawing stays as it was in that moment, with the last direction, and is dimmed with the rest of its bars (F-02).
+- The drawing follows the points in both directions. So it will also show what a repair would fill, once there are repairs.
 
-- **On the left, the hull as a plan of 78 x 78 px,** front at the top, in the three rows of today: the front (78 x 24 px), below it left and right (37 x 24 px each), below them the rear (78 x 24 px). Each field is a small hull bar: it is filled by its share, has the colour of its state and shows the points left as a number. The number is rounded up, so "0" always means broken. Colours follow the exact points.
-- A broken side is black with a red frame and "0". When a side breaks, its field blinks red for 1 s.
-- **To the right of it, shield above structure,** 219 px wide and 37 px high each, with the numbers as today.
+The places are the same for one to three players. x is the start of the player's bars (F-02):
+
+| Part | From x | From y | Size |
+| --- | --- | --- | --- |
+| Drawing | x | 992 | 72 x 72 px. It stays inside this circle when it turns |
+| Shield, below it the structure, with numbers as today | x + 80 | 998 and 1031 | 220 x 30 px each |
+| Names and numbers, in one line | x, then every 75 px | 1064 | 16 px high, names small and grey, numbers bold |
+| Heat, barrier, abilities, weapons, strip of the player | as today | as today | as today |
+
+**Why not larger:** above y = 992 the floor of the rooms begins, and player 2 starts right there in rooms 2, 3 and 5. A larger drawing would cover the tank.
 
 ## What changes in F-01 and F-02
 
-The rules and the damage are noted there since step 1. Still to be noted, with step 3:
+The rules and the damage are noted there since step 1. Still to be noted:
 
 | Rule or criterion | Change |
 | --- | --- |
-| F-01, feedback and its criterion | the rear bar moves onto the picture and no longer flashes, the burst only for hits on the structure |
+| With step 1c: numbers of shots, times and points per hit in F-01 and F-02 | hold for hits at a right angle (R12) |
+| With step 3: F-01, feedback and its criterion | the rear bar moves onto the picture and no longer flashes, the burst only for hits on the structure |
 
 ## Out of scope
 
 - Equipment that belongs to a side and is lost with it. A likely next step, because hardpoints already have a position.
 - Repair, armour plates or other equipment for the hull, moving points between sides.
 - **Shields per side:** wanted by the user, later. Nothing is built for them now, but the side of a hit has to be known before the shield is calculated, so that the order of R3 can stay. The glow would then have to show four sides. The strokes stay as they are, because they only stand for the hull.
-- **Glancing hits:** wanted by the user, later. A hit at a flat angle might bounce off without damage or do less, because sloped armour is more effective. R1 prepares that: it tells the edge, and so the angle to it. If shots came evenly from everywhere, 13 % would hit flatter than 30 degrees to the edge. R4 then means "the same damage from every side at the same angle".
+- Shots that bounce off and fly on, and any chance in R12.
 - Structure per side (the user does not want it), other effects of a broken side (slower, hotter).
 - Enemies that hide a broken side, aim at one or get around a tank.
 - Points of the turret, other hit areas (F-01 R16).
@@ -184,16 +230,17 @@ The rules and the damage are noted there since step 1. Still to be noted, with s
 
 ### Size
 
-Foundation lane, four steps that each leave the game playable:
+Foundation lane, five steps that each leave the game playable. 0 and 1 are built:
 
-0. **The edge:** R1 decides the side of a hit, still with front, side and rear, one pool for the hull and the rear factor of F-01.
-1. **The rules:** four sides with their points for players and enemies, kept between rooms (R1 to R11). The hull bar shows the side with the lowest share meanwhile.
-2. **The bars:** the plan of the hull for up to three players.
-3. **The frame:** strokes, flash, burst.
+- Step 0, **the edge:** R1 decides the side of a hit, still with front, side and rear, one pool for the hull and the rear factor of F-01.
+- Step 1, **the rules:** four sides with their points for players and enemies, kept between rooms (R1 to R11). The hull bar shows the side with the lowest share meanwhile.
+- Step 1c, **the angle:** R12, one factor in one place, so that it is easy to change or to take out again.
+- Step 2, **the bars:** the drawing that turns with the hull, with its numbers, for up to three players.
+- Step 3, **the frame:** strokes, flash, burst.
 
 ## Acceptance criteria
 
-A "bolt" is a shot of the light laser (20 energy), a "bullet" one of the autocannon (15 physical). If nothing else is said, the target has no shield, full points and its hull at 0 degrees. Points may deviate by 0.1.
+A "bolt" is a shot of the light laser (20 energy), a "bullet" one of the autocannon (15 physical). If nothing else is said, the target has no shield, full points and its hull at 0 degrees, and the hit comes at a right angle to the edge. Points may deviate by 0.1.
 
 For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 34 px) with its hull at 0 degrees, so the edges are 23.5 px in front of and behind the centre and 21.5 px beside it. Angles are the direction of flight, 0 is to the right, 90 is down. Everything gives the same if it is turned together with the hull to 30, 90, 170 and -100 degrees.
 
@@ -209,13 +256,21 @@ For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 3
 - [ ] R3: with 5 shield, a bolt takes 10.6 points from the side it hits, also in the rear. With 5 points left on the left side, a bolt from the left breaks it and takes 12.4 structure.
 - [ ] No doubled damage: with 5 points left in the rear, a bolt from behind breaks it and takes 12.4 structure, as on every other side. The chance that it destroys equipment is the same too.
 - [ ] R5: with the left side broken, a bolt from the left takes 20 structure and one from the right takes 13.2 points from the right and no structure. 3 bolts from the left destroy the Broadsword.
+- [ ] R12, rule check with a bolt and a Broadsword: flying at 180 degrees into the front it takes 13.2 points, at 150 into the front 11.4, at 135 into the left 9.3. The flat hits of R1, both at 170 degrees: 2.3 points from the left, 13.0 from the front. The other two sides mirror this, and it stays the same if everything is turned together.
+- [ ] R12, layers: a bolt at 30 degrees to the edge takes 4.0 points from the side if there are 5 shield, and 10 structure if the side is broken. A teammate's bullet at 30 degrees takes 3.1 points. A missile follows the same rule.
+- [ ] R12, both move: the bolt that the driving Broadsword runs into with its front (R1, both move) takes 2.1 points. A shot that does not move as seen from the tank takes its full 13.2.
+- [ ] R12, barrier: a bolt that is stopped at 45 degrees costs as much heat as one at a right angle.
+- [ ] R12, in the game: one light fighter destroys a standing Broadsword that is turned by 0, 15, 30 and 45 degrees with 11, 11, 12 and 12 bolts. If it drives to and fro along its hull, it lasts about 19 bolts at 30 degrees and 22 at 45 (within 10 %).
 - [ ] Values: 31 bullets into the front, 23 into the left or right and 16 into the rear destroy the Bulwark. For bullets of teammates it is 27, 23 and 14 for the Broadsword, 37, 28 and 19 for the Claymore. The tables above are covered by rule checks for all tanks.
 - [ ] Team: 40 bullets into the front destroy a Bulwark. 20 into the front and 20 into the left leave 75 points in the front, 0 on the left and 40 structure.
 - [ ] R6: with all sides full, a tank with 0 structure is destroyed. With all sides broken and structure left, it is not. Structure damage from each side can destroy equipment, with the chance of today.
 - [ ] R7: four different values are the same in the next room and after the way back. A Bulwark that has lost its left side is still without it when the team returns. After a defeat, the new run starts with full sides.
 - [ ] R8, rule check: 10 % more hull makes 100 / 75 / 20 into 110 / 82.5 / 22.
 - [ ] R9: enemies do what they do today. The tests of F-01 and F-02 that are not about hull points or the side of a hit pass with the same expectations.
-- [ ] Bars: four fields with the right numbers for one, two and three players. Heat, abilities and weapons are where they are today, and nothing overlaps, also with 140 points and with the test tank. Of 100 points, 51 are green, 50 yellow, 25 red, 0 black with a red frame. 0.4 points are shown as "1", "0" only appears on a broken side. A hit only redraws the field of its side.
+- [ ] Bars, place: with one, two and three players, nothing of the drawing is above y = 992 in any direction of the hull. Heat, barrier, abilities and weapons are where they are today, and nothing overlaps, also with 140 points and with the test tank.
+- [ ] Bars, direction: the arrow points where the front of the tank points in the room (within 2 degrees), also while turning and right after a room change. The numbers do not turn.
+- [ ] Bars, filling: a side with 100, 50 and 20 % of its own maximum is filled over 100, 50 and 20 % of the way from the centre to its edge (within 1 px), one with 1 % over 3 px. Of 100 points, 51 are green, 50 yellow, 25 red, 0 empty with a red frame. 0.4 points are shown as "1", "0" only appears on a broken side. A hit only changes the part and the number of its side.
+- [ ] Bars, destroyed tank: the drawing keeps its last direction and filling and stays dimmed in every later room.
 - [ ] Frame: all four strokes on players and visible enemies, none on enemies that the player cannot see. They turn with the hull and do not touch the glow of the shield. A broken side has no stroke, also after a room change. The stroke of the side that is hit flashes for 200 ms (40 ms tolerance), a hit that the shield absorbs flashes nothing.
 - [ ] Burst: for hits on the structure from every side. Not for a hit that only takes hull points, also not in the rear. The orange bar no longer flashes.
 - [ ] In Firefox, colours and holes can be told apart on the floor of the rooms, next to all three player colours, with a full shield, and on two tanks 48 px apart.
@@ -234,6 +289,9 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | Did you see at the tank which side was weak, without looking down at the bars? | strokes thicker (4 to 6 px), then yellow already from 66 % |
 | Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16): on their own they already let a tank last about a third longer | all sides of the player tanks, to 80 % |
 | Is getting behind an enemy still worth it, and do you still fear for your own rear? | the points of the rear, down to 0 at most. If that is not enough, the structure |
+| Did you turn a corner towards an enemy because it helps, and did you still have reasons not to (R12)? | the power of the sine, 1 to 0.5 |
+| Did a hit ever do surprisingly little, and did you know why (R12)? | the sign for flat hits (open question), then a lower limit of 30 % |
+| Did a glance at the drawing in the bars tell you which side to turn away? | the numbers next to the drawing instead of below it: it can then have 88 px instead of 72 |
 | Can you tell shield and sides apart at a glance, also at an enemy in a fight? | the distance of the strokes from the picture, 9 to 12 px, then a weaker glow |
 | Did you only turn when it mattered, instead of spinning all the time? | the sides, down to half of the front: spinning shows them half of the time |
 
@@ -243,6 +301,10 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | --- | --- |
 | Did you agree on a side to shoot at, or change places because one of you had a broken front? | the front of the Bulwark, 450 to 600: aiming at different sides then costs more |
 
+## Open question
+
+1. **Should a flat hit have a sign of its own?** Nothing shows today why a hit did little. Suggestion: yes, with step 3: hits below 50 % (13 % of all, if shots came evenly from everywhere) throw a small spark along the edge instead of the white flash of the stroke.
+
 ## Assumptions to confirm
 
 Decided without the user, chosen so that they are easy to change.
@@ -250,7 +312,9 @@ Decided without the user, chosen so that they are easy to change.
 | # | Assumption | Alternative and what it affects |
 | --- | --- | --- |
 | 7 | Enemies have sides too, but do not act on them (R9) | they turn away their broken side: a feature of its own |
-| 9 | The plan in the bars always shows the front at the top | it turns with the tank: matches the screen, but the numbers are hard to read |
+| 10 | Flat hits also do less to the shield, because it has the shape of the hull (R12) | only armour deflects: angles then matter less for tanks with a strong shield (Wasp), and only once it is down |
+| 11 | A shot that does not move as seen from the tank does full damage (R12) | none: hardly ever happens either way |
+| 12 | The drawing in the bars has 72 px, with names and numbers in one line below it | 88 px with the numbers next to it, below the structure. Only the bars change |
 
 **Decided by the user on 27 Dec 2026:**
 
@@ -260,6 +324,8 @@ Decided without the user, chosen so that they are easy to change.
 - number 4: these points are set per tank (R2). The values themselves are placeholders;
 - number 5: a broken side only exposes the structure (R5);
 - number 6: the structure has no directions. Shields will get them, but not in this feature (R6);
-- number 8: four strokes around every tank, and a small plan of the tank with four numbers in the bars (Feedback);
+- number 8: four strokes around every tank (Feedback);
+- number 9: the bars show a drawing of the tank that turns with it, split like an X, with numbers below. Each side is measured against its own maximum, not against the others, because that shows how much is missing. The outer part empties first (Feedback);
 - the side that is actually hit takes the damage, so the edge decides (R1);
+- just to try it, the sine of the angle to that edge decides how much damage a hit does (R12);
 - this feature comes before enemies that aim ahead.
