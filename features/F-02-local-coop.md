@@ -105,7 +105,7 @@ All values are hypotheses.
 | Enemies into a wall, at most | 16 px | the route search still finds a way from there, further in it does not (`src/scenes/GameplayScene.ts:150`) |
 | Bars start at x | 32 / 662 / 1292 px | 630 px each. The widest plate (one ability, a weapon shown as destroyed) needs about 618 px |
 
-**Aiming.** The hit area of an enemy is a rectangle of about 40 x 36 px that turns with it (F-01 R16). With half a bolt added, that is about 4 degrees to each side at 350 px and 6 to 7 degrees at 200 px, a little more if the enemy stands diagonally. For a thumb that is tight, but should be possible. So there still is no aim assist, the playtest decides.
+**Aiming.** The hit area of an enemy is a rectangle that turns with it (F-01 R16). With half a bolt added, an enemy that shows its front leaves 3 to 4 degrees to each side at 350 px and about 6 degrees at 200 px. A light fighter seen from the side leaves only 2.5 and 4.5 degrees. For a thumb that is tight, but should be possible. So there still is no aim assist, the playtest decides.
 
 **Why enemies keep their target.** If they always took the nearest player, whoever tries to get behind them would get their attention on the way. With "half the distance", a Bulwark fighting player 1 at 350 px ignores player 2 down to 175 px. That gives a clear role to both, and the reward is large (F-01, Bulwark):
 

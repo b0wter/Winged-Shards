@@ -214,7 +214,7 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | --- | --- |
 | Did you turn a side away because it was weak, or drive another way round because of it? | the sides, down to half of the front: they are used up earlier |
 | Did you see at the ring which side was weak, without looking down at the bars? | ring thicker (4 to 6 px), then yellow already from 66 % |
-| Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16), they make it easier on their own | all sides of the player tanks, to 80 % |
+| Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16): on their own they already let a tank last about a third longer | all sides of the player tanks, to 80 % |
 | Is getting behind an enemy still worth it, and do you still fear for your own rear? | the points of the rear, down to 0 at most. If that is not enough, the structure |
 | Does it look wrong when a shot crosses the ring (42 px) but misses the tank (F-01 R16)? | the ring closer to the picture, together with the circle of the shield. Not the hit area |
 | Did you only turn when it mattered, instead of spinning all the time? | the sides, down to half of the front: spinning shows them half of the time |

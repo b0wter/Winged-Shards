@@ -93,7 +93,7 @@ Two consequences for this feature:
   - This applies to every shot at every tank, also between teammates. Which side is hit still depends on the direction of flight only (R10). The turret does not matter.
   - The shield does not enlarge the hit area (see open question 2).
 
-  Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. Square areas, because comparing the pictures pixel by pixel is probably too expensive for now.
+  Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. Square areas for now: comparing the pictures pixel by pixel turned out to be affordable and stays an option, which the user has not decided on.
 
 ### Enemies
 
@@ -138,7 +138,7 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 | Turning circle at full speed, radius in px | 34 | 38 | 33 | 41 | 57 |
 
 - **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
-- **Dodging:** a bolt from 350 px passes after about 0.88 s. A large tank that drives straight across the line of fire has to get 25 px to the side (R16), one that shows its front 23 px, one that stands diagonally up to 33 px. Small tanks need less. From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 28 px/s across the line of fire are enough, which every tank reaches even in reverse.
+- **Dodging:** a bolt from 350 px passes after about 0.88 s. A Broadsword or Claymore that drives straight across the line of fire has to get 24 px to the side (R16), one that shows its front 22 px, one that stands diagonally up to 32 px. A Wasp needs 17 to 24 px. From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 27 px/s across the line of fire are enough, which every tank reaches even in reverse.
 - **Run or reverse:** damage taken per distance under steady fire is rear factor / speed. Without a shield, running costs 2 / 1 = 2.0 and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
 
 ### Walls and contact
@@ -150,7 +150,7 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 | Body at walls (R17) | 44 x 44 px, before 64 x 64 | the length of the Claymore, 44 x 40 px. Head-on it touches the wall, instead of stopping 10 to 12 px before it. The smaller tanks stop a few px before it |
 | Contact distance (R8) | 48 px, before 56 | a gap of about 4 px between two large tanks. The block starts up to one step too late (4.4 px), so head-on the pictures touch at most. If both stand diagonally, their corners can overlap by up to about 15 px |
 
-**Why one body for all tanks:** the routes of the enemies end 32 px from the walls, and a target up to 16 px outside of them is still found. In a corner, a body of 44 px is 14 px outside. Below about 42 px, a tank in a corner could not be reached any more. More than 32 px are needed anyway, or a tank would fit through gaps of a single tile.
+**Why one body for all tanks:** the routes of the enemies end 32 px from the walls, and a target up to 16 px outside of them is still found. In a corner, a body of 44 px gets 14 px further than one of 64 px, for which the maps are made. Below about 42 px, enemies would find no route to a tank in any corner. In some corners of rooms 1 to 5 they never did, because the maps have gaps there (backlog). More than 32 px are needed anyway, or a tank would fit through gaps of a single tile.
 
 Steady state while the player keeps pushing, speed along the hull / movement along the wall in px/s:
 
@@ -163,11 +163,21 @@ After a head-on hit, a Claymore that lets go or reverses has lost its whole mome
 
 ### Hit area
 
-The developer measures the pictures and sets length and width for every type. The values live in the templates. All calculations in F-01 to F-03 assume a large tank of **40 px length and 36 px width**, a little less than the picture of the Claymore.
+Length and width of every type are measured at its picture and live in the templates. The calculations in F-01 to F-03 use these (length x width): Broadsword and Claymore 38 x 34 px, Bumblebee 34 x 30, Wasp 26 x 24, light fighter 22 x 36, Bulwark 30 x 30.
+
+Compared with the pixels of the pictures, about 2 % of the hits touch no pixel (before 34 to 49 %). Of the shots that touch the picture, 3 to 6 % miss a player tank, 10 % the light fighter and 13 % the Bulwark.
 
 Half the thickness of the shot is added: bolt 4.5, bullet 3, missile 6. Before, the square body of 64 px counted, and a bolt could hit with a visible gap of 11 to 29 px.
 
-A shot aimed at the centre of a target that stands still hits as before, so the times in the tables below stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 80 px, 3 of them up to about 125 px (before about 125 and 200 px), at an enemy that shows its front. A well aimed salvo of the heavy autocannon still hits completely over its whole range.
+A shot aimed at the centre of a target that stands still hits as before, so the times in the tables below stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
+
+| | Bulwark | Light fighter |
+| --- | --- | --- |
+| well aimed, 300 px | 100 % | 100 % |
+| well aimed, 400 px, its whole range | 93 % | 100 % |
+| 2 degrees off, 300 px | 74 %, before 100 % | 83 %, before 100 % |
+
+So one salvo from behind still destroys the Bulwark at every range if it is well aimed (16 of 20 bullets needed). 2 degrees off at 300 px, it falls short by about one bullet.
 
 ### Rear armour
 
@@ -280,10 +290,10 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
   | across the hull | L / 2 + t |
   | at 45 degrees | 0.707 x (L / 2 + W / 2 + 2 t) |
 
-- [ ] R16, in the game: for every type, the hit area drawn over the picture lies inside of it, apart from single pixels at the corners. A bolt that passes a Claymore or an enemy at 40 px on either side does not hit it. Aimed at the centre of a target that stands still, every shot hits.
+- [ ] R16, in the game: for every type, at most 3 % of the shots that hit touch no pixel of the picture. A bolt that passes a Claymore or an enemy at 40 px on either side does not hit it. Aimed at the centre of a target that stands still, every bolt hits.
 - [ ] R17: driven head-on against walls on all four sides, every tank stops with its centre 22 px from the wall. Turning on the spot there does not move it, also in a corner. The criteria for R7 hold with the new body.
 - [ ] R17, passages: no tank fits through a gap of 32 px. In 64 px nobody gets past a standing tank. In 96 px a player tank gets past another one that stands at the wall, but not past an enemy in the middle. Every tank can always drive back out.
-- [ ] R17, routes, rule check: in all rooms, every place that a tank can reach is at most 16 px outside of the walkable area of the enemies.
+- [ ] R17, routes, rule check: in all rooms, every place that a body of 44 px can reach is at most 16 px away from a place that one of 64 px can reach. The walkable area itself is no measure, because it has gaps in rooms 1 to 5 (backlog).
 - [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
 - [ ] Room 1 can be played with all five regular tanks without errors.
 
@@ -299,12 +309,12 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
 | Is hitting a wall a mistake that you notice, without the tank getting caught on corners? | caught: lower bound while pushing, from half to three quarters. Not noticed: factor on the share left, from 2 to 1.5 (limits from 48 degrees on) |
-| Do shots hit when they look like hits, and miss when they look like misses? Also with a shield, whose circle (about 35 px) is larger than the hit area? | length and width of that tank, by 4 px. If only the shield irritates: open question 2 |
+| Do shots hit when they look like hits, and miss when they look like misses? Also with a shield, whose circle (about 35 px) is larger than the hit area? | length and width of that tank, by 4 px. Shots that go through the picture are most likely at the Bulwark. If only the shield irritates: open question 2 |
 | Does driving along walls and past each other look right, also when the corners of a tank reach over a wall? | the body, from 44 to 48 px |
 | Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
 
-**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 28 px/s across the line of fire are enough at 350 px. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, as the next feature, and not larger hit areas.
+**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 27 px/s across the line of fire are enough at 350 px. In fights with scripted players, enemies hit with 31 % of their shots instead of 42 %, and the players last 13.0 s instead of 9.6 s on average. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, as the next feature, and not larger hit areas.
 
 ## Open questions
 
