@@ -10,7 +10,7 @@ A tactical top-down co-op shooter with tanks or mechs. Think of a top-down MechW
 - **Powerful equipment.** The deliberate difference from classic MechWarrior: some equipment works like the abilities in hero shooters, for example a barrier like Reinhardt's in Overwatch.
 - **Different roles.** Equipment lets players take on different roles in a team.
 - **Friendly fire.** Players can hit each other, and it is meant to be deadly, so the line of fire is part of positioning.
-- **Armour per side.** Front, side and rear have their own hull points, so facing decides what a hit costs.
+- **Armour per side.** Front, left, right and rear have their own hull points, so facing decides what a hit costs. The structure below has no directions. Later, shields get directions too, and the angle of a hit counts, for a chance of glancing hits.
 - **Small teams.** Up to three players, for now on one shared screen.
 
 Long-term goal: co-op over the network. It is far away, but new game rules should not make it harder. Easy hosting on GitHub Pages is valued.

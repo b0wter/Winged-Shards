@@ -12,7 +12,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | developer: a glow instead of the shield circle (R16), small lane; user: agree to merging R16 and R17 (hit areas and the smaller body, finished on the branch `f-01-body`, playable on port 8002), confirm the architecture and the open questions 1 and 3 in the feature file |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, confirm the architecture and the assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it (QA-03-r1-1 and r1-2 are fixed on the branch `f-01-body`), confirm the remaining assumptions in the feature file |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | user: agree to the architecture before code is written, confirm the assumptions 5 to 9 in the feature file |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | user: decide which side a shot hits (open question 1: the edge it enters, or its direction as today), agree to the architecture before code is written, confirm the assumptions 5 and 7 to 9 in the feature file |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
