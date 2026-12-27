@@ -1,6 +1,6 @@
 # F-03 Barrier: architecture
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards. Built on the branch `f-03-barrier`, which comes to `master` only after the user has agreed to the move of the hit detection (see Costs and risks)
 - **Feature:** [F-03](../features/F-03-barrier.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-02](F-02-local-coop.md) (silent triggers, bars as a scene of their own)
 
@@ -22,7 +22,7 @@ export interface Barrier { readonly isUp: boolean; readonly isCollapsed: boolean
 export interface HeatLevel { readonly current: number; readonly max: number }                       // ClampedNumber fits this
 export function hold(barrier: Barrier, isHeld: boolean, heat: HeatLevel, seconds: number):
     { readonly barrier: Barrier; readonly heat: number }                                            // R2, R4, returns the heat to add
-export function afterHeat(barrier: Barrier, heat: HeatLevel): Barrier                               // R5, collapses and gets ready again
+export function afterHeat(barrier: Barrier, heat: HeatLevel): Barrier                               // R5, collapses if it is up, and gets ready again
 export function heatOfStoppedShot(damage: Damage): number                                           // R4
 export function slowedDown(values: DriveValues): DriveValues                                        // R11
 
@@ -74,14 +74,14 @@ Step 3 gives R5 and R9 without special cases: a shot stopped in front hits nobod
 - Flash and blinking follow from the time and the heat in `update`. Effects that fade must not end through timers of the scene, because a room change drops them (F-02).
 - A plate of its own stands in the place for abilities. `AbilityEquipmentPlate` shows uses and cooldown, which the barrier does not have.
 - `HudScene.update` asks it every frame, also with one player (today it returns early), and it redraws only when something has changed.
-- `PlayerPlate.showCondition` sets the alpha of all parts. The drawing therefore has to be dimmed by colour.
+- `PlayerPlate.showCondition` sets the alpha of all parts. The drawing therefore shows its states by colour: dimmed while collapsed or, without a text, while there is too little free heat to raise it, and dark red when the generator is destroyed.
 - The countdown is (heat - half the maximum) / cooling. `Tank.heatDissipation` is negative, counts destroyed heat exchangers and writes to the console with every call. That has to be corrected first, nobody uses it so far.
 
 ## Steps
 
 The two steps of the feature file stay. The first consists of two commits:
 
-1. a. `RoomShots` without a barrier: the same game, so the existing tests can judge it alone.
+1. a. `RoomShots` without a barrier: the same game apart from the exception in R14, so the existing tests can judge it alone.
    b. The barrier works (R1 to R10, R12 to R14).
 2. R11, feedback, bars.
 
@@ -95,8 +95,8 @@ The two steps of the feature file stay. The first consists of two commits:
 
 ## Costs and risks
 
-- **Hard to undo later: hits on tanks are ours now, not Phaser's.** Everything else is easy to change. The assumptions 1 to 8 of the feature file touch only values, the pose or a single function, except a barrier that stops tanks (part of 5), which would need the movement rules.
-- **Slightly more hits, for everybody:** a shot that only cuts a corner of a tank between two steps (10 px at most) flies through today and hits from now on. R9 needs that, R14 says "exactly as after F-02".
+- **Hard to undo later: hits on tanks are ours now, not Phaser's** (assumption 9 of the feature file). Everything else is easy to change. The assumptions 1 to 8 of the feature file touch only values, the pose or a single function, except a barrier that stops tanks (part of 5), which would need the movement rules.
+- **Slightly different hits, for everybody:** a shot that only cuts a corner of a tank between two steps (10 px at most) can miss today and always hits from now on. Of two tanks in the same step, the first on the way is hit, not the first in a list. R9 needs that, and R14 names it as the exception.
 - **A tank reaches through the line** if its centre is closer than about 44 px behind it (up to 58 px diagonally). Then its body comes first, and it is hit. That follows from R9.
 - A shot that a wall stops in the same step in which it crosses the line costs no heat. It hurts nobody either way.
 - For a shot fired in the last step, the line can be off by one step of turning, less than 2 px at its ends.
