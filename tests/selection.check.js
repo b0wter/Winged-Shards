@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { select, readMenuPad } = require('../src/rules/selection.ts')
+const { select, readMenuPad, tap } = require('../src/rules/selection.ts')
 
 const tanks = 6
 /** Slots in short: [gamepad, tank, confirmed]. */
@@ -68,5 +68,15 @@ assert.deepStrictEqual(pushes(0.49, 0.51, 0.49, 0.51, 0.3, 0.29, 0.4, 0.5), [0, 
 assert.deepStrictEqual(pushes(-0.5, -0.31, 0.31, -0.4, 1, -1), [-1, -1, 0, 0, 1, -1])
 assert.deepStrictEqual(readMenuPad({ index: 3, axes: [], buttons: [{ value: 1 }, { value: 0 }] }), { pad: 3, push: 0, confirm: true, leave: false })
 assert.deepStrictEqual(readMenuPad({ index: 3, axes: [], buttons: [{ value: 0 }, { value: 1 }] }), { pad: 3, push: 0, confirm: false, leave: true })
+
+// F-05 R1: a touch marks a tank for player number 0, a touch on the marked one confirms.
+for(const [what, slots, tank, expected] of [
+    ['another tank', [[keys, 0]], 3, [[keys, 3]]],
+    ['the marked tank', [[keys, 3]], 3, [[keys, 3, true]]],
+    ['back again while others choose', [[keys, 3, true], [0, 1]], 3, [[keys, 3], [0, 1]]],
+    ['another tank after confirming', [[keys, 3, true], [0, 1]], 2, [[keys, 3, true], [0, 1]]],
+    ['the tank of somebody else', [[keys, 0], [0, 1]], 1, [[keys, 0], [0, 1]]]
+])
+    assert.deepStrictEqual(tap(slots.map(slot), tank), expected.map(slot), what)
 
 console.log('selection checks passed')

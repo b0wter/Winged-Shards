@@ -12,7 +12,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it with the new hit areas (R16), the smaller body (R17) and the glow of the shield |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, best with a gamepad (stick along the hull, or bumpers for forwards and reverse?), confirm the smaller assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | implementation | developer: build it in the steps of the architecture (branch `f-04-armour`) |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | implementation | developer: steps 0 to 1c are built (branch `f-04-armour`), step 2 (bars) and 3 (frame) are left. User: try the sine rule (R12) |
+| [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -35,6 +36,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **Supply stops**: places where tanks can rearm.
 - **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date. In the bars, the box around the tank is then split into front, sides and rear.
 - **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Armour per side only matters if enemies hit, so this is the first candidate after F-04 (the user wants F-04 first).
+- **An enemy with a turret** that shows a corner on purpose, so that players have to go round it. Suggested by the designer, because flat hits (F-04 R12) only help the players so far: enemies always turn their front to their target.
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
@@ -47,6 +49,8 @@ Newest first. One entry per decision by the user, with the features it affects.
 - **27 Dec 2026, no phones**: the game does not have to work on phones. The touch controls are only there for some rudimentary testing on the go, so no feature takes phones into account. (F-05)
 - **27 Dec 2026, armour in the bars**: a simple drawing of the tank that turns with the tank on the field, split into four parts like an X, numbers below it. Every part is filled against its own maximum, so that one sees how much is missing and what a repair would bring. The filling disappears from the outside first. Replaces the plan with four boxes. (F-04)
 - **27 Dec 2026, flat hits do less damage**: "just to try it", the damage of a hit is multiplied by the sine of the angle between shot and edge: 100 % at a right angle, 0 % if it flew along the edge. No chance involved. Replaces "glancing hits" below, and becomes part of F-04 as a step of its own after the points per side. (F-04)
+- **27 Dec 2026, driving by touch**: the user has tried the touch controls on a phone. Shooting is fine, driving along the hull is not understandable ("spinning in circles all the time"). Now the stick points to where the tank should go on the screen (confirmed after another try: "much better now"). (F-05 R3)
+- **27 Dec 2026, phone**: the user is mostly on a phone and needs touch controls for testing, without extensive changes. (F-05)
 - **27 Dec 2026, side of a hit**: the side that is actually hit takes the damage, so the edge of the hit area that a shot enters decides, not its direction. (F-04 R1, F-01 R10)
 - **27 Dec 2026, glancing hits, more precise**: hits at a flat angle might bounce off without damage or do less, because sloped armour is more effective. Still not part of F-04. (no feature yet)
 - **27 Dec 2026, armour per side**: build it as planned, before enemies that aim ahead: four strokes around every tank, a plan of the tank with four numbers in the bars, a broken side only exposes the structure. (F-04)

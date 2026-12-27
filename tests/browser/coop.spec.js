@@ -91,7 +91,7 @@ test('players join, choose, leave and start together', rule, async ({ game }) =>
     expect(await slots(game)).toEqual([['keys', 0, true], [1, 3, true]])
     expect(await texts(game)).toEqual(['Player 1: ready', 'Player 2: ready'])
     await game.enterFirstRoom()
-    expect(await game.page.evaluate(() => [room().inputOf(1).triggers[4], room().players[1]._silent])).toEqual([true, [false, false, false, false, true, false]])
+    expect(await game.page.evaluate(() => [room().players[1]._input.request().triggers[4], room().players[1]._silent])).toEqual([true, [false, false, false, false, true, false]])
     expect(Object.keys(await tanks(game))).toEqual(['0', '1'])
     expect(await game.page.evaluate(() => room().registry.get('team').map(s => s.tank.modelName))).toEqual(
         await game.page.evaluate(() => [0, 3].map(i => game.scene.getScene('TankSelectionScene').selectors[i].template.tank.modelName)))

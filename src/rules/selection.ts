@@ -44,6 +44,17 @@ export function canJoin(slots: readonly Slot[]) : boolean
 }
 
 /**
+ * A touch on a tank marks it for player number 0, a touch on the marked one confirms it (F-05 R1).
+ */
+export function tap([first, ...others]: readonly Slot[], tank: number) : readonly Slot[]
+{
+    if(first.tank === tank)
+        return [{ ...first, confirmed: !first.confirmed }, ...others]
+    const isFree = !first.confirmed && others.every(s => s.tank !== tank)
+    return [isFree ? { ...first, tank } : first, ...others]
+}
+
+/**
  * Lets players join, leave, choose and confirm (R2 to R5).
  * Only what was not held `before` counts, and a device that was not there held nothing.
  * @param tanks Number of tanks to choose from.

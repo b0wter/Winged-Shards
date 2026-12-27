@@ -69,6 +69,11 @@ export class PlayerEntity extends PhysicalEntity
      * Triggers that do nothing although they are held, the index is the trigger group.
      */
     private _silent = PlayerEntity.AllSilent
+    /**
+     * What the tank is told to do in this frame, without the silent ones. The index is the trigger group.
+     */
+    public get triggers() { return this._triggers }
+    private _triggers: readonly boolean[] = []
 
     /**
      * Relative to the hull, like the image of the turret.
@@ -110,8 +115,7 @@ export class PlayerEntity extends PhysicalEntity
         this._turretRingCircle = scene.add.circle(0, 0, 8, color).setStrokeStyle(2, color)
         this._turretRing = scene.add.container(position.x, position.y, [outline, this._turretRingCircle]).setDepth(1)
 
-        // Everyone but player number 0 uses a gamepad.
-        if(playerNumber > 0) {
+        if(!_input.hasPointer) {
             const cross = [[12, 4, 0x000000], [4, 12, 0x000000], [8, 2, color], [2, 8, color]]
             this._aimCross = scene.add.container(position.x, position.y, cross.map(([width, height, fill]) => scene.add.rectangle(0, 0, width, height, fill))).setDepth(1)
         }
@@ -147,9 +151,9 @@ export class PlayerEntity extends PhysicalEntity
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         const held = this.requestInput()?.triggers
         this._silent = stillSilent(this._silent, held)
-        const triggers = held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? []
-        this.barrier?.update(triggers[this._state.barrier!.group] ?? false, dt / 1000)
-        this.handleTriggers(triggers, t)
+        this._triggers = held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? []
+        this.barrier?.update(this._triggers[this._state.barrier!.group] ?? false, dt / 1000)
+        this.handleTriggers(this._triggers, t)
         this.showAim()
     }
 
