@@ -1,7 +1,9 @@
 import { Scene } from 'phaser'
 import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player'
 import Gamepads, { GamepadsKey } from '~/input/Gamepads'
+import TouchControls, { TouchControlsKey } from '~/input/TouchControls'
 import PlayerPlate from '~/interface/PlayerPlate'
+import TouchPlate from '~/interface/TouchPlate'
 
 /**
  * Shows the bars of the team on top of all rooms, from the start of a run until the defeat screen.
@@ -18,6 +20,7 @@ export default class HudScene extends Scene
      * The index is the player number.
      */
     private readonly plates: PlayerPlate[] = []
+    private touchPlate?: TouchPlate
 
     private get team() { return this.registry.get(TeamKey) as PlayerState[] }
 
@@ -29,11 +32,15 @@ export default class HudScene extends Scene
     create()
     {
         this.team.forEach((state, number) => this.addPlate(state, number))
+        const touch = this.registry.get(TouchControlsKey) as TouchControls
+        if(touch.isActive)
+            this.touchPlate = new TouchPlate(this, touch)
     }
 
     update()
     {
         this.plates.forEach(plate => plate.update())
+        this.touchPlate?.update()
         // A single player needs no help to tell which tank is meant.
         if(this.team.length < 2)
             return

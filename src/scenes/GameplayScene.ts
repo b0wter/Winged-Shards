@@ -8,6 +8,7 @@ import * as Weapons from '~/entities/templates/Weapons';
 import { Teams } from '~/entities/Teams';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import Gamepads, { GamepadsKey } from '~/input/Gamepads';
+import TouchControls, { TouchControlsKey } from '~/input/TouchControls';
 import TilemapDefinition from './TilemapDefinition';
 import EnemyTiledObject from '~/utilities/EnemyTiledObject';
 import { MediumTankTemplate, LightHoverTankTemplate, HoverScoutTemplate, SupportHoverTankTemplate, MediumTank } from '~/entities/templates/Tanks';
@@ -33,6 +34,10 @@ export default abstract class GameplayScene extends BaseScene
     private static readonly EnemySpawnTag = "spawn_enemy"
     private static readonly EnemySpawnerTag = "enemy_spawner"
     private static readonly EntitiesTag = "entities"
+    /**
+     * Enlargement on a phone (F-05 R8).
+     */
+    private static readonly TouchZoom = 1.5
 
     /**
      * Contains all active PlayerEntity instances.
@@ -134,7 +139,9 @@ export default abstract class GameplayScene extends BaseScene
 
             console.log(`map size (in pixels): ${this.map.widthInPixels}, ${this.map.heightInPixels}`)
             //this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
-            if(this.isMapLargerThanScreen) {
+            if(this.touch.isActive)
+                this.cameras.main.setZoom(GameplayScene.TouchZoom)
+            else if(this.isMapLargerThanScreen) {
                 this.cameras.main.setZoom(1.25)
                 this.cameras.main.centerOn(this.map.widthInPixels / 2, this.map.heightInPixels / 2)
             }
@@ -203,6 +210,8 @@ export default abstract class GameplayScene extends BaseScene
         })
     }
 
+    private get touch() { return this.registry.get(TouchControlsKey) as TouchControls }
+
     private get team() { return this.registry.get(TeamKey) as PlayerState[] }
 
     /**
@@ -210,16 +219,20 @@ export default abstract class GameplayScene extends BaseScene
      */
     private inputOf(playerNumber: number) : PlayerInput | undefined
     {
-        return playerNumber === 0 ? this.keyboardMouse?.request() : (this.registry.get(GamepadsKey) as Gamepads).inputOf(playerNumber)
+        if(playerNumber === 0)
+            return this.touch.isActive ? this.touch.request() : this.keyboardMouse?.request()
+        return (this.registry.get(GamepadsKey) as Gamepads).inputOf(playerNumber)
     }
 
     private createPlayer(x, y, angle: number, index: number)
     {
-        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), this.team[index], this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputOf(index)), this.playerProviderCollection)
+        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), this.team[index], this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputOf(index), index === 0 && !this.touch.isActive), this.playerProviderCollection)
 
         if(index === 0) {
             this.keyboardMouse = new KeyboardMouseInput(this, player)
-            if(this.isMapLargerThanScreen)
+            if(this.touch.isActive)
+                this.cameras.main.startFollow(player)
+            else if(this.isMapLargerThanScreen)
                 this.cameras.main.startFollow(player.body!)
         }
 
@@ -264,6 +277,9 @@ export default abstract class GameplayScene extends BaseScene
     {
         for(let i = 0; i < this.players.length; i++)
             this.players[i].update(t, dt)
+
+        const touchPlayer = this.players.find(p => p.playerNumber === 0)
+        this.touch.follow(touchPlayer?.triggers ?? [], touchPlayer?.barrier?.isUp)
 
         this.enemies.forEach(x => x.update(t, dt))
 
