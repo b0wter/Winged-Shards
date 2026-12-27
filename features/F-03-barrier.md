@@ -34,7 +34,7 @@ One tank can hold up a barrier that stops every shot from the front, while the t
   - raising costs 15 heat, once;
   - holding costs 25 heat per second;
   - every stopped shot costs 0.3 heat per point of its damage. All four damage types are added up, without multipliers. For shots of teammates, the damage counts after the friendly fire factor (0.33).
-- **R5** When the heat reaches the maximum, for whatever reason, the barrier **collapses**. The shot that caused it is still stopped. It can be raised again when the heat has fallen to half of the maximum. Letting go before that has no such penalty. A collapse does nothing else to the tank, and it stays when the room changes.
+- **R5** When the heat reaches the maximum while the barrier is up, for whatever reason, it **collapses**. The shot that caused it is still stopped. It can be raised again when the heat has fallen to half of the maximum. Letting go before that has no such penalty, and a barrier that is down does not collapse: then only the free heat counts (R2). A collapse does nothing else to the tank, and it stays when the room changes.
 
 ### What it stops
 
@@ -44,7 +44,7 @@ One tank can hold up a barrier that stops every shot from the front, while the t
   - shots from the back to the front, from the carrier and from everybody else. They cost no heat;
   - shots past the ends of the line. They can still hit whoever is behind it;
   - shots that are already behind the line when it is raised, and shots that start behind it or exactly on it.
-- **R9** What comes first on the way of the shot counts: a tank in front of the line is hit, a tank behind it is protected. A shot never does both, and the result does not depend on the length of a step (30, 60 or 144 steps per second).
+- **R9** What comes first on the way of the shot counts: a tank in front of the line is hit, a tank behind it is protected. A shot never does both, and the result does not depend on the length of a step (30, 60 or 144 steps per second). So a shot hits every tank that its path touches, also between two steps. The body counts, not the centre: a tank whose centre is less than about 44 px behind the line (58 px diagonally) reaches through it and is hit. Whoever is level with the carrier or further back is always completely behind the line.
 - **R10** Only shots are stopped. Tanks of both sides drive through, nobody's view is blocked, and walls do not shorten the line. Whoever is in contact with the carrier in front (56 px, F-01 R8) has its centre behind the line, so its shots are not stopped. Getting too close costs the protection.
 
 ### The carrier and the others
@@ -52,7 +52,9 @@ One tank can hold up a barrier that stops every shot from the front, while the t
 - **R11** While the barrier is up, the top speed (forwards and in reverse) and the hull rate of the carrier are 60 % of the normal values. Acceleration, braking and turret rate stay. A tank that is faster at that moment slows down at its braking rate. The lower top speed counts everywhere, also at walls (F-01 R7).
 - **R12** Turret, weapon and shield of the carrier work as always. It can fire out like everybody else.
 - **R13** Enemies do not react to the barrier: they choose their target as before (F-02 R15) and keep firing at it. No enemy carries one.
-- **R14** With one player the same rules apply. The five other tanks, the enemies and the rooms stay exactly as they are after F-02.
+- **R14** With one player the same rules apply. The five other tanks, the enemies and the rooms stay as they are after F-02, except for what R9 changes for every tank and enemy:
+  - a shot that only cuts a corner of a tank (10 px of its way at most) can miss today, depending on the step, and always hits from now on;
+  - a shot that reaches two tanks in the same step hits the one that comes first, not the one that comes first in a list.
 
 ## Starting values
 
@@ -91,6 +93,8 @@ All values are hypotheses.
 
 So staying close is rewarded, and enemies at different angles get around it.
 
+**Firing out:** a teammate directly behind the carrier hits the carrier. Its line of fire has to pass about 45 px or more beside the centre of the carrier (half the body, half the shot, spread). So the places to fire from are beside the carrier or diagonally behind it.
+
 **The body** is a square of 64 px that does not turn. Its corners reach 45 px from the centre. The largest shot in use, the small missile (24 x 12 px), touches it when its centre is 58 px away at most. With 60 px the line is in front of that in every direction, also with a smaller body. Only the fusion gun (44 x 44 px), which no tank carries, could touch a corner first.
 
 **What the Bumblebee gives up:** without the barrier, one light fighter destroys it from the front with 13 bolts in 8 s (today 18 bolts in 11 s), from the rear with 9 bolts in 5 s. This includes the recharge of the shield, 2 points per s and generator.
@@ -104,7 +108,7 @@ Simple shapes, no new pictures. The barrier has the colour of its player.
 - **Close to collapse:** from 75 % heat (90) on, the line blinks five times per second.
 - **Collapse:** the line breaks into five pieces that drift apart and fade within 400 ms.
 - **Collapsed:** the two ends stay as short orange strokes until it can be raised again. So teammates see that they have no cover.
-- **Bars:** the place for abilities shows a frame with a simple drawing of the barrier (a line in front of a dot). Below it stands READY or UP. While it is collapsed, the drawing is dimmed and the seconds until it is ready count down on it. If the generator is destroyed, it is dimmed and shows no text. The heat bar stays as it is.
+- **Bars:** the place for abilities shows a frame with a simple drawing of the barrier (a line in front of a dot). Below it stands UP, or READY if a press would raise it. While it is collapsed, the drawing is dimmed and the seconds until it is ready count down on it. While it is down and too little heat is free to raise it (0.8 s at most), the drawing is dimmed without a text. If the generator is destroyed, the drawing is dark red without a text, the colour of destroyed weapons. The heat bar stays as it is.
 - **Speed:** needs no sign, the tank moves more slowly.
 
 ## Out of scope
@@ -128,27 +132,30 @@ One feature in two steps that each leave the game playable:
 
 ## Acceptance criteria
 
-Tolerances as in F-01 (0.05 s, 2 px, 1 degree), heat 1 point. "Bolts" are shots of the light laser, fired at the centre of the target from 300 px. If nothing else is said, the hull faces 0 degrees and the shield of the Bumblebee is empty.
+Tolerances as in F-01 (0.05 s, 2 px, 1 degree), heat 1 point. "Bolts" are shots of the light laser, fired at the centre of the target from 300 px. If nothing else is said, the hull faces 0 degrees and the shield of the Bumblebee is empty. The heat of stopped shots comes on top of holding and cooling (net 7 per s). Exact limits (105, 61 and 60 heat) are rule checks, because the tank cools between two frames.
 
 - [ ] R1: the Bumblebee has 100 shield points and cools 18 heat per s. The right mouse button and LT raise the barrier, no other control does.
-- [ ] R2, R4: raised at 0 heat, it is at 15 at once and at 50 after 5 s without hits. After the release it is gone in the next frame, and the heat falls by 18 per s. With 105 heat or more, a press does nothing, also when it is held until there is enough room.
+- [ ] R2, R4: raised at 0 heat, it is at 15 at once and at 50 after 5 s without hits. After the release it is gone in the next frame, and the heat falls by 18 per s. A press at 115 heat does nothing, also when it is held for 2 s. Rule check: at 105 it cannot be raised, just below it can.
 - [ ] R7: bolts from 0, 45 and -45 degrees do not hurt the carrier and cost 6 heat each. Bolts from 60, -60, 90 and 180 degrees hurt it and cost no heat for the barrier. The same with the hull at 30, 45 and 170 degrees.
 - [ ] R7, teammate: a Broadsword 100 px behind the carrier is not hurt by bolts aimed at it from 0, 20 and -20 degrees, but by those from 35 and -35 degrees.
 - [ ] R7, movement: a rule check shows that a shot is stopped if the line is turned or driven over it from the front, and is not if the line moves over it from behind.
-- [ ] R8: a Claymore behind the carrier fires a salvo through the barrier. All bullets come out in front, and the heat does not rise because of them. The missiles of the carrier fly out as well.
+- [ ] R8: a Claymore 100 px behind and 60 px beside the carrier fires a salvo of its heavy autocannon straight ahead, through the barrier. All 20 bullets come out in front, and they cost no heat. The missiles of the carrier fly out as well.
 - [ ] R4, R7: a salvo of the heavy autocannon of a teammate 200 px in front, fired at the carrier, hurts nobody and costs 30 heat.
-- [ ] R9: with steps of 1/30, 1/60 and 1/144 s, no shot between 200 and 600 px/s gets through the line, and none is stopped that hits a tank in front of it first.
-- [ ] R10: an enemy 56 px in front of the carrier hurts it through the raised barrier. Players and enemies drive through the line without being slowed by it. An enemy sees and targets the carrier as without a barrier.
-- [ ] R5: at 115 heat, the next bolt is stopped and the barrier collapses. The bolt after it hurts the carrier. With the trigger still held it does not come back. A new press at 61 heat does nothing, one at 60 raises it. From the collapse to 60 heat it takes 3.3 s.
-- [ ] R11: with the barrier up, the Bumblebee reaches 42 px/s forwards and 25 px/s in reverse and turns at 72 degrees/s. Raised at 70 px/s, it is at 42 px/s after 0.4 s. After the release, all normal values are back.
-- [ ] R3, room change: held on mouse or LT through a room change, the barrier is down in the new room for 3 s. A new press raises it. The heat, and a collapse, are the same as before the change.
-- [ ] R3, gamepad: when the gamepad disappears, the barrier is down in the same frame. When another gamepad takes over with LT held, it stays down until LT is pressed again.
-- [ ] R3, destroyed: if the generator or the carrier is destroyed while the barrier is up, the next bolt hits whoever stood behind it.
+- [ ] R9: with steps of 1/30, 1/60 and 1/144 s, no shot between 200 and 600 px/s gets through the line, and none is stopped that hits a tank in front of it first. A shot that cuts 5 px of the corner of a tank hits it with all three (R14).
+- [ ] R9, reaching through: a teammate 60 px beside the carrier is protected from a bolt from 0 degrees if its centre is 50 px behind the line, and is hit if it is 30 px behind it.
+- [ ] R10: a Bulwark (it does not back off) 56 px in front of the carrier hurts it through the raised barrier. Players and enemies drive through the line without being slowed by it. An enemy sees and targets the carrier as without a barrier.
+- [ ] R5: a bolt that arrives at 116 to 118 heat is stopped, and the barrier collapses. The bolt after it hurts the carrier. With the trigger still held it does not come back. A new press at 70 heat does nothing, one at 55 raises it. From the collapse to 60 heat it takes 3.3 s. Rule checks: at 61 heat it is still collapsed, at 60 it is ready, and a barrier that is down does not collapse at 120.
+- [ ] R11: with the barrier up, the Bumblebee reaches 42 px/s forwards and 25 px/s in reverse and turns at 72 degrees/s. Raised at 70 px/s, it is at 42 px/s after 0.4 s. At a wall, the limits of F-01 R7 hold with 42 instead of 70 px/s. After the release, all normal values are back.
+- [ ] R3, room change: held on mouse or LT through a room change, the barrier is down in the new room for 3 s. A new press raises it. A collapse lasts through the change, and so does the heat (within 5 points, because the tank keeps cooling).
+- [ ] R3, gamepad: when the gamepad disappears, the barrier is down in the next frame. When another gamepad takes over with LT held, it stays down until LT is pressed again.
+- [ ] R3, destroyed: if the generator is destroyed while the barrier is up, the next bolt hurts the carrier. If the carrier is destroyed, the next bolt aimed at a teammate 100 px behind it hurts the teammate.
 - [ ] R13, R14: the tests of F-01 and F-02 pass with the same expectations for the other tanks. In room 1, enemies fire at a raised barrier as they do without it.
-- [ ] Feedback: line, flash, blinking from 90 heat on, collapse and the orange ends are seen in Firefox for all three player colours. The bars show READY, UP and the seconds, and those of three players do not overlap.
+- [ ] Feedback: line, flash, blinking from 90 heat on, collapse and the orange ends are seen in Firefox for all three player colours. The bars show READY, UP and the seconds, and those of three players do not overlap. Released at 115 heat, the drawing is dimmed without a text for 0.55 s, then READY appears. A destroyed generator is dark red.
 - [ ] Two players, Bumblebee on a simulated gamepad and Claymore, play from room 1 to room 2 with the barrier in use, without errors in the browser.
 
 ## Playtest questions
+
+For later: only after F-01 and F-02 have been played, because the barrier builds on their driving and on playing together.
 
 **Alone,** with the Bumblebee in room 1:
 
@@ -169,6 +176,8 @@ Tolerances as in F-01 (0.05 s, 2 px, 1 degree), heat 1 point. "Bolts" are shots 
 
 Also watch whether the team simply stays behind the barrier at the entrance and shoots everything from there. Enemies keep their distance and do not go around it, so this could work too well. The first thing to turn would be the heat for holding, 25 to 30 per s.
 
+And watch whether a teammate is hit although the tank looks covered. The body (64 px) is larger than the picture (35 to 48 px), so it reaches through the line earlier than it seems (R9). The first thing to turn would be the body of the tanks (backlog), not the barrier.
+
 ## Assumptions to confirm
 
 Decided without the user, chosen so that they are easy to change.
@@ -183,3 +192,4 @@ Decided without the user, chosen so that they are easy to change.
 | 6 | Shots of teammates from the front are stopped too and cost a third of the heat (R4, R7) | they pass and hurt whoever is behind: more dangerous, but it contradicts "everything from the front is stopped" |
 | 7 | After a collapse it comes back at half the heat, with a new press (R5) | after a fixed time: easier to learn, but the heat exchangers would not matter |
 | 8 | Enemies ignore it (R13) | they get around it: a feature of its own, probably the next one worth doing |
+| 9 | Shots hit everything on their path, so shots at the corner of a tank hit a little more often, for everybody (R9, R14) | hits stay as they are today: nothing changes for the other tanks, but a shot could hit a tank behind the line in the same step in which it crosses it |
