@@ -33,7 +33,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 ## Ideas for later
 
 - **Supply stops**: places where tanks can rearm.
-- **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date.
+- **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date. In the bars, the box around the tank is then split into front, sides and rear.
 - **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Armour per side only matters if enemies hit, so this is the first candidate after F-04 (the user wants F-04 first).
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
@@ -43,6 +43,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, shield in the bars**: in the same style as the armour, in two versions. A simple shield protects the whole tank and is a closed box around the drawing. An advanced shield with zones is broken up into front, sides and rear (built together with shields per side). (F-04)
 - **27 Dec 2026, no phones**: the game does not have to work on phones. The touch controls are only there for some rudimentary testing on the go, so no feature takes phones into account. (F-05)
 - **27 Dec 2026, armour in the bars**: a simple drawing of the tank that turns with the tank on the field, split into four parts like an X, numbers below it. Every part is filled against its own maximum, so that one sees how much is missing and what a repair would bring. The filling disappears from the outside first. Replaces the plan with four boxes. (F-04)
 - **27 Dec 2026, flat hits do less damage**: "just to try it", the damage of a hit is multiplied by the sine of the angle between shot and edge: 100 % at a right angle, 0 % if it flew along the edge. No chance involved. Replaces "glancing hits" below, and becomes part of F-04 as a step of its own after the points per side. (F-04)
