@@ -1,4 +1,4 @@
-const { test, expect, firstRoom } = require('./game')
+const { test, expect, firstRoom, rule } = require('./game')
 
 /** Difference between two directions, from -180 to 180 degrees. */
 const difference = (a, b) => ((a - b) % 360 + 540) % 360 - 180
@@ -66,6 +66,27 @@ test('the turret takes its time, and the ring shows where it points', async ({ g
         player.kill()
         return player._turretRing.active
     })).toBe(false)
+})
+
+test('the ring fills within 2 degrees of the aim', async ({ game }) => {
+    await game.start('Claymore')
+    await setUp(game)
+    // Slow enough for several frames on both sides of the limit.
+    await game.page.evaluate(() => {
+        const [player] = room().players
+        Object.defineProperty(player.tank, 'turretAngularSpeed', { value: 15 })
+        player._turretSprite.setAngle(80)
+        window.frames = []
+        room().events.on('postupdate', () => frames.push({ turret: player.angle + player._turretSprite.angle, filled: player._turretRingCircle.isFilled }))
+    })
+    await game.aim(900, 800)
+    await game.run(1000)
+    const frames = await game.page.evaluate(() => frames)
+    const off = frames.map(({ turret, filled }) => ({ degrees: 90 - turret, filled }))
+    for(const [filled, low, high] of [[true, 1.5, 2], [false, 2, 2.5]])
+        expect(off.some(f => f.degrees > low && f.degrees < high && f.filled === filled), `${filled ? 'filled' : 'hollow'} close to the limit`).toBe(true)
+    for(const { degrees, filled } of off.filter(f => Math.abs(f.degrees - 2) > 0.01))
+        expect(filled, `${degrees} degrees off`).toBe(degrees < 2)
 })
 
 test('shots leave along the turret, not towards the pointer', async ({ game }) => {
@@ -188,7 +209,7 @@ test('the tank turns at any speed and moves along its hull', async ({ game }) =>
     }
 })
 
-test('a tank slides along walls at a flat angle and stops at a steep one', async ({ game }) => {
+test('a tank slides along walls, slower at a steep angle, and loses its momentum head-on', async ({ game }) => {
     await game.start('Wasp')
     await setUp(game)
     await record(game)
@@ -207,12 +228,16 @@ test('a tank slides along walls at a flat angle and stops at a steep one', async
         expect(way(sliding[0], lastOf(sliding)), 'several tiles').toBeGreaterThan(4 * 32)
     }
 
-    // The wall takes more than half of the speed from 60 degrees on.
-    for(const [angle, keeps] of [[-55, true], [-65, false]]) {
-        await placeTank(game, 600, 110, angle)
-        const steps = (await drive(game, ['KeyW'], 2000)).slice(30)
-        const atWall = steps.filter(s => s.y < 64.01).map(s => s.speed)
-        expect(keeps ? Math.min(...atWall) : Math.max(...atWall.slice(1)), `speed at ${-angle} degrees to the wall`)[keeps ? 'toBe' : 'toBeLessThan'](keeps ? maxSpeed : 5)
+    // From 60 degrees on the wall limits the speed, but to no less than half.
+    for(const degrees of [59, 61, 75, 90]) {
+        await placeTank(game, 600, 110, -degrees)
+        const steps = (await drive(game, ['KeyW'], 2500)).slice(-31), cosine = Math.cos(degrees * Math.PI / 180)
+        const expected = maxSpeed * Math.min(1, Math.max(0.5, 2 * cosine))
+        expect(lastOf(steps).y, `${degrees} degrees: at the wall`).toBeCloseTo(64, 3)
+        for(const { speed } of steps)
+            expect(Math.abs(speed / expected - 1), `${degrees} degrees: ${speed} instead of ${expected} px/s`).toBeLessThan(0.1)
+        // 30 steps are half a second.
+        expect(Math.abs(way(steps[0], lastOf(steps)) * 2 - expected * cosine), `${degrees} degrees: way along the wall`).toBeLessThan(0.1 * expected * cosine + 0.01)
     }
 
     // Head-on, then in reverse: from 0.
@@ -221,6 +246,58 @@ test('a tank slides along walls at a flat angle and stops at a steep one', async
     expect(Math.max(...headOn.map(s => s.speed))).toBe(maxSpeed)
     expect(lastOf(headOn).y).toBeCloseTo(64, 3)
     expectChange('reverse from the wall', await drive(game, ['KeyS'], 1000), 0, -0.6 * maxSpeed, acceleration)
+    // Letting go at the wall costs all of the speed as well.
+    await placeTank(game, 600, 110, -90)
+    await drive(game, ['KeyW'], 1500)
+    expect(lastOf(await drive(game, [], 50)).speed).toBe(0)
+})
+
+for(const [tank, limits] of [['Claymore', [0.4, 0.3, 0.5, 1.8]], ['Wasp', [0.3, 0.2, 0.35, 1.2]]])
+    test(`the ${tank} gets past the end of a wall and around a tank`, rule, async ({ game }) => {
+        await game.start(tank)
+        await setUp(game)
+        await record(game)
+        // The wall begins at (448, 544), so the tank touches it at x = 416 and is free above y = 512.
+        for(const [i, [overlap, heading]] of [[8, 30], [1, 12], [2, 12], [4, 5]].entries()) {
+            await placeTank(game, 300, 512 + overlap + 116 * Math.tan(heading * Math.PI / 180), -heading)
+            const steps = await drive(game, ['KeyW'], 5000), what = `${overlap} px at ${heading} degrees`
+            const contact = steps.findIndex(s => s.x > 415.99), past = steps.findIndex(s => s.x > 417)
+            expect(steps[contact].y, `${what}: touches the wall`).toBeGreaterThan(512)
+            expect(past, `${what}: gets past`).toBeGreaterThan(-1)
+            expect((past - contact) / 60, `${what}: seconds at the wall`).toBeLessThanOrEqual(limits[i])
+        }
+
+        // 10 px off the centre of a standing tank.
+        await game.page.evaluate(() => { addTeammate('Broadsword', 1000, 510, 0) })
+        await placeTank(game, 850, 500, 0)
+        const steps = await drive(game, ['KeyW'], 7000)
+        const contact = steps.findIndex(s => Math.hypot(s.x - 1000, s.y - 510) < 56), beside = steps.findIndex(s => s.x >= 1000)
+        expect(contact).toBeGreaterThan(-1)
+        expect(beside).toBeGreaterThan(-1)
+        expect((beside - contact) / 60, 'seconds around the tank').toBeLessThanOrEqual(4)
+    })
+
+test('player tanks block each other', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUp(game)
+    await record(game)
+    await game.page.evaluate(() => { window.mate = addTeammate('Hornet', 1000, 500, 180) })
+    const { maxSpeed } = await valuesOf(game)
+    await placeTank(game, 800, 500, 0)
+    const distances = steps => steps.map(s => Math.hypot(s.x - 1000, s.y - 500))
+    const closest = Math.min(...distances(await drive(game, ['KeyW'], 3500)))
+    expect(closest).toBeGreaterThan(50)
+    expect(closest).toBeLessThan(56)
+    expect(await game.page.evaluate(() => [mate.body.center.x, mate.body.center.y]), 'nobody is pushed').toEqual([1000, 500])
+    const leaving = distances(await drive(game, ['KeyS'], 1500))
+    expect(lastOf(leaving) - leaving[0], 'leaving').toBeGreaterThan(0.6 * maxSpeed)
+
+    // Several steps per frame, as with a low frame rate. The positions of the tanks themselves are then behind their bodies.
+    await game.page.evaluate(() => room().physics.world.setFPS(180))
+    await placeTank(game, 900, 500, 0)
+    const often = distances(await drive(game, ['KeyW'], 1500)), touching = often.find(d => d < 56)
+    expect(touching).toBeGreaterThan(50)
+    expect(Math.min(...often), 'no closer after the first contact').toBeCloseTo(touching, 6)
 })
 
 test('tanks in contact get no closer and can always leave', async ({ game }) => {

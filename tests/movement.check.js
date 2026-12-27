@@ -96,12 +96,34 @@ for(const template of AllTemplates) {
     }
 }
 
-// F-01 R7: an obstacle that takes more than half of the velocity stops the tank, otherwise it keeps its speed.
+// F-01 R7: an obstacle limits the speed to twice the share it leaves, but to no less than half the top speed while pushing.
 const along = (speed, degrees) => ({ x: speed * Math.cos(degrees * Math.PI / 180), y: 0 })
-for(const speed of [60, -36])
-    for(const [degrees, left] of [[0, speed], [30, speed], [59, speed], [60, speed], [61, 0], [90, 0]])
-        assert.strictEqual(speedAfterObstacles(speed, along(speed, degrees)), left, `${speed} px/s at ${degrees} degrees to a wall`)
-assert.strictEqual(speedAfterObstacles(0, { x: 0, y: 0 }), 0)
+const walled = { maxSpeed: 60, acceleration: 40, braking: 100, angularSpeed: 60, turretAngularSpeed: 90 }
+for(const [top, forwards] of [[60, 1], [-36, -1]]) {
+    const cosine = degrees => Math.cos(degrees * Math.PI / 180)
+    for(const [degrees, pushing, released] of [[0, 1, 1], [30, 1, 1], [59, 1, 1], [60, 1, 1], [61, 2 * cosine(61), 2 * cosine(61)], [75, 2 * cosine(75), 2 * cosine(75)], [80, 0.5, 2 * cosine(80)], [90, 0.5, 0]])
+        for(const [throttle, part] of [[forwards, pushing], [0.5 * forwards, pushing], [0, released], [-forwards, released]])
+            for(const speed of [top, top / 2, top / 10]) {
+                const actual = speedAfterObstacles(speed, along(speed, degrees), walled, throttle)
+                // A speed below the limit stays as it is.
+                const expected = Math.sign(top) * Math.min(Math.abs(speed), Math.abs(top) * part)
+                assert(Math.abs(actual - expected) < 1e-6, `${speed} px/s at ${degrees} degrees to a wall, throttle ${throttle}: ${actual} instead of ${expected}`)
+            }
+}
+assert.strictEqual(speedAfterObstacles(0, { x: 0, y: 0 }, walled, 1), 0)
+
+// F-01 R7: the wall takes its part again with every step, and the speed must not decay. It arrives at the same speed from below and from above.
+for(const step of stepLengths)
+    for(const [throttle, top] of [[1, 60], [-1, -36]])
+        for(const degrees of [30, 59, 61, 75, 90])
+            for(const start of [0, top]) {
+                let speed = start
+                for(let i = 0; i * step < 10; i++)
+                    speed = drive({ speed: speedAfterObstacles(speed, along(speed, degrees), walled, throttle), hull: 0, turret: 0 }, walled, { throttle, steering: 0, aim: 0 }, step).speed
+                const limit = Math.abs(top) * Math.min(1, Math.max(0.5, 2 * Math.cos(degrees * Math.PI / 180)))
+                // The acceleration of one step may come on top.
+                assert(Math.abs(speed) > limit - 1e-6 && Math.abs(speed) <= Math.min(Math.abs(top), limit + walled.acceleration * step) + 1e-6, `${degrees} degrees, step ${step}, from ${start}: ${speed} instead of ${limit}`)
+            }
 
 // F-01 R8: only the part towards tanks that are closer than 56 px is dropped.
 const me = { x: 100, y: 100 }

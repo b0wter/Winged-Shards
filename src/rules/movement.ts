@@ -4,6 +4,10 @@
 const ReverseFactor = 0.6
 /** Tanks whose centres are closer than this do not get any closer. */
 const ContactDistance = 56
+/** An obstacle limits the speed to the top speed times this times the share of the velocity it leaves: from 60 degrees to a wall on. */
+const ObstacleFactor = 2
+/** While the player keeps pushing, an obstacle never limits the speed to less than this part of the top speed. */
+const PushingFactor = 0.5
 
 export interface Vector
 {
@@ -51,9 +55,15 @@ export function drive(motion: Motion, values: DriveValues, input: DriveInput, se
     return { speed: approach(motion.speed, values, input.throttle, seconds), hull, turret: motion.turret + Math.max(-maxTurn, Math.min(maxTurn, turn)) }
 }
 
+/** Top speed forwards, or backwards if the direction is negative. */
+function topSpeed(values: DriveValues, direction: number) : number
+{
+    return values.maxSpeed * (direction < 0 ? ReverseFactor : 1)
+}
+
 function approach(speed: number, values: DriveValues, throttle: number, seconds: number) : number
 {
-    const target = throttle * values.maxSpeed * (throttle < 0 ? ReverseFactor : 1)
+    const target = throttle * topSpeed(values, throttle)
     if(speed * target < 0)
     {
         const rate = values.braking + values.acceleration
@@ -69,13 +79,17 @@ function approach(speed: number, values: DriveValues, throttle: number, seconds:
 }
 
 /**
- * What an obstacle leaves of the speed of a tank: all of it, or nothing if it took more than half of the velocity (R7).
+ * Limits the speed of a tank by the share of its velocity that an obstacle leaves (R7).
  * It does not matter whether the obstacle is a wall or another tank.
  */
-export function speedAfterObstacles(speed: number, velocityLeft: Vector) : number
+export function speedAfterObstacles(speed: number, velocityLeft: Vector, values: DriveValues, throttle: number) : number
 {
-    // The margin keeps rounding errors from stopping a tank at exactly half.
-    return Math.hypot(velocityLeft.x, velocityLeft.y) < Math.abs(speed) / 2 - 1e-6 ? 0 : speed
+    if(speed === 0) return 0
+    const share = Math.hypot(velocityLeft.x, velocityLeft.y) / Math.abs(speed)
+    const isPushing = throttle * speed > 0
+    // A part of the top speed, not of the speed: the obstacle takes its share again with every step, and the speed would decay.
+    const limit = topSpeed(values, speed) * Math.min(1, Math.max(isPushing ? PushingFactor : 0, ObstacleFactor * share))
+    return Math.max(-limit, Math.min(limit, speed))
 }
 
 /**

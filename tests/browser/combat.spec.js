@@ -31,12 +31,8 @@ test('friendly fire does a third of the damage and stops the shot', async ({ gam
     await game.start('Wasp')
     const lost = await game.page.evaluate(() => {
         const [player] = room().players
-        // The second player has a tank without a shield and no input.
-        const template = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === 'Broadsword').template
-        room().registry.set('1', new player._state.constructor(template.instantiate()))
-        // Like the enemy, the teammate faces the shooter, so both are hit in the front.
-        const mate = room().createPlayer(900, 400, 180, 1)
-        room().players.push(mate)
+        // Has no shield. Like the enemy, the teammate faces the shooter, so both are hit in the front.
+        const mate = addTeammate('Broadsword', 900, 400, 180)
         const enemy = keepOneEnemy()
         player.setAngle(0)
         place(player, 700, 400)

@@ -188,13 +188,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
 
     protected killEffect() { }
 
-    public setVelocityAndAngle(v, angle)
-    {
-        const vX = v * Math.cos(this.angle * Phaser.Math.DEG_TO_RAD)
-        const vY = v * Math.sin(this.angle * Phaser.Math.DEG_TO_RAD)
-        this.setVelocity(vX, vY)
-    }
-
     public setVelocity(x, y)
     {
         const body = this.body as Phaser.Physics.Arcade.Body

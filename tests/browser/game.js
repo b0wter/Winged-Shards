@@ -3,6 +3,9 @@ const { test: base, expect } = require('@playwright/test')
 
 const firstRoom = 'Campaign_01_Room_001'
 
+/** For tests of rules, which do not depend on the renderer. They only run in Firefox. */
+const rule = { tag: '@rule' }
+
 class Game {
     constructor(page) { this.page = page }
 
@@ -50,6 +53,14 @@ class Game {
                 if(!active)
                     enemy._ai.compute = () => ({ desiredAngle: enemy.angle, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
                 return enemy
+            }
+            // Adds a second player with the given tank and no input.
+            window.addTeammate = (tank, x, y, angle) => {
+                const { template } = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === tank)
+                room().registry.set('1', new (room().players[0]._state.constructor)(template.instantiate()))
+                const mate = room().createPlayer(x, y, angle, 1)
+                room().players.push(mate)
+                return mate
             }
             // Counts what is added to a projectile group from now on.
             window.countShots = group => {
@@ -127,4 +138,4 @@ const test = base.extend({
     }
 })
 
-module.exports = { test, expect, firstRoom }
+module.exports = { test, expect, firstRoom, rule }

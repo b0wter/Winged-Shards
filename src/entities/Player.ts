@@ -128,7 +128,7 @@ export class PlayerEntity extends PhysicalEntity
             aim: input?.rightAxis().direction ?? this.angle + this.turretAngle
         }
         // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
-        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity)
+        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, this.tank, driveInput.throttle)
 
         const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, this.tank, driveInput, seconds)
         this._speed = speed

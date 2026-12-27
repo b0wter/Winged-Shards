@@ -1,4 +1,4 @@
-const { test, expect, firstRoom } = require('./game')
+const { test, expect, firstRoom, rule } = require('./game')
 
 /** Leaves an idle Bulwark in the open, and adds helpers for shooting at any tank from any direction. */
 async function setUp(game) {
@@ -35,7 +35,7 @@ async function hullLost(game, projectile, flight, options = {}) {
     return game.page.evaluate(() => 1e6 - bulwark.hull)
 }
 
-test('every kind of projectile does double damage in the rear', async ({ game }) => {
+test('every kind of projectile does double damage in the rear', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     const front = {}
@@ -52,18 +52,18 @@ test('every kind of projectile does double damage in the rear', async ({ game })
     expect(await hullLost(game, 'SmallMissile', 55, { from: [400, 300], time: 3000 }), 'curved flight').toBeCloseTo(front.SmallMissile * 2, 5)
 })
 
-test('the rear is an arc of 90 degrees, whatever the direction of the hull', async ({ game }) => {
+test('the direction of the hull decides which side is hit', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
-    const front = await hullLost(game, 'LightLaser', 180)
-    for(const hull of [0, 170, -90]) {
-        await game.page.evaluate(hull => bulwark.setAngle(hull), hull)
-        for(const [angle, factor] of [[0, 2], [45, 2], [-45, 2], [46, 1], [-46, 1], [90, 1], [134, 1], [135, 1], [180, 1]])
-            expect(await hullLost(game, 'LightLaser', hull + angle, { time: 300 }), `hull at ${hull}, hit at ${angle}`).toBeCloseTo(front * factor, 5)
-    }
+    await game.page.evaluate(() => bulwark.setAngle(170))
+    // Every angle is checked in tests/damage.check.js.
+    const [rear, side, front] = [await hullLost(game, 'LightLaser', 200), await hullLost(game, 'LightLaser', 260), await hullLost(game, 'LightLaser', -10)]
+    expect(front).toBeGreaterThan(0)
+    expect(side).toBeCloseTo(front, 5)
+    expect(rear).toBeCloseTo(front * 2, 5)
 })
 
-test('players are weak in the rear as well, the shield and the turret do not matter', async ({ game }) => {
+test('players are weak in the rear as well, the shield and the turret do not matter', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     const lost = async (flight, shield) => {
@@ -106,15 +106,26 @@ async function bulletsToDestroy(game, target, flight) {
     return { bullets, first }
 }
 
-test('hits by teammates count in the rear and destroy a tank', async ({ game }) => {
+/** Lets an enemy face right and puts the player above it. Returns how many seconds it takes to turn there, and the distance after 4 s. */
+async function quarterTurn(game, enemy, distance) {
+    await game.page.evaluate(([name, distance]) => {
+        const enemy = window[name], [player] = room().players
+        enemy.hull = enemy.hullValue.max
+        enemy.setAngle(0)
+        toughen(player)
+        place(player, enemy.x, enemy.y - distance)
+        const start = room().time.now
+        window.turned = undefined
+        room().events.on('postupdate', () => { if(turned === undefined && enemy.angle < -89.99) turned = (room().time.now - start) / 1000 })
+    }, [enemy, distance])
+    await game.run(4000)
+    return game.page.evaluate(name => ({ turned, distance: Math.hypot(window[name].x - room().players[0].x, window[name].y - room().players[0].y) }), enemy)
+}
+
+test('hits by teammates count in the rear and destroy a tank', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
-    await game.page.evaluate(() => {
-        const r = room(), template = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === 'Broadsword').template
-        r.registry.set('1', new r.players[0]._state.constructor(template.instantiate()))
-        window.teammate = r.createPlayer(1300, 300, 0, 1)
-        r.players.push(teammate)
-    })
+    await game.page.evaluate(() => { window.teammate = addTeammate('Broadsword', 1300, 300, 0) })
     const front = await bulletsToDestroy(game, 'teammate', 180), rear = await bulletsToDestroy(game, 'teammate', 0)
     expect([front.bullets, rear.bullets]).toEqual([27, 14])
     expect(front.first).toBeCloseTo(15 * 0.33 * 1.25, 5)
@@ -178,6 +189,9 @@ test('the flash ends after a room change, and the last hit still shows its burst
     })
     for(let i = 0; i < 30 && await game.page.evaluate(() => bar(room().players[0]).color) !== 0xffffff; i++) await game.run(20)
     expect(await game.page.evaluate(() => bar(room().players[0]).color)).toBe(0xffffff)
+    // A timer of the scene only starts to count with the next frame. Leaving the room earlier would not remove it.
+    await game.run(100)
+    expect(await game.page.evaluate(() => bar(room().players[0]).color), 'still flashing').toBe(0xffffff)
     await game.switchRoom('Campaign_01_Room_002')
     await game.switchRoom(firstRoom)
     expect(await game.page.evaluate(() => bar(room().players[0]).color)).not.toBe(0xffffff)
@@ -199,7 +213,7 @@ test('the flash ends after a room change, and the last hit still shows its burst
     expect(await game.page.evaluate(() => window.tints.filter(tint => tint !== undefined).length)).toBe(1)
 })
 
-test('the Bulwark is sturdy, turns slowly and does not back off', async ({ game }) => {
+test('the Bulwark is sturdy, turns slowly and does not back off', rule, async ({ game }) => {
     await game.start('Broadsword')
     expect(await game.page.evaluate(() => {
         const e = room().enemies.find(e => e.hullValue.max === 450)
@@ -210,18 +224,21 @@ test('the Bulwark is sturdy, turns slowly and does not back off', async ({ game 
     expect([front.bullets, rear.bullets]).toEqual([31, 16])
 
     // 90 degrees in 3 s towards a player who is too close for a light fighter.
-    await game.page.evaluate(() => {
-        delete bulwark._ai.compute
-        bulwark.hull = 450
-        bulwark.setAngle(0)
-        toughen(room().players[0])
-        place(room().players[0], bulwark.x, bulwark.y - 150)
-        const start = room().time.now
-        window.turned = undefined
-        room().events.on('postupdate', () => { if(turned === undefined && bulwark.angle < -89.99) turned = (room().time.now - start) / 1000 })
-    })
-    await game.run(4000)
-    const { turned, distance } = await game.page.evaluate(() => ({ turned, distance: Math.hypot(bulwark.x - room().players[0].x, bulwark.y - room().players[0].y) }))
+    await game.page.evaluate(() => { delete bulwark._ai.compute })
+    const { turned, distance } = await quarterTurn(game, 'bulwark', 150)
     expect(Math.abs(turned - 3), `turned in ${turned} s`).toBeLessThan(0.05)
     expect(distance).toBeCloseTo(150, 5)
+})
+
+test('the light fighter turns 90 degrees in 0.75 s', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await game.page.evaluate(() => {
+        room().objectivesLayer = undefined
+        window.fighter = room().enemies.find(e => e.hullValue.max === 20)
+        room().enemies.slice().filter(e => e !== fighter).forEach(e => e.kill())
+        place(fighter, 1000, 500)
+    })
+    // It keeps 300 to 400 px away, so it stays where it is.
+    const { turned } = await quarterTurn(game, 'fighter', 350)
+    expect(Math.abs(turned - 0.75), `turned in ${turned} s`).toBeLessThan(0.05)
 })
