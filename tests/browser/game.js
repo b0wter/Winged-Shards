@@ -103,7 +103,11 @@ class Game {
             }
             window.room = () => window.game.scene.getScenes(true)[0]
             window.place = (entity, x, y) => { entity.setPosition(x, y); entity.body.reset(x, y) }
-            window.toughen = entity => { entity.hullValue.max = 1e6; entity.hull = 1e6 }
+            // The hull as a whole. Its four sides still share one pool (F-04, step 1a), so one of them is enough.
+            window.hullOf = entity => entity.hull.front.current
+            window.hullLost = entity => entity.hull.front.remaining
+            window.setHull = (entity, points = entity.hull.front.max) => { entity.hull.front.current = points }
+            window.toughen = entity => { entity.hull.front.max = 1e6; setHull(entity) }
             window.closeExits = () => { room().exits.update = () => undefined }
             // Leaves a single enemy without a shield that survives everything. It neither moves nor fires unless `active`.
             window.keepOneEnemy = (active = false) => {

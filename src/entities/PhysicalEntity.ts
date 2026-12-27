@@ -6,7 +6,7 @@ import { AddEntityFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
-import { Damage, HitSide, takeHit } from '~/rules/damage'
+import { Damage, HitSide, Sides, eachSide, takeHit } from '~/rules/damage'
 import { HitArea } from '~/rules/shots'
 import { glowOf } from '~/helpers/Glow'
 import { Vector, movedCloser, velocityInContact } from '~/rules/movement'
@@ -41,15 +41,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     }
     public get shieldValue() { return this._shields }
     private _shields: ClampedNumber
-
-    get hull() {
-        return this._hull.current
-    }
-    set hull(value: number){
-        this._hull.current = value
-    }
-    public get hullValue() { return this._hull }
-    private _hull: ClampedNumber
 
     get structure() {
         return this._structure.current
@@ -94,7 +85,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
                 spriteKey, 
                 team, 
                 shields: ClampedNumber,
-                hull: ClampedNumber,
+                public readonly hull: Sides<ClampedNumber>,
                 structure: ClampedNumber,
                 heat: ClampedNumber,
                 /**
@@ -112,7 +103,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         this.name = Guid.create().toString()
 
         this._shields = shields
-        this._hull = hull
         this._structure = structure
         this._heat = heat
 
@@ -151,13 +141,13 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
 
     public takeDamage(damage: Damage, side: HitSide) : DamageDealt
     {
-        const before = { shield: this.shields, hull: this.hull, structure: this.structure }
+        const before = { shield: this.shields, hull: eachSide(s => this.hull[s].current), structure: this.structure }
         const after = takeHit(before, damage, side)
         this.shields = after.shield
-        this.hull = after.hull
+        this.hull[side].current = after.hull[side]
         this.structure = after.structure
 
-        const dealt = new DamageDealt(before.shield - after.shield, before.hull - after.hull, before.structure - after.structure, side)
+        const dealt = new DamageDealt(before.shield - after.shield, before.hull[side] - after.hull[side], before.structure - after.structure, side)
         if(this.structure <= 0)
             this.kill()
         else if(dealt.hurtRear)

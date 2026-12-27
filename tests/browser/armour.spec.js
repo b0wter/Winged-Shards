@@ -5,7 +5,7 @@ async function setUp(game) {
     await game.page.evaluate(async () => {
         window.projectiles = { ...await import('/entities/templates/Projectiles.ts'), ...await import('/entities/templates/Missiles.ts') }
         closeExits()
-        window.bulwark = room().enemies.find(e => e.hullValue.max === 450)
+        window.bulwark = room().enemies.find(e => e.hull.front.max === 450)
         room().enemies.slice().filter(e => e !== bulwark).forEach(e => e.kill())
         bulwark._ai.compute = () => ({ desiredAngle: bulwark.angle, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
         place(bulwark, 1000, 500)
@@ -32,7 +32,7 @@ async function hullLost(game, projectile, flight, options = {}) {
         shoot(projectile, bulwark, flight, options)
     }, [projectile, flight, options])
     await game.run(options.time ?? 700)
-    return game.page.evaluate(() => 1e6 - bulwark.hull)
+    return game.page.evaluate(() => hullLost(bulwark))
 }
 
 test('every kind of projectile does double damage in the rear', rule, async ({ game }) => {
@@ -70,13 +70,13 @@ test('the edge that a shot enters decides the side, not its direction', rule, as
     const lost = async (flight, ahead, beside) => {
         await game.page.evaluate(([flight, ahead, beside]) => {
             const [player] = room().players, radians = flight * Math.PI / 180
-            player.hull = player.hullValue.max
+            setHull(player)
             player.setAngle(0)
             const from = [player.x + ahead - Math.cos(radians) * 100, player.y + beside - Math.sin(radians) * 100]
             shoot('LightLaser', player, flight, { by: 'enemies', from })
         }, [flight, ahead, beside])
         await game.run(700)
-        return game.page.evaluate(() => { const [p] = room().players; return p.hullValue.max - p.hull })
+        return game.page.evaluate(() => hullLost(room().players[0]))
     }
     expect(await lost(30, 0, -21.5), 'from behind at an angle, through the edge on the left').toBeCloseTo(13.2, 5)
     expect(await lost(-30, 0, 21.5), 'the same on the right').toBeCloseTo(13.2, 5)
@@ -91,12 +91,12 @@ test('players are weak in the rear as well, the shield and the turret do not mat
             const [player] = room().players
             player.shieldValue.max = 100
             player.shields = shield
-            player.hull = 100
+            setHull(player, 100)
             player.setAngle(0)
             shoot('LightLaser', player, flight, { by: 'enemies' })
         }, [flight, shield])
         await game.run(700)
-        return game.page.evaluate(() => { const [p] = room().players; return { hull: p.hull, shield: p.shields } })
+        return game.page.evaluate(() => { const [p] = room().players; return { hull: hullOf(p), shield: p.shields } })
     }
     // The turret looks back.
     await game.aim(300, 200)
@@ -113,7 +113,8 @@ test('players are weak in the rear as well, the shield and the turret do not mat
 async function bulletsToDestroy(game, target, flight) {
     await game.page.evaluate(target => {
         window.target = target === 'bulwark' ? bulwark : teammate
-        Object.assign(window.target, { hull: window.target.hullValue.max, structure: window.target.structureValue.max, kill: () => { window.destroyed = true } })
+        setHull(window.target)
+        Object.assign(window.target, { structure: window.target.structureValue.max, kill: () => { window.destroyed = true } })
         window.destroyed = false
     }, target)
     let bullets = 0, first
@@ -121,7 +122,7 @@ async function bulletsToDestroy(game, target, flight) {
         await game.page.evaluate(flight => { shoot('Bullet', target, flight) }, flight)
         await game.run(250)
         bullets++
-        first ??= await game.page.evaluate(() => target.hullValue.max - target.hull)
+        first ??= await game.page.evaluate(() => hullLost(target))
     }
     return { bullets, first }
 }
@@ -130,7 +131,7 @@ async function bulletsToDestroy(game, target, flight) {
 async function quarterTurn(game, enemy, distance) {
     await game.page.evaluate(([name, distance]) => {
         const enemy = window[name], [player] = room().players
-        enemy.hull = enemy.hullValue.max
+        setHull(enemy)
         enemy.setAngle(0)
         toughen(player)
         place(player, enemy.x, enemy.y - distance)
@@ -218,7 +219,7 @@ test('the flash ends after a room change, and the last hit still shows its burst
 
     const destroyed = await game.page.evaluate(() => {
         place(room().players[0], 700, 200)
-        bulwark.hull = 0
+        setHull(bulwark, 0)
         bulwark.structure = 30
         shoot('LightLaser', bulwark, 0)
         const add = room().add, particles = add.particles
@@ -236,7 +237,7 @@ test('the flash ends after a room change, and the last hit still shows its burst
 test('the Bulwark is sturdy, turns slowly and does not back off', rule, async ({ game }) => {
     await game.start('Broadsword')
     expect(await game.page.evaluate(() => {
-        const e = room().enemies.find(e => e.hullValue.max === 450)
+        const e = room().enemies.find(e => e.hull.front.max === 450)
         return { x: e.x, y: e.y, angle: Math.abs(e.angle), shield: e.shields, structure: e.structure, glow: e._shieldGlow.alpha }
     })).toEqual({ x: 1184, y: 512, angle: 180, shield: 0, structure: 100, glow: 0 })
     await setUp(game)
@@ -254,7 +255,7 @@ test('the light fighter turns 90 degrees in 0.75 s', rule, async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {
         closeExits()
-        window.fighter = room().enemies.find(e => e.hullValue.max === 20)
+        window.fighter = room().enemies.find(e => e.hull.front.max === 20)
         room().enemies.slice().filter(e => e !== fighter).forEach(e => e.kill())
         place(fighter, 1000, 500)
     })
@@ -309,7 +310,7 @@ test('the glow follows the shield, also into the next room, and is gone without 
     expect(next.alpha).toBeCloseTo(next.share, 5)
     await game.page.evaluate(() => { room().players[0].shields = 0 })
     expect((await glow()).alpha).toBe(0)
-    await game.page.evaluate(() => { room().players[0].tank.update = () => ({ shield: 0, hull: 0, structure: 0, heat: 0 }) })
+    await game.page.evaluate(() => { room().players[0].tank.update = () => ({ shield: 0, structure: 0, heat: 0 }) })
     await game.switchRoom(firstRoom)
     expect((await glow()).alpha).toBe(0)
 })

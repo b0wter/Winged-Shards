@@ -45,22 +45,22 @@ for(const angle of [0, 30, 90, 170, -100]) {
     const inside = (point, degrees) => contact(flight(place(point), degrees, 5), still(centre), angle, broadsword, 9)
     const expectSide = (actual, side, what) => assert.strictEqual(actual, side, `${what}, hull at ${angle}`)
 
-    for(const [side, flights] of Object.entries({ rear: [0, 42, -42], side: [43, 90, 137, -43, -90, -137], front: [138, -138, 180] }))
+    for(const [side, flights] of Object.entries({ rear: [0, 42, -42], left: [43, 90, 137], right: [-43, -90, -137], front: [138, -138, 180] }))
         for(const degrees of flights)
             expectSide(through([0, 0], degrees), side, `at the centre with ${degrees}`)
     expectSide(through([0, 0], 55, fighter), 'rear', 'fighter with 55')
-    expectSide(through([0, 0], 56, fighter), 'side', 'fighter with 56')
+    expectSide(through([0, 0], 56, fighter), 'left', 'fighter with 56')
     // Flat hits: the direction alone would call both a front hit.
-    expectSide(through([13.5, -21.5], 170), 'side', 'flat, beside')
+    expectSide(through([13.5, -21.5], 170), 'left', 'flat, beside')
     expectSide(through([23.5, -11.5], 170), 'front', 'flat, in front')
     // Exactly at a corner, and just beside it.
-    for(const beside of [1, -1]) {
+    for(const [side, beside] of [['right', 1], ['left', -1]]) {
         expectSide(through([23.5, 21.5 * beside], -135 * beside), 'front', 'front corner')
         expectSide(through([-23.5, 21.5 * beside], -45 * beside), 'rear', 'rear corner')
-        expectSide(through([23.4, 21.5 * beside], -135 * beside), 'side', 'beside the front corner')
-        expectSide(through([-23.4, 21.5 * beside], -45 * beside), 'side', 'beside the rear corner')
+        expectSide(through([23.4, 21.5 * beside], -135 * beside), side, 'beside the front corner')
+        expectSide(through([-23.4, 21.5 * beside], -45 * beside), side, 'beside the rear corner')
     }
-    for(const [degrees, side] of [[180, 'front'], [135, 'front'], [90, 'side'], [-90, 'side'], [0, 'rear']])
+    for(const [degrees, side] of [[180, 'front'], [135, 'front'], [90, 'left'], [-90, 'right'], [0, 'rear']])
         assert.deepStrictEqual(inside([10, 0], degrees), { at: 0, side }, `starts inside with ${degrees}, hull at ${angle}`)
 
     // Both move. The bolt is level with the edge of the side at time 0, and 2.5 px in front of the front edge.

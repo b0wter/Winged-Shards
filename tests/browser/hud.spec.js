@@ -10,8 +10,8 @@ test('one set of bars serves all rooms, redraws only what changes and ends with 
                 const draw = bar.draw
                 bar.draw = function() { drawn.push(`${scene.key} ${this.constructor.name}`); draw.call(this) }
             }
-        return ['shieldValue', 'hullValue', 'structureValue', 'heatValue'].map(value => {
-            player[value].current = 10
+        return [player.shieldValue, player.hull.front, player.structureValue, player.heatValue].map(value => {
+            value.current = 10
             return drawn.splice(0).join()
         })
     })

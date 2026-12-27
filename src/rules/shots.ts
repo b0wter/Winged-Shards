@@ -88,6 +88,6 @@ export function contact(shot: Path, tank: Path, angle: number, { length, width }
     // The edge it crosses last lets it in. Both can be in the past, for a shot that starts inside.
     // The margins are for rounding errors: exactly at a corner front or rear counts, and without movement the front.
     if(alongside < across - 1e-6 && Math.hypot(dx, dy) > 1e-6)
-        return { at: start, side: 'side' }
+        return { at: start, side: dy > 0 ? 'left' : 'right' }
     return { at: start, side: dx > 1e-6 ? 'rear' : 'front' }
 }

@@ -19,15 +19,18 @@ For attackers it is the mirror image: **which side do we open, and do we all aim
 
 ## What exists
 
+The state of the code before step 1b.
+
 | Today | Source |
 | --- | --- |
-| Damage goes shield, hull, structure. What one layer does not absorb hits the next one in the same hit | `src/rules/damage.ts:81-101` |
-| The direction of flight against the direction of the hull makes a hit a front, side or rear hit. Left and right are not told apart | `src/rules/damage.ts:68-75` |
-| A rear hit does double damage to hull and structure. Front and side are the same | `src/rules/damage.ts:83-86` |
-| Structure damage to a player's tank can destroy one piece of equipment. The chance is the structure lost by the hit / maximum, and every piece is as likely as the others | `src/entities/Player.ts:218-237` |
-| Shield, hull, structure and heat of a player survive a room change. Enemies keep theirs because rooms that the team has left only sleep | `src/entities/Player.ts:261-283` |
-| Equipment can raise the maximum of the hull, but none does. None repairs it either | `src/entities/Tank.ts:46-48` |
-| The bars show the hull as one bar (300 x 24 px). At the tank, only the orange bar at the rear says something about sides | `src/interface/PlayerPlate.ts:47-68`, `src/entities/PhysicalEntity.ts:116-118` |
+| Damage goes shield, hull on the side that is hit, structure. What one layer does not absorb hits the next one in the same hit | `takeHit` in `src/rules/damage.ts` |
+| All four sides share one pool of hull points, so it does not matter yet which of them is hit, except for the rear | `src/entities/Player.ts` (`PlayerState`), `src/entities/templates/Enemies.ts` |
+| The edge of the hit area that a shot enters makes a hit a front, left, right or rear hit (R1) | `contact` in `src/rules/shots.ts` |
+| A rear hit does double damage to hull and structure. Front and side are the same | `takeHit` in `src/rules/damage.ts` |
+| Structure damage to a player's tank can destroy one piece of equipment. The chance is the structure lost by the hit / maximum, and every piece is as likely as the others | `takeDamage` in `src/entities/Player.ts` |
+| Shield, hull, structure and heat of a player survive a room change. Enemies keep theirs because rooms that the team has left only sleep | `PlayerState` in `src/entities/Player.ts` |
+| Equipment can raise the maximum of the hull, but none does. None can repair it (R8) | `hull` in `src/entities/Tank.ts`, `src/entities/StatusChanges.ts` |
+| The bars show the hull as one bar (300 x 24 px). At the tank, only the orange bar at the rear says something about sides | `src/interface/PlayerPlate.ts`, `_rearBar` in `src/entities/PhysicalEntity.ts` |
 
 ## Rules
 
@@ -210,7 +213,7 @@ For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 3
 - [ ] R1, already inside: a shot that starts 10 px in front of the centre hits the front when flying at 180 or 135 degrees, the left at 90 and the right at -90.
 - [ ] R1, both move: a bolt (400 px/s) flies at 90 degrees. When it is level with the left edge, it is 2.5 px in front of the front edge. It misses the standing Broadsword, and hits the front of one that drives forwards at 65 px/s. The same with steps of 1/30, 1/60 and 1/144 s.
 - [ ] R1, slow shots: a shot that flies at 0 degrees with 50 px/s in front of a Broadsword that drives forwards at 65 px/s hits the front. One inside the hit area that moves exactly with the tank also counts as the front.
-- [ ] R1, turning: while the hull of a regular tank turns, the length of a step only changes the side of shots that come in within 2 px of a corner.
+- [ ] R1, turning: while the hull of a regular tank turns, the length of a step only changes the side of shots whose line of flight passes close to a corner: within 2.5 px with 60 and 144 steps per second, within 3.5 px with 30. A flat one can still come in further away from that corner.
 - [ ] R1, in the game: on a Broadsword that faces right, a bolt that comes from the top of the screen takes points from the left, also with the turret turned away. A bolt that flies at 30 degrees to its hull and enters through the left edge takes points from the left, although it comes from behind. A missile that curves into the rear takes points from the rear.
 - [ ] R2: a bolt takes 13.2 points from the side it hits, the same on all four sides of a Broadsword, and nothing from the others or the structure.
 - [ ] R3: with 5 shield, a bolt takes 10.6 points from the side it hits, also in the rear. With 5 points left on the left side, a bolt from the left breaks it and takes 12.4 structure.

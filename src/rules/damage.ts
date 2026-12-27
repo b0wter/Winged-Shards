@@ -8,7 +8,16 @@ export const FriendlyFireFactor = 0.33
 /** Hull and structure lose this much more from hits in the rear. */
 const RearFactor = 2
 
-export type HitSide = 'front' | 'side' | 'rear'
+/** Left and right are as seen from the tank. */
+export type HitSide = 'front' | 'left' | 'right' | 'rear'
+
+/** One value for each side of a tank. */
+export type Sides<T> = { readonly [side in HitSide]: T }
+
+export function eachSide<T>(value: (side: HitSide) => T) : Sides<T>
+{
+    return { front: value('front'), left: value('left'), right: value('right'), rear: value('rear') }
+}
 
 export class Damage
 {
@@ -54,21 +63,21 @@ const ToStructure : Multipliers = { physical: 1.00, energy: 1.00, explosion: 1.2
 export interface HitPoints
 {
     readonly shield: number
-    readonly hull: number
+    readonly hull: Sides<number>
     readonly structure: number
 }
 
 /**
- * Returns what a hit leaves of the hit points. What the shield does not absorb hits the hull, and the rest of that the structure.
+ * Returns what a hit leaves of the hit points. What the shield does not absorb hits the hull on that side, and the rest of that the structure.
  * The shield protects all round, hull and structure are weaker in the rear (F-01 R11).
  */
 export function takeHit(points: HitPoints, damage: Damage, side: HitSide) : HitPoints
 {
     const factor = side === 'rear' ? RearFactor : 1
     const [shield, behindShield] = absorb(points.shield, damage, ToShield, 1)
-    const [hull, behindHull] = absorb(points.hull, behindShield, ToHull, factor)
+    const [hull, behindHull] = absorb(points.hull[side], behindShield, ToHull, factor)
     const [structure] = absorb(points.structure, behindHull, ToStructure, factor)
-    return { shield, hull, structure }
+    return { shield, hull: { ...points.hull, [side]: hull }, structure }
 }
 
 /**

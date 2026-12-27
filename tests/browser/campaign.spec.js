@@ -7,7 +7,7 @@ const condition = game => game.page.evaluate(() => {
     const [player] = room().players, equipment = player.tank.allEquipment
     const texts = game.scene.getScene('HudScene').children.list.filter(c => c.type === 'Text').map(c => c.text.trim())
     return {
-        hull: player.hull,
+        hull: hullOf(player),
         structure: player.structure,
         ammo: equipment.filter(e => e.ammo).map(e => e.ammo.current),
         destroyed: equipment.map(e => e.isDestroyed),
@@ -58,7 +58,7 @@ test('tanks keep their condition and ammunition when changing rooms', async ({ g
     await game.page.evaluate(() => {
         const [player] = room().players
         player.tank.allEquipment.find(e => !e.ammo && !e.maxShields).destroy()
-        player.hull = 40
+        setHull(player, 40)
         player.structure = 33
     })
     await game.run(100)
@@ -118,7 +118,7 @@ test('after a defeat a new run starts with a fresh tank', async ({ game }) => {
     await game.page.evaluate(() => {
         const [player] = room().players
         place(player, room().enemies[0].x - 320, room().enemies[0].y)
-        player.hull = 1
+        setHull(player, 1)
         player.structure = 5
     })
     await game.runUntilActive('DefeatScene')
@@ -127,7 +127,7 @@ test('after a defeat a new run starts with a fresh tank', async ({ game }) => {
     await reloaded
     await game.selectTank('Wasp')
     const [current, max] = await game.page.evaluate(() => {
-        const [player] = room().players, values = [player.shieldValue, player.hullValue, player.structureValue]
+        const [player] = room().players, values = [player.shieldValue, player.hull.front, player.structureValue]
         return [values.map(v => v.current), values.map(v => v.max)]
     })
     expect(Math.min(...max)).toBeGreaterThan(0)
@@ -156,7 +156,7 @@ test('a fight with mouse and keyboard', async ({ game }) => {
         if(i % 40 === 20) await game.page.keyboard.up('KeyW')
         await game.run(150)
     }
-    const after = await game.page.evaluate(() => ({ enemies: room().enemies.length, hull: room().players[0].hull }))
+    const after = await game.page.evaluate(() => ({ enemies: room().enemies.length, hull: hullOf(room().players[0]) }))
     expect(after.enemies).toBeLessThan(enemies)
     expect(after.hull).toBeLessThan(1e6)
 })

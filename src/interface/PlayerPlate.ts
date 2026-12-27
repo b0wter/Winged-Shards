@@ -48,7 +48,7 @@ export default class PlayerPlate
 
     constructor(scene: Phaser.Scene, x: number, y: number, state: PlayerState, color: number)
     {
-        const { shield, hull, structure, heat, indexedEquipment, barrier } = state
+        const { shield, hull: { front: hull }, structure, heat, indexedEquipment, barrier } = state
         const existing = scene.children.length
         this.shieldBar      = new ShieldBar     (scene, x, y, 300, shield.min, shield.max, shield.current)
         this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.min, hull.max, hull.current)

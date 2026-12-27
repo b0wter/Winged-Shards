@@ -9,6 +9,7 @@ import InitialPosition from '~/utilities/InitialPosition'
 import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { HitArea } from '~/rules/shots'
+import { eachSide } from '~/rules/damage'
 
 export abstract class EnemyTemplate
 {
@@ -34,11 +35,12 @@ export abstract class EnemyTemplate
     public instatiate(scene: GameplayScene, position: InitialPosition, colliderFunc: AddEntityFunc, bulletsColliderFunc: AddProjectileFunc, providerCollection: IProviderCollection)
     {
         const equipment = this.equipment.map(e => e())
+        const hull = new ClampedNumber(this.hull)
         return new Enemy(scene, 
                          position, 
                          this.spriteKey, 
                          new ClampedNumber(this.shield), 
-                         new ClampedNumber(this.hull), 
+                         eachSide(() => hull), 
                          new ClampedNumber(this.structure), 
                          new ClampedNumber(this.maxHeat, 0, 0), 
                          this.hitArea, 

@@ -3,7 +3,7 @@ import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
 import { AimDistance, PlayerInput, distanceInRoom, stillSilent } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
-import { Damage, HitSide } from '~/rules/damage'
+import { Damage, HitSide, Sides, eachSide } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
@@ -205,7 +205,6 @@ export class PlayerEntity extends PhysicalEntity
     {
         const update = this.tank.update(t, dt, [], false)
         this.shields += update.shield
-        this.hull += update.hull
         this.structure += update.structure
         this.heat += update.heat
         //TODO: speed bonus is not included!
@@ -281,7 +280,10 @@ export const TeamKey = "team"
 export class PlayerState
 {
     public readonly shield: ClampedNumber
-    public readonly hull: ClampedNumber
+    /**
+     * Until the sides get points of their own (F-04, step 1b), all four are the same pool.
+     */
+    public readonly hull: Sides<ClampedNumber>
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
 
@@ -300,10 +302,11 @@ export class PlayerState
     constructor(public readonly tank: Tank)
     {
         this.shield = new ClampedNumber(tank.shield)
-        this.hull = new ClampedNumber(tank.hull)
+        const hull = new ClampedNumber(tank.hull)
+        this.hull = eachSide(() => hull)
         this.structure = new ClampedNumber(tank.structure)
         this.heat = new ClampedNumber(tank.maxHeat, 0, 0)
-        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; this.hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
+        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
 
         const barrier = tank.barrierGenerator
         if(barrier) {
