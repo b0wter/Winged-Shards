@@ -12,7 +12,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it with the new hit areas (R16), the smaller body (R17) and the glow of the shield |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, best with a gamepad (stick along the hull, or bumpers for forwards and reverse?), confirm the smaller assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | qa r2 | QA: short round on step 4 (diamonds, spark), r1 was ready. User: play it (sine rule R12, bars, sparks), then decide about merging `f-04-armour` |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: play it (sine rule R12, bars, sparks), then decide about merging `f-04-armour`. Minor, later: numbers of the structure are faint on a full bar (QA-04-r2-2) |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | implementation | developer: build it (branch `f-06-aim-ahead`, starts from `f-04-armour`) |
 
