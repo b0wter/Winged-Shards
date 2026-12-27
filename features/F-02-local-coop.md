@@ -31,9 +31,9 @@ Two or three people play the campaign together on one screen. The decision this 
 
 - **R1** Player 1 always uses keyboard and mouse and is always part of the run. Players 2 and 3 use one gamepad each. The team is formed in the tank selection. Nobody can join later.
 - **R2** Pressing A on a gamepad that has no player joins as the next free number, up to 3. This press does nothing else, however long it is held. More gamepads are ignored.
-- **R3** A new player starts on the first tank that nobody else has. A and D, or the left stick to the left and right, move the choice by one tank per push. The stick has to come back below the threshold before the next step. Tanks of other players are skipped, so each tank exists once per team. At the end of the row the choice stays where it is.
+- **R3** A new player starts on the first tank that nobody else has. A and D, or the left stick to the left and right, move the choice by one tank per push. The stick makes a step at 0.5 and has to come back below 0.3, or go over to the other side, before the next one. Tanks of other players are skipped, so each tank exists once per team. At the end of the row the choice stays where it is.
 - **R4** Q, E, F or G (as today), or A on the gamepad, confirms the choice. The same again takes it back. A confirmed choice cannot be moved. What one player confirms never affects what the others can do.
-- **R5** B on the gamepad, or unplugging it, removes that player from the selection. Players with a higher number move up and keep their tank and gamepad.
+- **R5** B on the gamepad, or unplugging it, removes that player from the selection. Players with a higher number move up and keep their tank and gamepad. Whenever somebody leaves, for whatever reason, the confirmations of all others are taken back, also one given in the same frame. So the run never starts because somebody dropped out.
 - **R6** The run starts when every player who has joined has confirmed, with the same short delay as today. From that moment on nobody can join, change or leave.
 
 ### Gamepad controls
@@ -53,9 +53,9 @@ Two or three people play the campaign together on one screen. The decision this 
   | X | trigger group 5 | G |
 
   The first four groups can be used without taking a thumb off the sticks.
-- **R8** The two axes of the left stick count separately. Each has a dead zone. Above it, the input grows evenly from 0 to full: input = (deflection - dead zone) / (1 - dead zone). Half input means half the target speed (F-01 R4) and half the hull rate.
+- **R8** The two axes of the left stick count separately. Each has a dead zone. Above it, the input grows evenly and is full from 0.7 on: input = (deflection - 0.2) / (0.7 - 0.2), at most 1. So a round stick pushed diagonally, where each axis reaches about 0.7, gives full speed and full turning at once, like W and D on the keyboard. Half input means half the target speed (F-01 R4) and half the hull rate.
 - **R9** The right stick aims in the direction it is pushed, seen on the screen, once it is pushed past its threshold. Below it, the last aim direction stays, even while the hull turns. After entering a room, for the first time or again, the aim is straight ahead of the hull until the stick is used. The aim is always 300 px away from the tank.
-- **R10** Triggers count as pressed from their threshold on. Like the mouse buttons, all triggers and buttons act for as long as they are held.
+- **R10** Triggers count as pressed from their threshold on. Like the mouse buttons, all triggers and buttons act for as long as they are held. R20 has the exception for room changes.
 
 ### Losing a gamepad
 
@@ -72,14 +72,21 @@ Two or three people play the campaign together on one screen. The decision this 
   - Without a target, an enemy takes the nearest player it sees.
   - It keeps its target as long as it sees it, and switches only when another player it sees is closer than **half** the distance to the target.
   - When it loses sight of the target, it takes the nearest player it sees. If it sees nobody, it drives to where it last saw the target, as today. If it sees players only partly, it drives towards the nearest of them.
-- **R16** The room changes when the centres of all players that count are in the same exit. Everyone counts whose tank is left and has an input device, and at least one player must count. If the last one missing is destroyed or loses the gamepad, the room changes at once. As today, the exit through which the team came in works only after somebody has left it.
+- **R16** The room changes when the centres of all players that count are in the same exit. Everyone counts whose tank is left and has an input device, and at least one player must count. If the last one missing is destroyed or loses the gamepad, the room changes at once.
+  An exit works only if at least one of the players in it has been 64 px or more away from it since the team entered the room (from the centre of the tank to the edge of the exit). So the exit through which the team came in does not lead straight back: not after a tiny step, and not because the one who drove ahead is lost. Whoever drives back into it takes along those who waited there.
   If nobody counts (player 1 is destroyed and every tank that is left has lost its gamepad), nothing changes: no exit opens, none becomes usable, and the run goes on. As soon as somebody counts again, the rule applies as usual.
 - **R17** Dead is dead. A destroyed tank stays gone for the rest of the run: it does not appear in new rooms, and it is no longer there in rooms visited before (without explosion or wreck). It does not count for anything, and its controls do nothing. The others play on. The run ends when nobody is left, as today.
-- **R18** With one player, everything is as F-01 leaves it: controls, start, bars, enemies, exits. This also holds without a gamepad, and in browsers without gamepad support. Only three things look different:
+- **R18** With one player, everything is as F-01 leaves it: controls, start, bars, enemies, exits. This also holds without a gamepad, and in browsers without gamepad support. Only these things are different:
   - The tank selection has a line that invites others to join.
   - The bars no longer fade in and out with the picture of the room.
   - Enemies right next to a wall keep their distance instead of pushing (R15, assumption 10). R19 also applies, but with one player it should hardly ever show.
+  - An enemy no longer sees the player along the edge of a wall if the line runs through the wall (R15).
+  - A trigger that is held during a room change has to be pressed again (R20).
+  - The way back through the entrance opens only after 64 px instead of after the smallest step (R16).
 - **R19** An enemy never moves more than 16 px into a wall. If its next step would lead further, for example because it slides along a tank, it does not take it and stands still until its way is free. It keeps turning and firing meanwhile. A step that leads back out of the wall is always allowed.
+- **R20** Nobody fires into a new room without a new press. Everything that fires a trigger group (trigger, button, mouse button or key) and is held when the team enters a room, for the first time or again, does nothing until it has been released once. This includes the start of the run. Each control counts separately, and the automatic repeat of a held key is not a new press.
+  What a weapon still had to fire when the room changes is lost, also if it was triggered in the very same frame. It goes on neither in the new room nor after a return. Its ammunition and heat are spent.
+  Driving and aiming are not affected: sticks act at once, driving keys behave as before F-02.
 
 ## Starting values
 
@@ -88,7 +95,9 @@ All values are hypotheses.
 | Value | Start | Reason |
 | --- | --- | --- |
 | Left stick, dead zone per axis | 0.2 | worn sticks rest at up to about 0.15, and driving straight should not need a perfect thumb |
-| Left stick, step in the tank selection | 0.5 | a clear push |
+| Left stick, full input from | 0.7 per axis | what a round stick reaches on the diagonal. It also gives full speed on worn sticks that only reach 0.95 |
+| Left stick, step in the tank selection | 0.5, ready again below 0.3 | a clear push. The gap keeps a trembling stick from making several steps |
+| Way back through the entrance opens from | 64 px | one tank: nobody drives that far by accident |
 | Right stick, threshold | 0.5 | a released stick can swing past the centre and must not turn the aim |
 | Triggers, pressed from | 0.3 | a light pull |
 | Distance of the aim | 300 px | between the distance enemies hold (300 to 400 px) and the range of the bullets (400 px) |
@@ -111,9 +120,9 @@ All values are hypotheses.
 
 ## Feedback
 
-- **Tank selection:** one line per player below the tanks, in the player's colour: how to choose, confirm and leave, or "ready". While there is room for more: "Gamepad: press the bottom button (A or cross) to join".
+- **Tank selection:** one line per player below the tanks, in the player's colour: how to choose, confirm and leave, or "ready". While there is room for more: "Gamepad: press the bottom button (A or cross) to join before the run starts".
 - **Whose tank:** the lines on hull and turret and the ring from F-01 have the player's colour, as today.
-- **Aim on a gamepad:** there is no mouse pointer, so a small cross (8 px, player colour) shows where the player aims, 300 px from the tank. The ring from F-01 shows where the turret points, at the same distance.
+- **Aim on a gamepad:** there is no mouse pointer, so a small cross (8 px, player colour) shows where the player aims, 300 px from the tank. The ring from F-01 shows where the turret points, at the same distance. Near the edge of the room both come closer: they stay on their line, but never less than 32 px from the edge of the room, where the bars do not cover them. Only the drawing changes, not the aim. The ring of player 1 stays as in F-01.
 - **Bars:** with two or more players, a strip in the player's colour (6 px wide, as high as the bars) stands left of each player's bars. The place belongs to the player number and never changes.
 - **Destroyed tank:** its bars stay in every room, dimmed to 30 %, with "TANK DESTROYED" across them.
 - **Lost gamepad:** "NO GAMEPAD, PRESS A BUTTON" across the bars.
@@ -145,12 +154,13 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 
 - [ ] R18: the browser tests for one player pass with the same expectations (only their access to code that has moved may change), without a gamepad and with a browser that has no `navigator.getGamepads`. The bars are where they were, without a strip.
 - [ ] R2, R3: A on a gamepad joins as player 2 on the first free tank. Holding A for 1 s does not confirm. A second gamepad becomes player 3, a third one is ignored.
-- [ ] R3: holding the stick at -0.7 or at 1 for 1 s moves one step. The step skips tanks of other players.
+- [ ] R3: holding the stick at -0.7 or at 1 for 1 s moves one step. The step skips tanks of other players. A stick that changes between 0.49 and 0.51 for 20 frames moves one step. After going back to 0.2, the next push moves one more.
 - [ ] R4 (C28): after player 1 has confirmed, player 2 can still change and confirm. The run starts only then.
-- [ ] R5: when player 2 leaves with B or is unplugged, player 3 becomes player 2 with the same tank, and the run can start without the one who left.
+- [ ] R5: when player 2 leaves with B or is unplugged, player 3 becomes player 2 with the same tank, and the run can start without the one who left, once everybody left has confirmed again. If player 1 has confirmed and the gamepad of player 2 is missing for one frame, the run has not started 3 s later, and player 2 can join again with A.
 - [ ] R7, R10: each of the six controls fires its trigger group and no other. A trigger at 0.2 does nothing, at 0.35 it fires.
-- [ ] R8: the left stick at 0.15 does nothing. Pushed up fully, a Claymore reaches 60 px/s, at 0.6 it reaches 30 px/s. Pushed fully to the side it turns at 60 degrees/s, at 0.6 at 30 degrees/s.
+- [ ] R8: the left stick at 0.15 does nothing. Pushed up fully, a Claymore reaches 60 px/s, at 0.45 it reaches 30 px/s. Pushed fully to the side it turns at 60 degrees/s, at 0.45 at 30 degrees/s. With both axes at 0.71 it reaches 60 px/s and turns at 60 degrees/s.
 - [ ] R9: right stick down turns the turret to the bottom of the screen. After letting go, the turret keeps this direction while the hull turns by 90 degrees. A push of 0.4 changes nothing. After a room change the turret points forward until the stick is used.
+- [ ] Aim near the edge: with player 2's tank at x = 1760 aiming right, cross and ring are at x = 1888. At y = 900 aiming down, they are at y = 992. Aiming diagonally into a corner, the direction from the tank to the cross still is the aim.
 - [ ] R11: a gamepad that disappears while stick and trigger are held: a Claymore at full speed stands still after 0.6 s, and no new salvo starts.
 - [ ] R12: a button on another gamepad, or on the same one plugged in again, takes over the tank without firing. With three players, player 2 destroyed and player 3 without a gamepad: a button on player 2's gamepad changes nothing. After it has been unplugged and plugged in again, a button takes over player 3's tank.
 - [ ] R13: in all seven campaign rooms three tanks start at least 90 px apart, and each can drive away.
@@ -159,6 +169,9 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 - [ ] R15, enemies next to a wall (QA-01-r3-1): room 5, Wasp at (1856, 526), light fighters at (1856, 470) and (1856, 580), the Wasp cannot be destroyed and does not fire. Driving to the left, it is at least 70 px away from its starting point within 5 s (calculated about 2 s, including half a turn; not measured).
 - [ ] R19: player 1's tank stands next to a long wall, and a light fighter on its way to player 2 slides along it towards the wall. In no frame is the fighter more than 16 px inside the wall (tolerance 1 px). When player 1 drives away, the fighter moves on towards player 2.
 - [ ] R16: one of two players in the exit for 3 s changes nothing and shows "1 / 2". With both in it, the room changes. If player 2 is destroyed or has no gamepad, player 1 alone is enough. With player 1 destroyed and player 2 without a gamepad in the exit, the room does not change and the run goes on. It changes once a gamepad has taken over the tank. Three tanks fit into every exit at the same time.
+- [ ] R16, entrance, in room 2: player 1 drives 100 px out of the entrance, players 2 and 3 stay in it. When player 1 is destroyed, the room has not changed 3 s later. The same when player 2 drives ahead and loses the gamepad while the others wait. If player 1 comes back into the entrance instead, the room changes. With one player: 40 px out (from the edge of the exit to the centre of the tank) and back in changes nothing, 80 px out and back in changes the room.
+- [ ] R20, held triggers: player 1 (Broadsword) holds both mouse buttons, player 2 (Claymore) RT, LT and the left stick up, while the room changes to room 2. Held for 8 s more (longer than any cooldown), neither fires, nobody loses a point, and player 2's tank drives. After letting go and pressing again, both fire. The same on returning to room 1. A key of a trigger group that is held and keeps sending repeated `keydown` events triggers nothing.
+- [ ] R20, running salvo: a heavy autocannon triggered 0.2 s before the room change, and one triggered in the very frame of the change, fire nothing more: not in the new room, and not within 3 s after returning.
 - [ ] R17: player 2 is destroyed in room 2. Room 3, and room 1 on return, contain only player 1's tank. Player 2's bars are dimmed in all of them. When player 1 is destroyed too, the defeat screen follows. The same works with player 1 destroyed first.
 - [ ] F-01 R12 with a real second player: a bullet takes 6.2 hull from an unshielded teammate in the front and 12.4 in the rear.
 - [ ] The bars of three players do not overlap and stay on the screen, also with weapons shown as destroyed.
@@ -170,12 +183,15 @@ Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claym
 
 **Before you start: open the game as `http://localhost:8000` or over `https`.** Firefox offers gamepads only there. Opened from another computer as `http://<server>:8000`, the game sees no gamepad at all, and pressing A does nothing. That is a rule of the browser, not a fault of the game. From another computer, a tunnel helps: `ssh -L 8000:localhost:8000 <server>`, then open `http://localhost:8000` there.
 
+**In the tank selection, player 2 presses A first, then player 1 confirms.** Otherwise the run starts with one tank. Nobody can join later, only reloading the page helps.
+
 **First, what only a real gamepad can show** (2 minutes):
 
 | Question | If not |
 | --- | --- |
 | Does every control do what the table in R7 says? | note the name of the gamepad from the browser console. The layout depends on browser and model |
 | Does the tank stand still when you let go, and drive straight when you want it to? | dead zone of the left stick, 0.2 to 0.3 |
+| Can you steer finely enough, and drive and turn at the same time as well as on the keyboard? | full input of the left stick, from 0.7 to 0.85: finer, but slower on the diagonal |
 | Does the aim stay where it was when you let go? | threshold of the right stick, 0.5 to 0.7 |
 | Unplug it during a fight and plug it in again: is it clear what to do? | text and place of the message, then a pause instead of R11 |
 
@@ -186,6 +202,8 @@ Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claym
 | Can you hit on the gamepad about as well as with the mouse? | nothing to turn yet: the next step would be a small aim assist, a few degrees |
 | Did one of you keep the Bulwark busy while the other got behind it, and did you talk about it? | the switch distance: a third instead of half |
 | Did friendly fire make you mind the line of fire, without constantly getting in each other's way? | friendly fire factor, see F-01 |
+| Right after entering a room you stand in a row, one behind the other. Did nobody hit a teammate there? | the start direction: facing into the room (upwards in rooms 2 to 5), so that nobody stands in the line of fire |
+| Drive into the next room with W held: does the tank do what you expect? | held driving keys act at once, like the sticks |
 | Do you always know which tank is yours, and why the exit does not open? | width of the lines on the tank, then the size of the exit text |
 | Does it run as smoothly with two players as with one? | how often the view is calculated (every 333 ms) |
 
@@ -198,13 +216,17 @@ Decided without the user, chosen so that they are easy to change.
 | # | Assumption | Alternative and what it affects |
 | --- | --- | --- |
 | 1 | Player 1 always has keyboard and mouse (R1) | everyone chooses a device: tank selection only |
-| 2 | Joining only in the tank selection (R1, R2) | joining in every room: needs a tank choice during the run |
+| 2 | Joining only in the tank selection (R1, R2). The run starts as soon as everybody who has joined has confirmed, even if somebody else still wanted to join (R6) | joining in every room: needs a tank choice during the run. Or a countdown of a few seconds in which A still joins: makes every start slower, also with one player |
 | 3 | The stick steers like the keyboard: up is forwards along the hull (R7) | up is up on the screen: easier to learn, but reversing would need a button, and run or reverse is the core of F-01 |
 | 4 | The turret keeps its direction in the room when the stick is let go (R9) | it returns to straight ahead |
-| 5 | A lost gamepad does not stop the game, and its tank does not hold up the team at the exit (R11, R16) | pause until a gamepad is back: fairer because dead is dead, but there is no pause yet |
+| 5 | A lost gamepad does not stop the game, and its tank does not hold up the team at the exit (R11, R16). In the corridor of room 5 (64 px wide) such a tank blocks the way to room 6. That is accepted: it is the only such place, any gamepad without a player can take the tank over, and the way back stays open | pause until a gamepad is back: fairer because dead is dead, but there is no pause yet. Or tanks that can be pushed (C6 in the backlog) |
 | 6 | A destroyed player watches until the run ends (R17) | depends on the ideas for recovery that the user will share |
 | 7 | Enemies keep their target until somebody is twice as close (R15) | always the nearest, or whoever does the most damage |
 | 8 | Every tank once per team (R3, as today) | the same tank twice |
 | 9 | The number of enemies does not depend on the number of players | more enemies per player: maps |
 | 10 | Enemies right next to a wall keep their distance instead of pushing, also with one player (R15). In an inner corner, one enemy can still lock in a tank that cannot fire. That is accepted for now | enemies make way for any tank they touch: also solves the corner, but needs a new behaviour, and enemies could be pushed around |
 | 11 | The gamepad of a destroyed player takes over a waiting tank only after it has been unplugged and plugged in again (R12) | the first press is enough: quicker, but a destroyed player can take a teammate's tank by accident while that teammate is reconnecting |
+| 12 | A trigger held during a room change has to be pressed again, also with one player (R20) | no friendly fire for some seconds after entering: also covers new presses, but softens the deadly friendly fire |
+| 13 | The team still starts in a row, one behind the other (R13). Who presses the trigger anew there is responsible for the shot | tanks start facing into the room: nobody stands in the line of fire, but the start changes for one player too |
+| 14 | The entrance leads back only when somebody drives back into it, after having been 64 px away (R16) | everybody has to have left it: a scout who comes back could not take along those who waited |
+| 15 | When somebody leaves the tank selection, everybody else confirms again (R5) | a lost gamepad keeps its place for a few seconds: no second press, but the others wait for somebody who may be gone |
