@@ -81,7 +81,8 @@ One box of 64 px used to decide hits, walls and what enemies see. These are now 
 
 - **`PhysicalEntity` no longer knows a size of its own,** its two subclasses pass theirs in. The size has to be set before the body is created: Phaser cannot centre a body on a container afterwards.
 - **The contact distance (48 px) is not a size of a tank** but a constant in `movement.ts`. It works between centres, so no body takes part in it.
-- **The body of 44 px depends on the maps.** The walkable area ends 32 px from the walls, and routes reach 16 px beyond it (`Navigation`, [F-02](F-02-local-coop.md)). In a corner, a tank of 44 px stands 14.1 px outside. Below about 42 px, enemies would find no route to it. More than 32 px are needed so that gaps of one tile stay closed. A rule check over all rooms has to guard that, because neither the maps nor the constant show it.
+- **The body of 44 px depends on the maps.** The walkable area ends 32 px from the walls, and routes reach 16 px beyond it (`Navigation`, [F-02](F-02-local-coop.md)). In a corner of a complete area, a tank of 44 px stands 14.1 px outside. Below about 42 px, enemies would find no route to it. More than 32 px are needed so that gaps of one tile stay closed.
+- **Not every place has a route, before and after R17.** In rooms 1 to 5, some corners have no walkable area at all. Enemies find no route to 0.3 to 1.7 % of the places that a tank can reach there (with 64 px: 0.2 to 1.6 %). That is a gap in the maps, not in the size of the body. So `gameplay.check.js` compares with the old body instead: 44 px may get at most 16 px beyond the places that 64 px reach. It guards the constant, but does not prove that every place has a route.
 - The drawn sizes (shield circle, later the ring of F-04) belong to none of the three.
 
 ## State and rooms (R9)
@@ -122,7 +123,7 @@ Two browser tests are known to break: aiming expects the turret on target after 
 | R7: the limit for a given share of the velocity, with and without pushing, and that the speed does not decay over many steps | R7: head-on, sliding along walls in both axes over several tiles without getting caught, at flat and steep angles, and past the end of a wall |
 | R8: one and two neighbours, same spot, moving away, movement that led closer | R8: against a standing and an approaching enemy, starting inside each other, in a passage and along a wall |
 | R10 to R12, including 180 / -180 degrees | R9: first visit and return; R13, R14 |
-| R16: edges of the hit area for every direction of the hull; R17: every place a tank can reach has a route | R16: hit areas drawn over the pictures; R17: stop at walls on all sides, corners, passages of 32, 64 and 96 px, enemies still see and back off as before |
+| R16: edges of the hit area for every direction of the hull; R17: in every room, the body gets at most 16 px beyond the places that one of 64 px reaches | R16: hit areas drawn over the pictures; R17: stop at walls on all sides, corners, passages of 32, 64 and 96 px, enemies still see and back off as before |
 | Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
 
 ## Costs and risks
