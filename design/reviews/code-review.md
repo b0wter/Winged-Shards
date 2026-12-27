@@ -6,8 +6,9 @@
 
 ## Fixed since this review (2026-12-26)
 
-- C1, C2, C3, C4, C7, C8, C9, C10, C11, C12, C13, C14, C16, C19, C22, C26, C28 to C31. C5 was resolved by the upgrade to Phaser 4, C35 by removing Inversify.
+- C1, C2, C3, C4, C7, C8, C9, C10, C11, C12, C13, C14, C16, C17, C19, C22, C26, C28 to C31. C5 was resolved by the upgrade to Phaser 4, C35 by removing Inversify.
 - C1: hull turn rates in `Tanks.ts` were doubled and the Wasp cools 8/s, so handling feels as before. Everything else now runs at its written value.
+- C32: only for the missiles. `Tank.ts` and `PhysicalEntity.ts` still write to the console.
 - C4: enemies back off at 45 px/s, slower than every tank.
 - C11: enemies still fire on the way to the last known position (`shootAlways`), but give up once they arrive.
 

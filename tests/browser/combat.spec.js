@@ -97,7 +97,7 @@ const setUpTargets = game => game.page.evaluate(async () => {
         e.shields = 0
         toughen(e)
     })
-    window.shoot = (x, y, angle) => LightLaser.instantiate(r, x, y, player.team, angle, r.colliders.addPlayerProjectileFunc, player.name, r.playerProviderCollection, r.time.now)
+    window.shoot = (x, y, angle) => LightLaser.instantiate(r, { position: { x, y }, direction: angle, owner: player, providers: r.playerProviderCollection, colliderFunc: r.colliders.addPlayerProjectileFunc })
     window.lost = () => targets.map(e => { const lost = hullLost(e); setHull(e); return Math.round(lost) })
 })
 
@@ -266,6 +266,53 @@ test('shots leave nothing behind', rule, async ({ game }) => {
         expect(await game.page.evaluate(() => room().colliders.allProjectiles.length), `shots left after firing at ${x}, ${y}`).toBe(0)
     }
     expect(await colliders()).toBe(before)
+})
+
+test('a bolt ends at its range, and a missile that circles after twice of it', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await game.page.evaluate(async () => {
+        const { LightLaser } = await import('/entities/templates/Projectiles.ts'), { SmallMissile } = await import('/entities/templates/Missiles.ts')
+        const r = room(), [player] = r.players
+        r.enemies.slice().forEach(e => e.kill())
+        place(player, 1000, 530)
+        window.flights = []
+        const launch = (template, y, foes) => {
+            const flight = { steps: 0, distance: 0 }, from = { x: 850, y }
+            const providers = { foes: { all: () => foes }, los: { seesPoint: () => true, isVisiblePoint: () => true } }
+            flight.shot = template.instantiate(r, { position: from, direction: 0, owner: player, providers, colliderFunc: r.colliders.addPlayerProjectileFunc })
+            r.physics.world.on('worldstep', () => {
+                if(!flight.shot.active) {
+                    flight.explosions ??= r.children.list.filter(c => c.type === 'ParticleEmitter').length
+                    return
+                }
+                const { x, y } = flight.shot.body.center
+                flight.steps++
+                flight.distance = Math.max(flight.distance, Math.hypot(x - from.x, y - from.y))
+            })
+            flights.push(flight)
+            return flight.shot
+        }
+        launch(LightLaser, 100, [])
+        // Its target always stays at its left, so it flies in a circle with a radius of 322 px.
+        const beside = {
+            active: true,
+            get body() {
+                const { body: { center }, rotation } = circling
+                return { position: { x: center.x + 100 * Math.sin(rotation), y: center.y - 100 * Math.cos(rotation) }, width: 0, height: 0 }
+            }
+        }
+        const circling = launch(SmallMissile, 860, [beside])
+    })
+    await game.run(7000)
+    const [bolt, missile] = await game.page.evaluate(() => flights.map(({ steps, distance, explosions }) => ({ steps, distance, explosions })))
+    // Undefined for one that has not ended.
+    expect([bolt.explosions, missile.explosions]).toEqual([0, 1])
+    expect(bolt.distance).toBeGreaterThan(480)
+    expect(bolt.distance).toBeLessThanOrEqual(500)
+    // 2 * 1200 px at 450 px/s are 5.33 s.
+    expect(missile.distance).toBeLessThan(900)
+    expect(missile.steps).toBeGreaterThanOrEqual(318)
+    expect(missile.steps).toBeLessThanOrEqual(320)
 })
 
 test('shields recharge at the rate of the equipment', rule, async ({ game }) => {

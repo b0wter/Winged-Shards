@@ -32,9 +32,8 @@ export class ColliderCollection
 
     private createGroups(scene: Phaser.Scene)
     {
-        // Players and enemies are updated by the scene, projectiles by their group.
-        this.playerProjectiles = scene.physics.add.group({ classType: Projectile, runChildUpdate: true, collideWorldBounds: false})
-        this.enemyProjectiles = scene.physics.add.group({ classType: Projectile, runChildUpdate: true, collideWorldBounds: false})
+        this.playerProjectiles = scene.physics.add.group({ classType: Projectile, collideWorldBounds: false})
+        this.enemyProjectiles = scene.physics.add.group({ classType: Projectile, collideWorldBounds: false})
     }
 
     private addWallColliders()

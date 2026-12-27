@@ -15,9 +15,11 @@ async function setUp(game) {
         window.shoot = (name, target, flight, { by = 'players', from } = {}) => {
             const r = room(), radians = flight * Math.PI / 180, isPlayer = by === 'players'
             const [x, y] = from ?? [target.x - Math.cos(radians) * 100, target.y - Math.sin(radians) * 100]
-            return projectiles[name].instantiate(r, x, y, isPlayer ? r.players[0].team : bulwark.team, flight,
-                isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc, 'somebody',
-                isPlayer ? r.playerProviderCollection : r.enemyProviderCollection, r.time.now)
+            return projectiles[name].instantiate(r, {
+                position: { x, y }, direction: flight, owner: { team: isPlayer ? r.players[0].team : bulwark.team, name: 'somebody' },
+                providers: isPlayer ? r.playerProviderCollection : r.enemyProviderCollection,
+                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc
+            })
         }
         // Counts the bursts of hits on the structure.
         window.bursts = () => room().children.list.filter(c => c.type === 'ParticleEmitter' && c.texture.key === 'particle_red_mini').length
@@ -55,6 +57,7 @@ test('straight hits of every kind of projectile do the same damage on every side
     }
     // The image of the fusion shot spins, only its flight counts: here it has turned by more than 30 degrees.
     expectOnly(await sidesLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'rear', front.FusionGun * Math.cos(40 * Math.PI / 180), 'spinning image')
+    expect(await game.page.evaluate(() => Math.abs(room().colliders.allProjectiles.at(-1).angle - 40)), 'spinning image').toBeGreaterThan(30)
     // Fired towards the side, the missile curves into the rear. Its last step decides the angle, not the direction it was fired in.
     await game.page.evaluate(() => {
         place(bulwark, 1100, 650)

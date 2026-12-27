@@ -18,7 +18,7 @@ One tank can hold up a barrier that stops every shot from the front, while the t
 | Trigger groups report what is held, without the groups that are silent after a room change (F-02 R20) | `src/entities/Player.ts:129-137` |
 | The Bumblebee ("Support") has one weapon, which makes no heat, and two heat exchangers that cool nothing. Trigger group 1 is free | `src/entities/templates/PrefitTanks.ts:86-98` |
 | A shot damages only the tank it touches. The explosion of a missile is only a picture, so there is no damage with a radius | `src/entities/Projectile.ts:105-117`, `src/entities/Missile.ts:121-127` |
-| Enemies only have the light laser (20 energy, one bolt every 0.67 s) and aim at the centre of their target | `src/entities/templates/Enemies.ts`, `src/entities/Enemy.ts:136-146` |
+| Enemies only have the light laser (20 energy, one bolt every 0.67 s) and aim at the centre of their target, light fighters ahead of it since [F-06](F-06-enemies-aim-ahead.md) | `src/entities/templates/Enemies.ts`, `src/entities/Enemy.ts` |
 
 ## Rules
 
@@ -179,7 +179,7 @@ For later: only after F-01 and F-02 have been played, because the barrier builds
 
 Also watch whether the team simply stays behind the barrier at the entrance and shoots everything from there. Enemies keep their distance and do not go around it, so this could work too well. The first thing to turn would be the heat for holding, 25 to 30 per s.
 
-And watch whether the barrier is still needed: with the smaller hit areas (F-01 R16), a tank that keeps moving is hit less often. If driving sideways protects better than the barrier, the answer is enemies that aim ahead, see F-01.
+And watch whether the barrier is still needed, or whether evading protects better. Light fighters aim ahead since [F-06](F-06-enemies-aim-ahead.md), so driving straight on does not.
 
 ## Assumptions to confirm
 

@@ -20,7 +20,7 @@ The state of the code before this workflow is described in [the architecture rev
 | --- | --- | --- |
 | [ADR-001](ADR-001-game-rules.md) | Game rules live apart from Phaser | accepted |
 | [ADR-002](ADR-002-input.md) | Input is plain values per player, gamepads are read directly from the browser | accepted |
-| [ADR-003](ADR-003-projectile-flight.md) | The flight belongs to the projectile, as data | proposed |
+| [ADR-003](ADR-003-projectile-flight.md) | The flight belongs to the projectile, as data | accepted |
 
 ## Open technical questions
 

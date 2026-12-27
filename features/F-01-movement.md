@@ -129,7 +129,7 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 | Turning circle at full speed, radius in px | 34 | 38 | 33 | 41 | 57 |
 
 - **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
-- **Dodging:** a bolt from 350 px passes after about 0.88 s. A Broadsword or Claymore that drives straight across the line of fire has to get 24 px to the side (R16), one that shows its front 22 px, one that stands diagonally up to 32 px. A Wasp needs 17 to 24 px. From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 27 px/s across the line of fire are enough, which every tank reaches even in reverse.
+- **Dodging:** a bolt from 350 px passes after about 0.88 s. A Broadsword or Claymore that drives straight across the line of fire has to get 24 px to the side (R16), one that shows its front 22 px, one that stands diagonally up to 32 px. A Wasp needs 17 to 24 px. From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 27 px/s across the line of fire are enough, which every tank reaches even in reverse. That only holds against enemies that aim at the current position, like the Bulwark. Light fighters aim ahead: [F-06](F-06-enemies-aim-ahead.md).
 - **Run or reverse:** damage per distance is the share of its life that a tank loses, divided by the speed. A Broadsword without a shield lasts 202 raw damage in the front and 80 in the rear (F-04), so running costs 202 / 80 = 2.5 of what facing costs, and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
 
 ### Walls and contact
@@ -277,7 +277,7 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the points of the rear, because they also change fights against enemies |
 
-**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 27 px/s across the line of fire are enough at 350 px. In fights with scripted players, enemies hit with 31 % of their shots instead of 42 %, and the players last 13.0 s instead of 9.6 s on average. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, and not larger hit areas. The user wants armour per side (F-04) first.
+**Driving sideways at a distance avoided nearly every shot** after the hit areas got smaller (R16). The answer is light fighters that aim ahead of a moving tank, and not larger hit areas: [F-06](F-06-enemies-aim-ahead.md), with its own playtest questions.
 
 ## Decided by the user on 27 Dec 2026
 
