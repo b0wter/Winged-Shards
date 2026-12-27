@@ -49,6 +49,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, autocannons stay**: the user likes them, with their long salvo and their spread. So the rocket comes on a new tank and the Broadsword keeps its weapons. Autocannons get no horizontal recoil, because they already have their spread. Replaces a part of "new weapons" below. (F-07, F-08)
 - **27 Dec 2026, shots to the side**: big guns should make the tank a little unstable, also when they fire sideways, and it may be funny. How is still open. (F-08)
 - **27 Dec 2026, new weapons**: agreed as designed. They replace the old weapons of their tanks: rocket (Broadsword), swarm (Bumblebee), charge laser (Wasp). Recoil may cost hits, so that distance matters. Order: rocket, swarm, recoil, charge laser. (F-07, F-08, F-09)
 - **27 Dec 2026, recoil**: two kinds. Horizontal recoil is random and turns the turret, weapons mounted on the hull are not affected by it. Vertical recoil pushes the tank along its hull. (no feature yet)
