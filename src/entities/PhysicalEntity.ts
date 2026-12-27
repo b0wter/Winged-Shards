@@ -176,9 +176,17 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     public kill()
     {
         console.log('An entity has been destroyed.', this)
-        this.killInternal()
         if(this.killEffect)
             this.killEffect()
+        this.removeFromRoom()
+    }
+
+    /**
+     * Takes this entity out of the room like a kill, but without effects.
+     */
+    protected removeFromRoom()
+    {
+        this.killInternal()
         this.destroy()
         this.active = false
         this.killedCallbacks.forEach(x => x(this))

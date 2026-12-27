@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
-import { PlayerInput } from '~/rules/input'
+import { AimDistance, PlayerInput } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
 import { Damage } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
@@ -35,6 +35,10 @@ export class PlayerEntity extends PhysicalEntity
      */
     private _turretRing: Phaser.GameObjects.Container
     private _turretRingCircle: Phaser.GameObjects.Arc
+    /**
+     * Shows where a player without a mouse pointer aims.
+     */
+    private _aimCross?: Phaser.GameObjects.Container
 
     /**
      * Along the hull, negative in reverse.
@@ -85,6 +89,12 @@ export class PlayerEntity extends PhysicalEntity
         const outline = scene.add.circle(0, 0, 8).setStrokeStyle(4, 0x000000)
         this._turretRingCircle = scene.add.circle(0, 0, 8, color).setStrokeStyle(2, color)
         this._turretRing = scene.add.container(position.x, position.y, [outline, this._turretRingCircle]).setDepth(1)
+
+        // Everyone but player number 0 uses a gamepad.
+        if(index > 0) {
+            const cross = [[12, 4, 0x000000], [4, 12, 0x000000], [8, 2, color], [2, 8, color]]
+            this._aimCross = scene.add.container(position.x, position.y, cross.map(([width, height, fill]) => scene.add.rectangle(0, 0, width, height, fill))).setDepth(1)
+        }
     }
 
     private triggerEquipmentGroup(group: [TriggeredEquipment, HardPoint][], t: number)
@@ -113,7 +123,7 @@ export class PlayerEntity extends PhysicalEntity
         if(this.active === false) return
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         this.handleTriggers(this.requestInput(), t)
-        this.updateTurretRing()
+        this.showAim()
     }
 
     private requestInput() : PlayerInput | undefined
@@ -147,10 +157,14 @@ export class PlayerEntity extends PhysicalEntity
     }
 
     /**
-     * Motion does not survive a room change.
+     * Neither motion nor a tank that has been destroyed in another room survives a room change.
      */
     public enterRoom()
     {
+        if(this._state.isDestroyed) {
+            this.removeFromRoom()
+            return
+        }
         this._speed = 0
         this.setVelocity(0, 0)
         this.turretAngle = 0
@@ -173,14 +187,17 @@ export class PlayerEntity extends PhysicalEntity
         this.triggerEquipmentGroup(equipment, t)
     }
 
-    private updateTurretRing()
+    private showAim()
     {
-        const direction = this.angle + this.turretAngle
-        const distance = Phaser.Math.Clamp(this._aim?.distance ?? 0, 70, 450)
+        const aim = this._aim ?? { direction: this.angle, distance: AimDistance }
+        const turret = this.angle + this.turretAngle
         // The position of the tank itself follows the body only after this update.
         const { center } = this.body as Phaser.Physics.Arcade.Body
-        this._turretRing.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
-        this._turretRingCircle.isFilled = Math.abs(shortestTurn(direction, this._aim?.direction ?? this.angle)) <= 2
+        const place = (sign: Phaser.GameObjects.Container | undefined, direction: number, distance: number) =>
+            sign?.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
+        place(this._turretRing, turret, Phaser.Math.Clamp(aim.distance, 70, 450))
+        place(this._aimCross, aim.direction, aim.distance)
+        this._turretRingCircle.isFilled = Math.abs(shortestTurn(turret, aim.direction)) <= 2
     }
 
     public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
@@ -204,7 +221,12 @@ export class PlayerEntity extends PhysicalEntity
         return damageTaken
     }
 
-    protected killInternal() { this._turretRing.destroy() }
+    protected killInternal()
+    {
+        this._state.isDestroyed = true
+        this._turretRing.destroy()
+        this._aimCross?.destroy()
+    }
 
     protected killEffect()
     {
@@ -227,6 +249,11 @@ export class PlayerState
     public readonly hull: ClampedNumber
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
+
+    /**
+     * A destroyed tank stays destroyed for the rest of the run.
+     */
+    public isDestroyed = false
 
     public get indexedEquipment() : [number, TriggeredEquipment[]][] { return [0, 1, 2, 3, 4, 5].map(i => [i, this.tank.triggeredEquipmentGroup(i).map(([e, _]) => e)]) }
 

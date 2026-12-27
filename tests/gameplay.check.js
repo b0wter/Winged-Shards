@@ -113,10 +113,14 @@ const rooms = new Map(fs.readdirSync(maps).filter(f => /^campaign_.*\.json$/.tes
     const objects = name => layers.find(l => l.name === name).objects
     const exits = objects('objectives').filter(o => o.type === 'objectives_change_room')
         .map(o => ({ ...o, target: o.properties.find(p => p.name === 'target').value.toLowerCase() }))
-    return [path.basename(file, '.json'), { exits, spawn: objects('entities').find(o => o.type === 'spawn_player') }]
+    return [path.basename(file, '.json'), { exits, spawns: objects('entities').filter(o => o.type === 'spawn_player') }]
 }))
 assert(rooms.size > 6)
-for(const [name, { exits, spawn }] of rooms) {
+for(const [name, { exits, spawns }] of rooms) {
+    // F-02 R13: a start point for each of three players.
+    assert.strictEqual(spawns.length, 3, name)
+    spawns.forEach((a, i) => spawns.slice(i + 1).forEach(b => assert(Math.hypot(a.x - b.x, a.y - b.y) >= 90, `${name}: distance of the start points`)))
+    const [spawn] = spawns
     exits.forEach(e => assert(rooms.has(e.target), `${name} leads to ${e.target}`))
     const entrance = exits.find(e => spawn.x >= e.x && spawn.x <= e.x + e.width && spawn.y >= e.y && spawn.y <= e.y + e.height + 32)
     // The campaign starts in the first room, away from its exits.

@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 
+import Gamepads, { GamepadsKey } from './input/Gamepads';
 import { DefeatScene } from './scenes/DefeatScene';
 import HudScene from './scenes/HudScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -43,4 +44,7 @@ const config: Phaser.Types.Core.GameConfig = {
 	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Campaign01.AllRooms, ...Defense01.AllRooms, HudScene ]
 }
 
-export default new Phaser.Game(config)
+const game = new Phaser.Game(config)
+game.registry.set(GamepadsKey, new Gamepads(game.events))
+
+export default game

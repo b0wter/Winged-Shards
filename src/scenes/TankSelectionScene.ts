@@ -3,8 +3,9 @@ import InterfaceScene from './InterfaceScene';
 import * as Prefits from '~/entities/templates/PrefitTanks'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants';
 import { manufacturerToString } from '~/utilities/Manufacturers';
-import { PlayerInput } from '~/rules/input';
+import { MenuInput, Slot, canJoin, readMenuPad, select } from '~/rules/selection';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
+import Gamepads, { GamepadsKey } from '~/input/Gamepads';
 import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player';
 import HudScene from './HudScene';
 import Campaign_01_Room_001 from './campaign_01/Campaign_01_Room_001';
@@ -20,8 +21,8 @@ class SelectorBox
     ]
     public static readonly activeBackgroundColors = [
         PlayerEntity.Colors[0].darkest,
-        PlayerEntity.Colors[1].darker,
-        PlayerEntity.Colors[2].darker
+        PlayerEntity.Colors[1].darkest,
+        PlayerEntity.Colors[2].darkest
     ]
 
     public setActiveFor(index: number)
@@ -92,9 +93,17 @@ export default class TankSelectionScene extends InterfaceScene
 
     private readonly selectors : SelectorBox[] = []
     private keyboardMouse!: KeyboardMouseInput
-    private previousInput: PlayerInput = { throttle: 0, steering: 0, triggers: [] }
-    private selection = 0
-    private isConfirmed = false
+    private gamepads!: Gamepads
+    private previousInputs: readonly MenuInput[] = []
+    /**
+     * The index is the player number. Player number 0 uses keyboard and mouse.
+     */
+    private slots: readonly Slot[] = [{ tank: 0, confirmed: false }]
+    private hasStarted = false
+    /**
+     * One line per player and one that invites others.
+     */
+    private readonly lines: Phaser.GameObjects.Text[] = []
 
     constructor()
     {
@@ -105,52 +114,65 @@ export default class TankSelectionScene extends InterfaceScene
     {
         this.initGraphics()
         this.keyboardMouse = new KeyboardMouseInput(this)
+        this.gamepads = this.registry.get(GamepadsKey)
     }    
 
     update()
     {
-        if(this.isConfirmed === false)
-            this.handleInput()
+        if(this.hasStarted === false)
+            this.handleInputs()
         this.updateGraphics()
     }
 
-    private handleInput()
+    private handleInputs()
     {
-        // Holding a key counts once.
-        const input = this.keyboardMouse.request(), previous = this.previousInput
-        this.previousInput = input
-
-        if(previous.steering === 0)
-            this.moveSelection(input.steering)
-        if(previous.throttle === 0)
-            this.moveSelection(-input.throttle * this.tankSelectorColumnCount)
-        // Only the keys: the first two groups are the mouse buttons.
-        if(input.triggers.some((isHeld, group) => group >= 2 && isHeld && !previous.triggers[group]))
-            this.confirm()
+        const inputs = [this.readKeyboard(), ...this.gamepads.connected.map(readMenuPad)]
+        this.slots = select(this.slots, this.previousInputs, inputs, this.selectors.length)
+        this.previousInputs = inputs
+        if(this.slots.every(s => s.confirmed))
+            this.startRun()
     }
 
-    private moveSelection(steps: number)
+    private readKeyboard() : MenuInput
     {
-        const target = this.selection + steps
-        if(target >= 0 && target < this.selectors.length)
-            this.selection = target
+        const { steering, triggers } = this.keyboardMouse.request()
+        // The first two trigger groups are the mouse buttons.
+        return { push: Math.sign(steering) as MenuInput['push'], confirm: triggers.slice(2).includes(true), leave: false }
     }
 
     private updateGraphics()
     {
         this.selectors.forEach(s => s.setActiveFor(-1))
         this.selectors.forEach(s => s.setFinishedFor(-1))
-        const box = this.selectors[this.selection]
-        if(this.isConfirmed)
-            box.setFinishedFor(0)
-        else
-            box.setActiveFor(0)
+        this.slots.forEach(({ tank, confirmed }, player) => {
+            if(confirmed)
+                this.selectors[tank].setFinishedFor(player)
+            else
+                this.selectors[tank].setActiveFor(player)
+        })
+
+        const texts = this.slots.length > 1 ? this.slots.map(TankSelectionScene.describe) : []
+        const invitation = canJoin(this.slots) && !this.hasStarted ? ["Gamepad: press the bottom button (A or cross) to join"] : []
+        this.lines.forEach((line, i) => {
+            line.setText([...texts, ...invitation][i] ?? "")
+            line.setColor(i < texts.length ? Phaser.Display.Color.IntegerToColor(PlayerEntity.Colors[i].lighter).rgba : "#ffffff")
+        })
     }
 
-    private confirm()
+    private static describe({ pad, confirmed }: Slot, player: number) : string
     {
-        this.isConfirmed = true
-        this.registry.set(TeamKey, [ new PlayerState(this.selectors[this.selection].template.instantiate()) ])
+        const help = pad === undefined
+            ? "A and D to choose, Q, E, F or G to confirm"
+            : "left stick to choose, A (cross) to confirm, B (circle) to leave"
+        return `Player ${player + 1}: ${confirmed ? "ready" : help}`
+    }
+
+    private startRun()
+    {
+        this.hasStarted = true
+        const team = this.slots.map(({ tank }) => new PlayerState(this.selectors[tank].template.instantiate()))
+        this.registry.set(TeamKey, team)
+        this.gamepads.startRun(this.slots.map(s => s.pad), team)
         setTimeout(() => {
             this.cameras.main.fadeOut(500, 0, 0, 0, (_, progress) => {
                 if(progress >= 0.9999) {
@@ -167,6 +189,14 @@ export default class TankSelectionScene extends InterfaceScene
         const tanks = Prefits.AllPrefits
         this.initHeader()
         this.initTanks(tanks)
+        this.initLines()
+    }
+
+    private initLines()
+    {
+        const y = this.computeTankPosition(this.selectors.length - 1).y + this.tankSelectorHeight / 2 + this.tankSelectorYMargin
+        for(let i = 0; i < 3; i++)
+            this.lines.push(this.add.text(this.tankSelectorXOffset, y + i * 40, "", { fontSize: 24 }))
     }
 
     private initHeader()

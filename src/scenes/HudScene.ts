@@ -1,5 +1,6 @@
 import { Scene } from 'phaser'
-import { PlayerState, TeamKey } from '~/entities/Player'
+import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player'
+import Gamepads, { GamepadsKey } from '~/input/Gamepads'
 import PlayerPlate from '~/interface/PlayerPlate'
 
 /**
@@ -13,6 +14,13 @@ export default class HudScene extends Scene
     private static readonly PlateY = 998
     private static readonly PlateDistance = 630
 
+    /**
+     * The index is the player number.
+     */
+    private readonly plates: PlayerPlate[] = []
+
+    private get team() { return this.registry.get(TeamKey) as PlayerState[] }
+
     constructor()
     {
         super(HudScene.SceneName)
@@ -20,12 +28,23 @@ export default class HudScene extends Scene
 
     create()
     {
-        const team = this.registry.get(TeamKey) as PlayerState[]
-        team.forEach((state, number) => this.addPlate(state, number))
+        this.team.forEach((state, number) => this.addPlate(state, number))
+    }
+
+    update()
+    {
+        // A single player needs no help to tell which tank is meant.
+        if(this.team.length < 2)
+            return
+        const gamepads = this.registry.get(GamepadsKey) as Gamepads
+        this.plates.forEach((plate, number) => plate.showCondition(this.team[number].isDestroyed, number === 0 || gamepads.inputOf(number) !== undefined))
     }
 
     private addPlate(state: PlayerState, playerNumber: number)
     {
-        new PlayerPlate(this, HudScene.PlateX + playerNumber * HudScene.PlateDistance, HudScene.PlateY, state)
+        const plate = new PlayerPlate(this, HudScene.PlateX + playerNumber * HudScene.PlateDistance, HudScene.PlateY, state)
+        if(this.team.length > 1)
+            plate.addStrip(this, PlayerEntity.Colors[playerNumber].normal)
+        this.plates.push(plate)
     }
 }

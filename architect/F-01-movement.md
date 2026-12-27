@@ -71,7 +71,7 @@ The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next t
 
 ## State and rooms (R9)
 
-`PlayerEntity` owns speed and turret angle. The hull direction stays the angle of the Phaser object. Each room has its own player entity, so a first visit starts at rest by itself. On a return, `GameplayScene.resume()` tells its players to stand still: speed and velocity 0, turret forward. `resume()` already runs exactly once per return, called by the room that is being left (`GameplayScene.ts:378`). `PlayerState` gets none of this.
+`PlayerEntity` owns speed and turret angle. The hull direction stays the angle of the Phaser object. Each room has its own player entity, so a first visit starts at rest by itself. On a return, `GameplayScene.resume()` tells its players to stand still: speed and velocity 0, turret forward. `resume()` runs exactly once per return, when the scene wakes up. `PlayerState` gets none of this.
 
 The room registers the step event once, in the first-time part of `create()`. Phaser removes the listener when the scene shuts down, and a sleeping room gets no steps.
 

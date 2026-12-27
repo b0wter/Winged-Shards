@@ -24,7 +24,6 @@ export class ColliderCollection
     protected enemies!: Phaser.Physics.Arcade.Group
     protected enemyProjectiles!: Phaser.Physics.Arcade.Group
     protected readonly environment : Phaser.Tilemaps.TilemapLayer
-    protected readonly environmentColliders: Phaser.Physics.Arcade.Collider[] = []
 
     private _scene: Phaser.Scene
 
@@ -59,9 +58,12 @@ export class ColliderCollection
 
     public addPlayer(player: PlayerEntity)
     {
-        this.environmentColliders.push(this._scene.physics.add.collider(player, this.environment))
+        const walls = this._scene.physics.add.collider(player, this.environment)
         this.players.add(player)
-        player.addKilledCallback(this.removePlayer.bind(this))
+        player.addKilledCallback(() => {
+            walls.destroy()
+            this.removePlayer(player)
+        })
     }
 
     public addPlayerFunc() : AddPlayerFunc

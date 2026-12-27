@@ -34,8 +34,8 @@ export interface Pad {                                                          
     readonly axes: readonly number[]
     readonly buttons: readonly { readonly value: number }[]
 }
-export function readPad(pad: Pad): PlayerInput                                  // R7 to R10
-export function reassign(padOf: readonly (number | undefined)[], waiting: readonly number[],
+export function readPad(pad: Pad, silent?: readonly number[]): PlayerInput      // R7 to R10, silent buttons for R12
+export function reassign(padOf: readonly (number | undefined)[], playersLeft: readonly number[],
     connected: readonly number[], pressed: readonly number[]): readonly (number | undefined)[]    // R11, R12
 
 // selection.ts, the index of a slot is the player number, no pad means keyboard
@@ -64,7 +64,8 @@ R17 needs no function: the run ends when every `PlayerState` is destroyed.
 - `request()` runs several times per frame (physics steps), so reading an input must not change anything. "Pressed just now" exists only in `select` and `Gamepads`, which compare with the frame before.
 - A gamepad that was not there in the last frame counts as "nothing was pressed". Firefox shows a gamepad only after its first press, and that press has to join (R2) or take over (R12).
 - Buttons that are down when a gamepad takes over a tank stay silent until each has been released (R12).
-- Destroyed tanks do not wait for a gamepad. A gamepad whose player is destroyed still belongs to that player.
+- Destroyed tanks do not wait for a gamepad. A gamepad whose player is destroyed still belongs to that player until it is unplugged. `reassign` then releases it like any other, so after it has been plugged in again it can take over a waiting tank.
+- Buttons that are held when the run starts stay silent as well, so confirming a tank does not fire.
 - The tank keeps the last aim, not the device. That gives R9 and "keeps its aim" (R11) in one place. Without an aim the turret is "straight ahead", so `DriveInput.aim` becomes optional. Ring and cross are drawn from the aim of the tank, also without a device. Today the ring stays behind when there is no input (`Player.ts:166-169`).
 
 ## Tank selection
@@ -104,7 +105,7 @@ The second row is the larger problem, because it comes every frame. Each ray loo
 - **Edges inside a wall do not count for seeing** (QA-01-r3-1). An enemy a fraction of a pixel too close to a wall takes everybody for hidden and pushes. Now it sees the player and backs off. The centre always counts. Letting enemies back off only while in contact would not help: 1 px further away they would push again.
 - **An enemy never takes a step to a place from which it finds no route** (backlog, enemies at walls). The route search accepts 16 px outside the walkable area, sliding along a tank led 20 px out, and from there nothing brought it back. The check belongs in `Enemy.step`, applies to every step and uses the same 16 px. The enemy then stands still until the way is free. Real wall collisions for enemies would change all their routes.
 - `checkExits` gets only the players that count. An exit is armed only when somebody who counts is outside. If nobody counts, nothing changes. Borders belong to the exit: in rooms 2 to 7 start points lie exactly on them.
-- `GameplayScene.resume()` removes tanks that were destroyed elsewhere, on the same way as a kill but without effects. `createEntities` counts start points, not tanks, and skips destroyed players. The wall collider of a tank has to go with it, because the game now continues after a tank is destroyed.
+- `GameplayScene.resume()` runs when a room wakes up, not when the old room is left, so it also sees a tank that was destroyed in between. It removes tanks that were destroyed elsewhere, on the same way as a kill but without effects. `createEntities` counts start points, not tanks, and skips destroyed players. The wall collider of a tank has to go with it, because the game now continues after a tank is destroyed.
 
 ## Steps
 

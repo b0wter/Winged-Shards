@@ -6,11 +6,58 @@ const firstRoom = 'Campaign_01_Room_001'
 /** For tests of rules, which do not depend on the renderer. They only run in Firefox. */
 const rule = { tag: '@rule' }
 
-class Game {
+/** Buttons in the standard layout of the browsers. */
+const buttonNames = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT']
+
+/** Simulated gamepads with the standard layout. They replace the ones of the browser. */
+class Pads {
     constructor(page) { this.page = page }
+
+    /** Like in Firefox, a gamepad can appear with a button that is already held. */
+    async connect(index, button) {
+        await this.page.evaluate(([index, pressed]) => {
+            window.pads ??= []
+            navigator.getGamepads = () => window.pads
+            for(let i = 0; i < index; i++) window.pads[i] ??= null
+            const buttons = Array.from({ length: 17 }, (_, i) => ({ value: i === pressed ? 1 : 0 }))
+            window.pads[index] = { index, id: `Test gamepad ${index}`, mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons }
+        }, [index, buttonNames.indexOf(button)])
+    }
+
+    async disconnect(index) { await this.page.evaluate(index => { window.pads[index] = null }, index) }
+
+    /** Moves the sticks. Right and down are positive. */
+    async sticks(index, { left = [0, 0], right = [0, 0] }) {
+        await this.page.evaluate(([index, axes]) => { window.pads[index].axes = axes }, [index, [...left, ...right]])
+    }
+
+    async button(index, name, value) {
+        await this.page.evaluate(([index, button, value]) => { window.pads[index].buttons[button].value = value }, [index, buttonNames.indexOf(name), value])
+    }
+}
+
+class Game {
+    constructor(page) {
+        this.page = page
+        this.pads = new Pads(page)
+    }
 
     /** Loads the game and picks a tank by its model name, like a player would. `query` is added to the address. */
     async start(tank, query = '') {
+        await this.load(query)
+        await this.selectTank(tank)
+    }
+
+    /** Like `start` for several players, who use the gamepads 0, 1, ... from player number 1 on. */
+    async startTeam(...tanks) {
+        await this.load()
+        await this.openSelection()
+        await this.chooseTanks(...tanks)
+        await this.press('KeyQ')
+        await this.enterFirstRoom()
+    }
+
+    async load(query = '') {
         await this.page.clock.install()
         await this.page.addInitScript(() => {
             // Fixed random numbers (mulberry32).
@@ -25,11 +72,23 @@ class Game {
         await this.page.goto('/' + query)
         // The clock keeps running until this call arrives, so it needs a margin.
         await this.page.clock.pauseAt(await this.page.evaluate(() => Date.now() + 10_000))
-        await this.selectTank(tank)
     }
 
     /** Continues from a freshly loaded page to the first room. */
     async selectTank(tank) {
+        await this.openSelection()
+        await this.chooseTanks(tank)
+        await this.press('KeyQ')
+        await this.enterFirstRoom()
+    }
+
+    async enterFirstRoom() {
+        await this.runUntilActive(firstRoom)
+        await this.run(500)
+    }
+
+    /** Continues from a freshly loaded page to the tank selection. */
+    async openSelection() {
         await this.page.waitForFunction(() => document.querySelector('canvas'))
         await this.page.evaluate(async () => {
             window.game = (await import(document.querySelector('script[src*="main.ts"]').src)).default
@@ -54,7 +113,7 @@ class Game {
                     enemy._ai.compute = () => ({ desiredAngle: enemy.angle, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
                 return enemy
             }
-            // Adds a second player with the given tank and no input.
+            // Adds a second player with the given tank and no gamepad.
             window.addTeammate = (tank, x, y, angle) => {
                 const { template } = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === tank)
                 const team = room().registry.get('team')
@@ -72,13 +131,25 @@ class Game {
             }
         })
         await this.runUntilActive('TankSelectionScene')
-        const steps = await this.page.evaluate(tank => room().selectors.findIndex(s => s.template.tank.modelName === tank), tank)
-        expect(steps, `tank "${tank}" can be selected`).toBeGreaterThanOrEqual(0)
-        for(let i = 0; i < steps; i++)
-            await this.press('KeyD')
-        await this.press('KeyQ')
-        await this.runUntilActive(firstRoom)
-        await this.run(500)
+    }
+
+    /** Moves the choice of every player to a tank, given by its model name. All but the first join with a gamepad and confirm. */
+    async chooseTanks(...tanks) {
+        for(const [player, tank] of tanks.entries()) {
+            const pad = player - 1
+            if(player > 0) {
+                await this.pads.connect(pad)
+                await this.tap(pad, 'A')
+            }
+            const distance = () => this.page.evaluate(([player, tank]) =>
+                room().selectors.findIndex(s => s.template.tank.modelName === tank) - room().slots[player].tank, [player, tank])
+            for(let steps = 0, way; (way = await distance()) !== 0; steps++) {
+                expect(steps, `tank "${tank}" can be selected`).toBeLessThan(10)
+                if(player === 0) await this.press(way > 0 ? 'KeyD' : 'KeyA')
+                else await this.push(pad, [Math.sign(way), 0])
+            }
+            if(player > 0) await this.tap(pad, 'A')
+        }
     }
 
     /** Lets the given time pass in the game, in milliseconds. */
@@ -99,6 +170,22 @@ class Game {
 
     async press(key) {
         await this.hold(key, 50)
+        await this.run(50)
+    }
+
+    /** Presses a button of a gamepad and lets go. */
+    async tap(pad, button) {
+        await this.pads.button(pad, button, 1)
+        await this.run(50)
+        await this.pads.button(pad, button, 0)
+        await this.run(50)
+    }
+
+    /** Pushes the left stick of a gamepad and lets go. */
+    async push(pad, left) {
+        await this.pads.sticks(pad, { left })
+        await this.run(50)
+        await this.pads.sticks(pad, {})
         await this.run(50)
     }
 

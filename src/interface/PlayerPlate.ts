@@ -22,6 +22,7 @@ import { Shotgun } from '~/entities/templates/Weapons';
 import AbilitiesPlate from './AbilitiesPlate';
 import { AbilityEquipment } from '~/entities/AbilityEquipment';
 import { Weapon } from '~/entities/Weapon';
+import { UI_TEXT_DEPTH } from '~/utilities/Constants';
 
 export default class PlayerPlate
 {
@@ -33,9 +34,19 @@ export default class PlayerPlate
     private structureBar: HorizontalStatusBar
     private heatBar: VerticalStatusBar
     private equipmentBars: CooldownBar[] = []
+    /**
+     * Everything that is dimmed when the tank is destroyed.
+     */
+    private readonly parts: Phaser.GameObjects.GameObject[]
+    private readonly notice: Phaser.GameObjects.Text
+
+    private static readonly DestroyedAlpha = 0.3
+    private static readonly StripWidth = 6
+    private static readonly StripMargin = 2
 
     constructor(scene: Phaser.Scene, x: number, y: number, { shield, hull, structure, heat, indexedEquipment }: PlayerState)
     {
+        const existing = scene.children.length
         this.shieldBar      = new ShieldBar     (scene, x, y, 300, shield.min, shield.max, shield.current)
         this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.min, hull.max, hull.current)
         this.structureBar   = new StructureBar  (scene, x, this.hullBar.y + PlayerPlate.VerticalMargin + this.hullBar.height, this.shieldBar.width, structure.min, structure.max, structure.current)
@@ -50,6 +61,31 @@ export default class PlayerPlate
 
         const bars = [ this.shieldBar, this.hullBar, this.structureBar, this.heatBar ]
         bars.forEach(x => scene.add.existing(x))
+        this.parts = scene.children.list.slice(existing)
+
+        this.notice = scene.add.text(x, y + this.heatBar.height / 2, "", { fontSize: 22, fontStyle: 'bold', backgroundColor: '#000000', padding: { x: 8, y: 4 } })
+            .setOrigin(0, 0.5).setDepth(UI_TEXT_DEPTH + 1).setVisible(false)
+    }
+
+    /**
+     * Marks the bars with the colour of their player.
+     */
+    public addStrip(scene: Phaser.Scene, color: number)
+    {
+        const { x, y } = this.shieldBar
+        scene.add.rectangle(x - PlayerPlate.StripMargin - PlayerPlate.StripWidth, y, PlayerPlate.StripWidth, this.heatBar.height, color).setOrigin(0, 0)
+    }
+
+    /**
+     * Shows across the bars why the player cannot act.
+     */
+    public showCondition(isDestroyed: boolean, hasDevice: boolean)
+    {
+        const text = isDestroyed ? "TANK DESTROYED" : hasDevice ? "" : "NO GAMEPAD, PRESS A BUTTON"
+        if(text === this.notice.text)
+            return
+        this.notice.setText(text).setVisible(text !== "")
+        this.parts.forEach(p => (p as Phaser.GameObjects.Graphics).setAlpha(isDestroyed ? PlayerPlate.DestroyedAlpha : 1))
     }
 
     private addEquipmentStatusBars(scene: Phaser.Scene, equipment: [number, TriggeredEquipment[]][], xOffset: number, yOffset: number, height: number) 

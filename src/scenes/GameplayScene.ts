@@ -9,6 +9,7 @@ import { Teams } from '~/entities/Teams';
 import { Projectile } from '~/entities/Projectile';
 import { FriendlyFireFactor } from '~/rules/damage';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
+import Gamepads, { GamepadsKey } from '~/input/Gamepads';
 import TilemapDefinition from './TilemapDefinition';
 import EnemyTiledObject from '~/utilities/EnemyTiledObject';
 import { MediumTankTemplate, LightHoverTankTemplate, HoverScoutTemplate, SupportHoverTankTemplate, MediumTank } from '~/entities/templates/Tanks';
@@ -49,7 +50,7 @@ export default abstract class GameplayScene extends BaseScene
     protected enemies: Enemy[] = []
     protected spawners: Spawner[] = []
     /**
-     * The input device of player number 0. Undefined until the room is entered for the first time.
+     * The input device of player number 0. Undefined if this player was destroyed before the room was entered.
      */
     private keyboardMouse?: KeyboardMouseInput
     /**
@@ -128,7 +129,7 @@ export default abstract class GameplayScene extends BaseScene
         if(this.finishedInitialization === false)
         {
             console.log("Initializing a scene.")
-            this.events.on("resume", this.resume)
+            this.events.on(Phaser.Scenes.Events.WAKE, this.resume, this)
             this.events.on("pause", () => console.log("paused"))
             this.playerProviderCollection = new PlayerProviderCollection(this.playerProvider, this.enemyProvider, this.lineOfSightProvider)
             this.enemyProviderCollection = new EnemyProviderCollection(this.playerProvider, this.enemyProvider, this.lineOfSightProvider)
@@ -163,11 +164,15 @@ export default abstract class GameplayScene extends BaseScene
         this.finishedInitialization = true
     }
 
-    resume()
+    /**
+     * Runs on every return to this room, but not on the first visit.
+     */
+    private resume()
     {
         console.log("Resuming a previous scene.")
         this.keyboardMouse?.activate()
-        this.players.forEach(p => p.enterRoom())
+        // A copy, because destroyed players leave the list.
+        this.players.slice().forEach(p => p.enterRoom())
     }
 
     private get isMapLargerThanScreen()
@@ -214,11 +219,16 @@ export default abstract class GameplayScene extends BaseScene
         const enemySpawn = GameplayScene.EnemySpawnTag
         const enemySpawner = GameplayScene.EnemySpawnerTag
         const layer = layers.find(x => x.name === GameplayScene.EntitiesTag)
-        const numberOfPlayers = this.team.length
+        let startPoints = 0
+        // Every start point belongs to a player number, also if this player is missing.
+        const startPlayer = (x: number, y: number) => {
+            const playerNumber = startPoints++
+            if(this.team[playerNumber]?.isDestroyed === false)
+                this.players.push(this.createPlayer(x, y, 0, playerNumber))
+        }
         layer?.objects.forEach(x => { 
             if(x.type === playerSpawn) { 
-                if(this.players.length < numberOfPlayers)
-                    this.players.push(this.createPlayer(x.x, x.y, 0, this.players.length));
+                startPlayer(x.x!, x.y!)
             }
             else if(x.type === enemySpawn) {
                 const properties = EnemyTiledObject.fromTileObject(x)
@@ -231,11 +241,7 @@ export default abstract class GameplayScene extends BaseScene
                 const spawner = x.properties.find(p => p.value === enemySpawner)
 
                 if(playerSpawnProperty) {
-                    if(this.players.length < numberOfPlayers) {
-                        const player = this.createPlayer(x.x, x.y, 0, this.players.length)
-                        this.players.push(player);
-                    }
-
+                    startPlayer(x.x!, x.y!)
                 } else if(enemySpawnProperty) {
                     const properties = EnemyTiledObject.fromTileObject(x)
                     this.createEnemy(x.x, x.y, properties!.angle, EnemyTemplates[properties!.template])
@@ -253,7 +259,7 @@ export default abstract class GameplayScene extends BaseScene
      */
     private inputOf(playerNumber: number) : PlayerInput | undefined
     {
-        return playerNumber === 0 ? this.keyboardMouse?.request() : undefined
+        return playerNumber === 0 ? this.keyboardMouse?.request() : (this.registry.get(GamepadsKey) as Gamepads).inputOf(playerNumber)
     }
 
     private createPlayer(x, y, angle: number, index: number)
@@ -363,8 +369,7 @@ export default abstract class GameplayScene extends BaseScene
         console.log(`Changing room to '${sceneName}'.`)
         this.leftEntranceObjective = false
         this.time.removeAllEvents()
-        this.keyboardMouse?.deactivate();
-        (this.scene.get(sceneName) as GameplayScene).resume()
+        this.keyboardMouse?.deactivate()
         this.scene.switch(sceneName)
     }
 
@@ -472,7 +477,7 @@ export default abstract class GameplayScene extends BaseScene
         this.players.forEach( (item, index) => {
             if(item === player) this.players.splice(index,1);
         });
-        if(this.players.length === 0)
+        if(this.team.every(state => state.isDestroyed))
         {
             this.cameras.main.fadeOut(2500, 0, 0, 0, (_, progress) => { if(progress >= 0.9999) { 
                 this.scene.stop()
