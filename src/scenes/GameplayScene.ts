@@ -8,6 +8,7 @@ import PlayerPlate from '~/interface/PlayerPlate';
 import * as Weapons from '~/entities/templates/Weapons';
 import { Teams } from '~/entities/Teams';
 import { Projectile } from '~/entities/Projectile';
+import { FriendlyFireFactor } from '~/rules/damage';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import TilemapDefinition from './TilemapDefinition';
 import EnemyTiledObject from '~/utilities/EnemyTiledObject';
@@ -36,10 +37,6 @@ export default abstract class GameplayScene extends BaseScene
     private static readonly EntitiesTag = "entities"
     private static readonly ObjectivesTag = "objectives"
     private static readonly ObjectivesTargetTag = "target"
-    /**
-     * Players take less damage from each other than enemies do.
-     */
-    private static readonly FriendlyFireFactor = 0.33
 
     /**
      * Contains all active PlayerEntity instances.
@@ -502,7 +499,7 @@ export default abstract class GameplayScene extends BaseScene
     private playerBulletHitsPlayer(bullet, target)
     {
         const p = bullet as Projectile
-        p?.hit(target, GameplayScene.FriendlyFireFactor)
+        p?.hit(target, FriendlyFireFactor)
     }
 
     private playerBulletHitsEnemy(bullet, target)

@@ -15,7 +15,7 @@ const { PlayerState } = require('../src/entities/Player.ts')
 const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
 const { Projectile } = require('../src/entities/Projectile.ts')
 const { Missile } = require('../src/entities/Missile.ts')
-const { Damage } = require('../src/entities/DamageType.ts')
+const { Damage } = require('../src/rules/damage.ts')
 
 // A tank without shield has 0 % shield, not NaN.
 assert.strictEqual(new ClampedNumber(0).percentage, 0)

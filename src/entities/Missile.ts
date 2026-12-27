@@ -4,7 +4,7 @@ import PhysicalEntity from './PhysicalEntity';
 import { IProviderCollection } from '~/providers/EntityProvider';
 import InitialPosition from '~/utilities/InitialPosition';
 import { Teams } from './Teams';
-import { Damage } from './DamageType';
+import { Damage } from '~/rules/damage';
 import { AddProjectileFunc } from '~/scenes/ColliderCollection';
 import { ParticleHelpers } from '~/helpers/Particles';
 

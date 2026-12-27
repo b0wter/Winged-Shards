@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { Damage } = require('../src/entities/DamageType.ts')
+const { Damage } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const PhysicalEntity = require('../src/entities/PhysicalEntity.ts').default
 

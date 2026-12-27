@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MissileTemplate } from '../Missile';
-import { Damage } from '../DamageType';
+import { Damage } from '~/rules/damage';
 import { Manufacturers } from '~/utilities/Manufacturers';
 import Vector2 = Phaser.Math.Vector2
 

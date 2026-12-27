@@ -1,6 +1,6 @@
 import Phaser, { Physics } from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
-import * as Damage from './DamageType'
+import { Damage } from '~/rules/damage'
 import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import InitialPosition from '~/utilities/InitialPosition'
@@ -29,7 +29,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
                 position: InitialPosition,
                 spriteKey: string, 
                 protected _team: Teams,
-                protected _damage: Damage.Damage,
+                protected _damage: Damage,
                 private _colliderFunc: AddProjectileFunc,
                 protected _friendlyFire: boolean,
                 protected _ignoresShields: boolean,

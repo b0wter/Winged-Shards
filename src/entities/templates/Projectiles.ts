@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { ProjectileTemplate } from '../Projectile'
-import { Damage } from '../DamageType'
+import { Damage } from '~/rules/damage'
 import Vector2 = Phaser.Math.Vector2
 
 export class LightLaserTemplate extends ProjectileTemplate

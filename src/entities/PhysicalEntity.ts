@@ -1,12 +1,12 @@
 import Phaser from 'phaser'
 import { Teams } from './Teams'
-import * as Damage from './DamageType'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { Guid } from "guid-typescript";
 import { AddEntityFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
+import { Damage, takeHit } from '~/rules/damage'
 import { Vector, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
@@ -37,7 +37,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     set shields(value: number) {
         this._shields.current = value
     }
-    public get hasShieldsLeft() : boolean { return this.shields > 0 }
     public get shieldValue() { return this._shields }
     private _shields: ClampedNumber
 
@@ -47,7 +46,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     set hull(value: number){
         this._hull.current = value
     }
-    public get hasHullLeft() : boolean { return this._hull.isNotMinimum() }
     public get hullValue() { return this._hull }
     private _hull: ClampedNumber
 
@@ -57,7 +55,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     set structure(value: number) {
         this._structure.current = value
     }
-    public get hasStructureLeft() : boolean { return this.structure > 0 }
     public get structureValue() { return this._structure }
     private _structure: ClampedNumber
 
@@ -129,67 +126,18 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         body.setImmovable(true)
     }
 
-    public takeDamage(damage: Damage.Damage) : DamageDealt
+    public takeDamage(damage: Damage) : DamageDealt
     {
-        let remainder = damage
-        let shieldDamage = 0
-        let hullDamage = 0
-        let structureDamage = 0
-        if(this.hasShieldsLeft)
-        {
-            const [remainingShield, remainingDamage] = this.takeSpecificDamage(damage, Damage.EnergyToShield, Damage.PhysicalToShield, Damage.ExplosionToShield, Damage.HeatToShield, this.shields)
-            remainder = remainingDamage
-            shieldDamage = this.shields - remainingShield
-            this.shields = remainingShield
-        }
-
-        if(this.hasHullLeft && remainder.isNonZero)
-        {
-            const [remainingHull, remainingDamage] = this.takeSpecificDamage(remainder, Damage.EnergyToHull, Damage.PhysicalToHull, Damage.ExplosionToHull, Damage.HeatToHull, this.hull)
-            remainder = remainingDamage
-            hullDamage = this.hull - remainingHull
-            this.hull = remainingHull
-        }
-
-        if(this.hasStructureLeft && remainder.isNonZero)
-        {
-            const [remainingStructure, remainingDamage] = this.takeSpecificDamage(remainder, Damage.EnergyToStructure, Damage.PhysicalToStructure, Damage.ExplosionToStructure, Damage.HeatToStructure, this.structure)
-            remainder = remainingDamage
-            structureDamage = this.structure - remainingStructure
-            this.structure = remainingStructure
-        }
+        const before = { shield: this.shields, hull: this.hull, structure: this.structure }
+        const after = takeHit(before, damage)
+        this.shields = after.shield
+        this.hull = after.hull
+        this.structure = after.structure
 
         if(this.structure <= 0)
             this.kill()
 
-        return new DamageDealt(shieldDamage, hullDamage, structureDamage)
-    }
-
-    protected takeSpecificDamage(damage: Damage.Damage, energyModifiation: number, projectileModification: number, explosionModification: number, heatModification: number, hitpoints: number) : [number, Damage.Damage]
-    {
-        if(hitpoints > 0)
-        {
-            //TODO: Check order! Should it be the same for every hitpoint type?
-            var [hE, remainingEnergyDamage]     = this.applyDamageTo(damage.energy, energyModifiation, hitpoints)
-            var [hH, remainingHeatDamage]       = this.applyDamageTo(damage.heat, heatModification, hE)
-            var [hEx, remainingExplosionDamage] = this.applyDamageTo(damage.explosion, explosionModification, hH)
-            var [hP, remainingProjectileDamage] = this.applyDamageTo(damage.physical, projectileModification, hEx)
-            return [Math.max(0, hP), new Damage.Damage(remainingProjectileDamage, remainingEnergyDamage, remainingExplosionDamage, remainingHeatDamage)]
-        }
-        else
-        {
-            return [0, damage]
-        }
-    }
-
-    protected applyDamageTo(damageValue: number, damageMultiplier: number, hitpoints: number) 
-    {
-        if(hitpoints <= 0) return [0, damageValue]
-        const remainingHitpoints = hitpoints - damageValue * damageMultiplier
-        let remainingDamage = 0
-        if(remainingHitpoints < 0)
-            remainingDamage = damageValue - hitpoints / damageMultiplier
-        return [Math.max(0, remainingHitpoints), remainingDamage]
+        return new DamageDealt(before.shield - after.shield, before.hull - after.hull, before.structure - after.structure)
     }
 
     public kill()
