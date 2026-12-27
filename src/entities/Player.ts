@@ -119,6 +119,9 @@ export class PlayerEntity extends PhysicalEntity
      */
     public step(seconds: number)
     {
+        const others = [...this._providerCollection.players.all(), ...this._providerCollection.enemies.all()]
+        this.undoMoveIntoContact(others)
+
         const input = this._input.request()
         const leftAxis = input?.leftAxis()
         // Without an input device the tank rolls to a stop, and the turret stays where it is.
@@ -135,8 +138,7 @@ export class PlayerEntity extends PhysicalEntity
         this.setAngle(hull)
         this.turretAngle = turret
 
-        const { players, enemies } = this._providerCollection
-        this.moveAround([...players.all(), ...enemies.all()], { x: Math.cos(this.rotation) * speed, y: Math.sin(this.rotation) * speed })
+        this.moveAround(others, { x: Math.cos(this.rotation) * speed, y: Math.sin(this.rotation) * speed })
     }
 
     /**

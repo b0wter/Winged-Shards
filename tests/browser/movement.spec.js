@@ -300,6 +300,41 @@ test('player tanks block each other', rule, async ({ game }) => {
     expect(Math.min(...often), 'no closer after the first contact').toBeCloseTo(touching, 6)
 })
 
+for(const tank of ['Claymore', 'Wasp'])
+    test(`next to a wall the ${tank} does not get through a tank`, rule, async ({ game }) => {
+        await game.start(tank)
+        // Leaves the enemy that is given, standing still. The tank pushes for a while and then stands still as well.
+        const push = async (name, enemy, [x, y, angle]) => {
+            await game.page.evaluate(([x, y]) => place(room().enemies[0], x, y), enemy)
+            await placeTank(game, x, y, angle)
+            const steps = await drive(game, ['KeyW'], 5000), closest = Math.min(...steps.map(s => s.distance))
+            expect(closest, `${name} at ${angle} degrees: distance`).toBeGreaterThan(50)
+            expect(closest, `${name} at ${angle} degrees: contact`).toBeLessThan(56)
+            expect(steps.slice(-60).every(s => s.x === lastOf(steps).x && s.y === lastOf(steps).y), `${name} at ${angle} degrees: no trembling`).toBe(true)
+        }
+        const prepare = async () => {
+            await game.page.evaluate(() => { room().objectivesLayer = undefined; keepOneEnemy() })
+            await record(game)
+        }
+
+        // The top wall of the first room, with a gap that is too small for the tank.
+        await prepare()
+        for(const angle of [0, -20])
+            await push('long wall', [700, 100], [600, 66, angle])
+
+        // A passage of 96 px that begins at y = 128.
+        await game.switchRoom('Campaign_01_Room_006')
+        await prepare()
+        for(const angle of [85, 70, 45, 110])
+            await push('passage', [432, 192], [432, 108, angle])
+
+        // Backwards out of the passage, also from inside the other tank at the wall and from the same spot.
+        for(const [x, y] of [[432, 136], [416, 180], [416, 192], [432, 192]]) {
+            await placeTank(game, x, y, 70)
+            expect(lastOf(await drive(game, ['KeyS'], 3000)).distance, `leaving from ${x}, ${y}`).toBeGreaterThan(70)
+        }
+    })
+
 test('tanks in contact get no closer and can always leave', async ({ game }) => {
     await game.start('Wasp')
     await game.page.evaluate(() => {

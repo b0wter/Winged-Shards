@@ -7,7 +7,7 @@ import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
 import { Damage, hitSide, takeHit } from '~/rules/damage'
-import { Vector, velocityInContact } from '~/rules/movement'
+import { Vector, movedCloser, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
 
@@ -192,6 +192,24 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     {
         const body = this.body as Phaser.Physics.Arcade.Body
         body?.setVelocity(x, y)
+    }
+
+    /**
+     * Takes back what this tank itself moved in the last step of the physics if a wall has turned it towards a tank in contact.
+     * The other tanks are taken where they were at the start of the step, so their own movement does not count.
+     */
+    protected undoMoveIntoContact(others: PhysicalEntity[])
+    {
+        const body = this.body as Phaser.Physics.Arcade.Body
+        const startOf = (e: PhysicalEntity) => {
+            const { prev, halfWidth, halfHeight } = e.body as Phaser.Physics.Arcade.Body
+            return { x: prev.x + halfWidth, y: prev.y + halfHeight }
+        }
+        if(!movedCloser(startOf(this), body.center, others.map(startOf)))
+            return
+        body.position.copy(body.prev)
+        body.updateCenter()
+        this.setVelocity(0, 0)
     }
 
     /**

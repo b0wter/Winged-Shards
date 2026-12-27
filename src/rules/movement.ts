@@ -92,15 +92,33 @@ export function speedAfterObstacles(speed: number, velocityLeft: Vector, values:
     return Math.max(-limit, Math.min(limit, speed))
 }
 
+/** Tanks on exactly the same spot do not block each other, so a tank itself may be among the others. */
+function isContact(distance: number) : boolean
+{
+    return distance > 0 && distance < ContactDistance
+}
+
+/**
+ * Whether a movement led closer to a tank that was in contact at its start (R8). `velocityInContact` never plans one,
+ * but a wall that takes its part of the velocity afterwards can turn the rest towards the other tank again.
+ */
+export function movedCloser(from: Vector, to: Vector, others: readonly Vector[]) : boolean
+{
+    return others.some(o => {
+        const distance = Math.hypot(o.x - from.x, o.y - from.y)
+        // The margin is for rounding errors.
+        return isContact(distance) && Math.hypot(o.x - to.x, o.y - to.y) < distance - 1e-6
+    })
+}
+
 /**
  * Drops the part of the velocity that leads towards tanks in contact (R8).
- * Tanks on exactly the same spot do not block each other, so the tank itself may be among the others.
  */
 export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]) : Vector
 {
     const directions = others
         .map(o => ({ x: o.x - position.x, y: o.y - position.y, distance: Math.hypot(o.x - position.x, o.y - position.y) }))
-        .filter(o => o.distance > 0 && o.distance < ContactDistance)
+        .filter(o => isContact(o.distance))
         .map(o => ({ x: o.x / o.distance, y: o.y / o.distance }))
     const towards = (v: Vector, direction: Vector) => v.x * direction.x + v.y * direction.y
 

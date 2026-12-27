@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { drive, shortestTurn, speedAfterObstacles, velocityInContact } = require('../src/rules/movement.ts')
+const { drive, shortestTurn, speedAfterObstacles, movedCloser, velocityInContact } = require('../src/rules/movement.ts')
 const { AllTemplates } = require('../src/entities/templates/Tanks.ts')
 
 const stepLengths = [1 / 30, 1 / 60, 1 / 144]
@@ -143,5 +143,20 @@ for(const others of [[[-40, -30], [30, 30]], [[30, 30], [-40, -30]]])
 // Avoiding the first tank would push into the second one.
 for(const others of [[[40, 10], [30, -30]], [[30, -30], [40, 10]]])
     same(contact({ x: 50, y: 0 }, ...others), 0, 0, 'into a wedge of two tanks')
+
+// F-01 R8: a movement counts if it led closer to a tank that was in contact at its start.
+for(const [what, move, others, expected] of [
+    ['towards', [1, 0], [[50, 0]], true],
+    ['at an angle, as along a wall', [1, 0], [[30, 40]], true],
+    ['past it', [0, 1], [[50, 0]], false],
+    ['away', [-1, 0], [[50, 0]], false],
+    ['away from an overlapping tank', [-1, 0], [[5, 0]], false],
+    ['standing still', [0, 0], [[50, 0]], false],
+    ['into contact', [2, 0], [[57, 0]], false],
+    ['from the same spot', [1, 0], [[0, 0]], false],
+    ['away from one, towards another', [1, 0], [[-50, 0], [30, 40]], true],
+    ['between two', [0, 1], [[-50, 0], [50, 0]], false]
+])
+    assert.strictEqual(movedCloser(me, { x: me.x + move[0], y: me.y + move[1] }, others.map(([x, y]) => ({ x: me.x + x, y: me.y + y }))), expected, `movement ${what}`)
 
 console.log('movement checks passed')

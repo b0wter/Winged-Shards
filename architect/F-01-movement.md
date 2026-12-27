@@ -32,7 +32,8 @@ export interface Motion {
 
 export function drive(motion: Motion, values: DriveValues, input: DriveInput, seconds: number): Motion   // R1, R2, R4 to R6
 export function speedAfterObstacles(speed: number, velocityLeft: Vector, values: DriveValues, throttle: number): number  // R7
-export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]): Vector  // R8
+export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]): Vector  // R8, plans the next step
+export function movedCloser(from: Vector, to: Vector, others: readonly Vector[]): boolean                 // R8, checks the last step
 
 // src/rules/damage.ts, together with Damage and the multipliers from src/entities/DamageType.ts
 export type HitSide = 'front' | 'side' | 'rear'
@@ -50,10 +51,12 @@ The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next t
 
 1. Phaser moves the bodies with the velocities from the previous step, stops them at walls and reports hits.
 2. The step event fires. The room calls `step(seconds)` on every player and enemy.
-3. A player tank reads the input, limits its speed by what is left of its velocity, calls `drive` and sets the velocity along the hull.
+3. A player tank takes back its own movement of this step if it led closer to a tank in contact. Then it reads the input, limits its speed by what is left of its velocity, calls `drive` and sets the velocity along the hull.
 4. Every tank drops the part of its velocity that leads into a contact.
 
 **Walls and contact share one path (R7, R8).** Phaser decides *that* a wall blocks and sets that part of the body's velocity to 0. Our contact rule does the same to the velocity for tanks. At the start of the next step, `speedAfterObstacles` turns the share of the velocity that is left into a limit for the speed. The limit is a part of the top speed, not of the current speed: the wall takes its part again with every step, and the speed would decay to 0. The throttle decides whether the lower bound for pushing applies. It does not matter who took the rest, and nobody has to read collision flags.
+
+**Contact next to a wall (R8).** The way past another tank can lead into a wall. Phaser drops that part only after the plan is made, and the rest points at the other tank again. So the result of a step is checked, not only the plan. The check compares the tank's own movement with where the others were at the start of the step, which is what the plan was based on. Without a wall it therefore never applies, and the movement of the others is never taken back. A movement that is taken back leaves no velocity, so R7 treats it like a head-on hit. `body.blocked` is no help here: it only describes the last step, and a tank that stands still because of it would move again in the next one. Enemies do not need the check, because walls do not stop them.
 
 **The three colliders between tanks go away** (`ColliderCollection.ts:58-60`). They only set velocities to 0 after the bodies have moved. Today the next frame overwrites that. With this design it would stop every tank whose 64 px box touches another one, before R8 applies. Collisions with walls and hits stay as they are.
 
@@ -102,7 +105,7 @@ Two browser tests are known to break: aiming expects the turret on target after 
 | --- | --- |
 | R1, R2, R4, R5 with steps of 1/30, 1/60 and 1/144 s | R3, R6, and that the values of the templates reach the tank |
 | R7: the limit for a given share of the velocity, with and without pushing, and that the speed does not decay over many steps | R7: head-on, sliding along walls in both axes over several tiles without getting caught, at flat and steep angles, and past the end of a wall |
-| R8: one and two neighbours, same spot, moving away | R8: against a standing and an approaching enemy, starting inside each other |
+| R8: one and two neighbours, same spot, moving away, movement that led closer | R8: against a standing and an approaching enemy, starting inside each other, in a passage and along a wall |
 | R10 to R12, including 180 / -180 degrees | R9: first visit and return; R13, R14 |
 | Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
 
