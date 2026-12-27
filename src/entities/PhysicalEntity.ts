@@ -97,7 +97,11 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
                 structure: ClampedNumber,
                 heat: ClampedNumber,
                 /**
-                 * Only for shots. The body is larger and does not turn, it is for driving and contact.
+                 * Of the square body, which does not turn.
+                 */
+                size: number,
+                /**
+                 * Only for shots.
                  */
                 public readonly hitArea: HitArea,
                 colliderGroupFunc: AddEntityFunc
@@ -111,7 +115,8 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         this._structure = structure
         this._heat = heat
 
-        this.setSize(64, 64)
+        // Before the body is created: Phaser cannot centre it on a container afterwards.
+        this.setSize(size, size)
         scene.physics.world.enable(this)
         this.team = team
 

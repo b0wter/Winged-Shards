@@ -59,6 +59,11 @@ export class PlayerEntity extends PhysicalEntity
      */
     private _aim: PlayerInput['aim']
 
+    /**
+     * For walls, the same for all tanks. It fits the maps: smaller tanks would get where enemies find no route to them.
+     */
+    public static readonly BodySize = 44
+
     private static readonly AllSilent : readonly boolean[] = Array(6).fill(true)
     /**
      * Triggers that do nothing although they are held, the index is the trigger group.
@@ -85,7 +90,7 @@ export class PlayerEntity extends PhysicalEntity
                 private _providerCollection: IProviderCollection
                 )
     {
-        super(scene, position, _state.tank.spriteKey, Teams.Players, _state.shield, _state.hull, _state.structure, _state.heat, _state.tank.hitArea, colliderGroupFunc)
+        super(scene, position, _state.tank.spriteKey, Teams.Players, _state.shield, _state.hull, _state.structure, _state.heat, PlayerEntity.BodySize, _state.tank.hitArea, colliderGroupFunc)
         const _tank = _state.tank
         this._turretSprite = scene.add.image(_tank.turretOffset.x, _tank.turretOffset.y, _tank.turretSpriteKey) 
         this.add(this._turretSprite)

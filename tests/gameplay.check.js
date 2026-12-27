@@ -11,7 +11,7 @@ const Phaser = require('phaser')
 const Point = Phaser.Math.Vector2
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { HoverScout, AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
-const { PlayerState } = require('../src/entities/Player.ts')
+const { PlayerEntity, PlayerState } = require('../src/entities/Player.ts')
 const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
 const { Navigation } = require('../src/utilities/Navigation.ts')
 const { Projectile } = require('../src/entities/Projectile.ts')
@@ -131,6 +131,24 @@ far.active = false
 foes.shift()
 assert.strictEqual(targetOfMissile(), undefined)
 
+const Step = 2
+/** Every place that the centre of a square body can get to from the given points, on a grid of 2 px. */
+function reachable(walls, width, size, starts) {
+    const columns = width * 32 / Step + 1, half = size / 2
+    const isFree = place => {
+        const x = place % columns * Step, y = Math.floor(place / columns) * Step
+        for(let row = Math.floor((y - half) / 32); row * 32 < y + half; row++)
+            for(let column = Math.floor((x - half) / 32); column * 32 < x + half; column++)
+                if(walls[row * width + column]) return false
+        return true
+    }
+    const places = new Set(starts.map(({ x, y }) => Math.round(y / Step) * columns + Math.round(x / Step)))
+    for(const place of places)
+        for(const next of [place - 1, place + 1, place - columns, place + columns])
+            if(!places.has(next) && isFree(next)) places.add(next)
+    return places
+}
+
 // The exit next to which the players enter a room leads back to where they came from.
 const maps = path.join(__dirname, '../public/maps')
 const rooms = new Map(fs.readdirSync(maps).filter(f => /^campaign_.*\.json$/.test(f)).map(file => {
@@ -138,13 +156,21 @@ const rooms = new Map(fs.readdirSync(maps).filter(f => /^campaign_.*\.json$/.tes
     const objects = name => layers.find(l => l.name === name).objects
     const exits = objects('objectives').filter(o => o.type === 'objectives_change_room')
         .map(o => ({ ...o, target: o.properties.find(p => p.name === 'target').value.toLowerCase() }))
-    // F-02 R19: routes themselves do not lead into walls. A tank is 64 px wide, walls are tiles of 32 px, 1 px is the tolerance.
+    // F-02 R19: routes themselves do not lead into walls. Enemies are 64 px wide, walls are tiles of 32 px, 1 px is the tolerance.
     const { data, width } = layers.find(l => l.name === 'collision')
     objects('navmesh').forEach(({ x, y, width: w, height: h }) => {
         for(let row = Math.floor((y - 31) / 32); row * 32 < y + h + 31; row++)
             for(let column = Math.floor((x - 31) / 32); column * 32 < x + w + 31; column++)
                 assert(!data[row * width + column], `${file}: the walkable area at ${x},${y} reaches into the wall at tile ${column},${row}`)
     })
+    // F-01 R17: the walkable areas are made for 64 px and routes reach 16 px beyond them, so the body must not get further than that.
+    // Compared with a body of 64 px instead of the areas, because rooms 1 to 5 have corners without a walkable area.
+    const starts = objects('entities').filter(o => o.type === 'spawn_player')
+    const [small, large] = [PlayerEntity.BodySize, 64].map(size => reachable(data, width, size, starts))
+    const near = []
+    for(let y = -16; y <= 16; y += Step) for(let x = -16; x <= 16; x += Step) if(Math.hypot(x, y) <= 16) near.push((y * (width * 32 / Step + 1) + x) / Step)
+    const lost = [...small].find(place => !near.some(way => large.has(place + way)))
+    assert(lost === undefined, `${file}: a tank gets too far beyond the places for 64 px, to ${lost % (width * 32 / Step + 1) * Step},${Math.floor(lost / (width * 32 / Step + 1)) * Step}`)
     return [path.basename(file, '.json'), { exits, spawns: objects('entities').filter(o => o.type === 'spawn_player') }]
 }))
 assert(rooms.size > 6)

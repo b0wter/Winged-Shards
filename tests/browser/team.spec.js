@@ -45,21 +45,21 @@ test('two enemies at a wall do not lock a tank in', rule, async ({ game }) => {
         others.forEach(e => e.kill())
         ;[player, a, b].forEach(toughen)
     })
-    const position = () => game.page.evaluate(() => { const [p] = room().players; return { left: 1856 - p.x, angle: Math.abs(p.angle) } })
+    const position = () => game.page.evaluate(() => { const [p] = room().players; return { left: 1866 - p.x, angle: Math.abs(p.angle) } })
     // The enemies touch the wall, or are a little inside it.
     for(const x of [1856, 1856.5]) {
         const lockIn = () => game.page.evaluate(x => {
             const [player] = room().players, [a, b] = room().enemies
             player.setAngle(0)
-            place(player, 1856, 526)
-            place(a, x, 470)
-            place(b, x, 580)
+            place(player, 1866, 526)
+            place(a, x, 480)
+            place(b, x, 572)
         }, x)
         await lockIn()
         await game.run(1000)
-        // The upper one stands in a corner and stays, the lower one backs off.
+        // The upper one is soon in a corner and stays there, the lower one backs off.
         const [upper, lower] = await game.page.evaluate(() => room().enemies.map(e => ({ y: Math.round(e.y), speed: e.body.velocity.length() })))
-        expect(upper, `upper enemy at ${x}`).toEqual({ y: 470, speed: 0 })
+        expect(upper, `upper enemy at ${x}`).toEqual({ y: 469, speed: 0 })
         expect(lower.y, `lower enemy at ${x}`).toBeGreaterThan(600)
 
         await lockIn()
@@ -482,7 +482,7 @@ test('enemies stop at every player', rule, async ({ game }) => {
         await game.page.evaluate(() => place(enemy, 800, 500))
         await game.run(3000)
         const distance = await game.page.evaluate(i => Math.hypot(enemy.x - room().players[i].x, enemy.y - room().players[i].y), inTheWay)
-        expect(distance, `player number ${inTheWay}`).toBeGreaterThan(50)
-        expect(distance, `player number ${inTheWay}`).toBeLessThan(56)
+        expect(distance, `player number ${inTheWay}`).toBeGreaterThan(42)
+        expect(distance, `player number ${inTheWay}`).toBeLessThan(48)
     }
 })

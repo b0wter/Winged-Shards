@@ -19,6 +19,11 @@ export type VisibilityChangedCallback = (_: Enemy, isVisible: boolean) => void
 
 export class Enemy extends PhysicalEntity
 {
+    /**
+     * For what it sees and how it moves. Walls do not stop enemies.
+     */
+    private static readonly Size = 64
+
     public get angularSpeed() { return this._angularSpeed }
 
     public get velocity() { const b = this.body as Phaser.Physics.Arcade.Body; return b.velocity ?? new Phaser.Math.Vector2(0,0)}
@@ -62,6 +67,7 @@ export class Enemy extends PhysicalEntity
               hull,
               structure,
               heat,
+              Enemy.Size,
               hitArea,
               collider,
              )

@@ -212,7 +212,7 @@ test('the team shoots out through the barrier', rule, async ({ game }) => {
 })
 
 /** Places around a shooter: direction as seen from its line of fire, and distance. */
-const around = (...directions) => directions.flatMap(direction => [56.5, 60, 66].map(distance => [direction, distance]))
+const around = (...directions) => directions.flatMap(direction => [46, 48.5, 56.5, 66].map(distance => [direction, distance]))
 for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -120, -150)], ['Bumblebee', 1, around(100, 140, 180, 220, 260)]])
     test(`a ${tank} that fires away from a teammate in contact does not hurt it`, rule, async ({ game }) => {
         await game.start('Bumblebee')
@@ -242,7 +242,7 @@ for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -12
         for(const place of away)
             expect(await fireNextTo(place), `teammate at ${place}`).toEqual(Array(shots).fill('nothing'))
         // Whoever is in front is hit as before.
-        expect(await fireNextTo([0, 56.5])).toEqual(Array(shots).fill('carrier'))
+        expect(await fireNextTo([0, 46])).toEqual(Array(shots).fill('carrier'))
     })
 
 test('a salvo of a teammate from the front costs a third of the heat', rule, async ({ game }) => {
@@ -342,7 +342,7 @@ test('the barrier stops neither tanks nor whoever is too close', rule, async ({ 
         await game.run(800)
         return game.page.evaluate(() => hurt)
     }
-    expect([await fire(56), await fire(200)]).toEqual([1, 0])
+    expect([await fire(46), await fire(200)]).toEqual([1, 0])
 
     // Both drive past the carrier, through one end of the line.
     const drive = async () => {
@@ -772,7 +772,7 @@ test('the carrier is slower while the barrier is up', rule, async ({ game }) => 
     for(const [degrees, part] of [[90, 0.5], [75, 2 * Math.cos(75 * Math.PI / 180)], [30, 1]]) {
         await start(600, 80, -degrees)
         const { speed, y } = last(await drive(['KeyW'], 2500))
-        expect(y).toBeCloseTo(64, 3)
+        expect(y).toBeCloseTo(54, 3)
         // One step of acceleration comes on top.
         expect(Math.abs(speed - 42 * part), `${degrees} degrees: ${speed} px/s`).toBeLessThan(80 / 60 + 0.01)
     }

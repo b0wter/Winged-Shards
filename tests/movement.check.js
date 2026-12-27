@@ -140,20 +140,20 @@ for(const step of stepLengths)
                 assert(Math.abs(speed) > limit - 1e-6 && Math.abs(speed) <= Math.min(Math.abs(top), limit + walled.acceleration * step) + 1e-6, `${degrees} degrees, step ${step}, from ${start}: ${speed} instead of ${limit}`)
             }
 
-// F-01 R8: only the part towards tanks that are closer than 56 px is dropped.
+// F-01 R8: only the part towards tanks that are closer than 48 px is dropped.
 const me = { x: 100, y: 100 }
 const contact = (velocity, ...others) => velocityInContact(me, velocity, others.map(([x, y]) => ({ x: me.x + x, y: me.y + y })))
 const same = (actual, x, y, what) => assert(Math.hypot(actual.x - x, actual.y - y) < 1e-6, `${what}: ${actual.x}, ${actual.y}`)
-same(contact({ x: 50, y: 20 }, [55, 0]), 0, 20, 'towards a tank')
-same(contact({ x: 50, y: 20 }, [56, 0]), 50, 20, 'towards a tank out of reach')
+same(contact({ x: 50, y: 20 }, [47, 0]), 0, 20, 'towards a tank')
+same(contact({ x: 50, y: 20 }, [48, 0]), 50, 20, 'towards a tank out of reach')
 same(contact({ x: -50, y: 20 }, [30, 0]), -50, 20, 'away from an overlapping tank')
 same(contact({ x: 30, y: 0 }, [30, 30]), 15, -15, 'at an angle')
 same(contact({ x: 50, y: 20 }, [0, 0]), 50, 20, 'on the same spot')
 same(contact({ x: 50, y: 20 }), 50, 20, 'alone')
-same(contact({ x: 50, y: 20 }, [50, 0], [0, 50]), 0, 0, 'into a corner of two tanks')
-same(contact({ x: -50, y: 20 }, [50, 0], [0, 50]), -50, 0, 'between two tanks, away from one')
+same(contact({ x: 50, y: 20 }, [40, 0], [0, 40]), 0, 0, 'into a corner of two tanks')
+same(contact({ x: -50, y: 20 }, [40, 0], [0, 40]), -50, 0, 'between two tanks, away from one')
 // The tank on the left is behind and does not count, so the tank slides past the one in front.
-for(const others of [[[-40, -30], [30, 30]], [[30, 30], [-40, -30]]])
+for(const others of [[[-32, -24], [30, 30]], [[30, 30], [-32, -24]]])
     same(contact({ x: 30, y: 0 }, ...others), 15, -15, 'with a tank behind')
 // Avoiding the first tank would push into the second one.
 for(const others of [[[40, 10], [30, -30]], [[30, -30], [40, 10]]])
@@ -161,16 +161,16 @@ for(const others of [[[40, 10], [30, -30]], [[30, -30], [40, 10]]])
 
 // F-01 R8: a movement counts if it led closer to a tank that was in contact at its start.
 for(const [what, move, others, expected] of [
-    ['towards', [1, 0], [[50, 0]], true],
-    ['at an angle, as along a wall', [1, 0], [[30, 40]], true],
-    ['past it', [0, 1], [[50, 0]], false],
-    ['away', [-1, 0], [[50, 0]], false],
+    ['towards', [1, 0], [[40, 0]], true],
+    ['at an angle, as along a wall', [1, 0], [[24, 32]], true],
+    ['past it', [0, 1], [[40, 0]], false],
+    ['away', [-1, 0], [[40, 0]], false],
     ['away from an overlapping tank', [-1, 0], [[5, 0]], false],
-    ['standing still', [0, 0], [[50, 0]], false],
-    ['into contact', [2, 0], [[57, 0]], false],
+    ['standing still', [0, 0], [[40, 0]], false],
+    ['into contact', [2, 0], [[49, 0]], false],
     ['from the same spot', [1, 0], [[0, 0]], false],
-    ['away from one, towards another', [1, 0], [[-50, 0], [30, 40]], true],
-    ['between two', [0, 1], [[-50, 0], [50, 0]], false]
+    ['away from one, towards another', [1, 0], [[-40, 0], [24, 32]], true],
+    ['between two', [0, 1], [[-40, 0], [40, 0]], false]
 ])
     assert.strictEqual(movedCloser(me, { x: me.x + move[0], y: me.y + move[1] }, others.map(([x, y]) => ({ x: me.x + x, y: me.y + y }))), expected, `movement ${what}`)
 
