@@ -172,7 +172,7 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 
 ## Feedback
 
-- **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
+- **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour with a thin dark outline, so that it stands out on an enemy of the same colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
 - **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. There is no burst on an enemy that the player cannot see. Front and side hits get no sign of their own.
 - Speed needs no display: the tank's movement shows it.

@@ -5,6 +5,7 @@ import ButtonInput from './ButtonInput'
 
 export default abstract class PlayerInput {
 	abstract leftAxis(): AxisInput
+	/** The aim: `direction` in the room in degrees, `displacement` is the distance from the tank to the aim point in pixels. */
 	abstract rightAxis(): AxisInput
 	abstract triggerAxis(): TriggerAxisInput
 

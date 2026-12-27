@@ -155,6 +155,7 @@ export default abstract class GameplayScene extends BaseScene
             this.createEntities(this.map.objects)
             this.userInputs.push(new KeyboardMouseInput(this, this.players[0]))
             this.fov = this.initFov(this.map)
+            this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => this.players.forEach(p => p.step(seconds)))
 
             console.log(`map size (in pixels): ${this.map.widthInPixels}, ${this.map.heightInPixels}`)
             //this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
@@ -170,6 +171,7 @@ export default abstract class GameplayScene extends BaseScene
     {
         console.log("Resuming a previous scene.")
         this.userInputs.forEach(i => i.activate())
+        this.players.forEach(p => p.enterRoom())
     }
 
     /**

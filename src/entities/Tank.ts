@@ -73,6 +73,10 @@ export class Tank
         return this._angularSpeed
     }
 
+    public get turretAngularSpeed() {
+        return this._turretAngularSpeed
+    }
+
     public get maxHeat() {
         return this.allEquipment.map(e => e.maxStatusChange.heat).reduce((a, b) => a + b, this._maxHeat)
     }
@@ -89,7 +93,7 @@ export class Tank
                 private readonly _structure: number,
                 private readonly _maxSpeed: number,
                 private readonly _angularSpeed: number,
-                private readonly _turrentAngularSpeed: number,
+                private readonly _turretAngularSpeed: number,
                 private readonly _maxHeat: number,
                 private readonly _heatDissipation: number,
                 private readonly _hardpoints: HardPoint[],

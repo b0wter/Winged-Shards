@@ -18,5 +18,14 @@ export default tseslint.config(
 			'no-var': 'warn',
 			'prefer-const': 'warn'
 		}
+	},
+	{
+		// The rules of the game run without Phaser, see architect/ADR-001-game-rules.md.
+		files: ['src/rules/**'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [{ regex: '^(?!(\\./|~/rules/)(?!.*\\.\\.))', message: 'Rules import only from src/rules/.' }] }],
+			// The types of Phaser are global, so they can be used without an import.
+			'no-restricted-syntax': ['error', { selector: 'Identifier[name="Phaser"]', message: 'Rules do not use Phaser.' }]
+		}
 	}
 )

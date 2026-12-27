@@ -16,6 +16,8 @@ import { IInputProvider } from '~/providers/InputProvider'
 import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
+import AxisInput from '~/input/AxisInput'
+import { drive, shortestTurn } from '~/rules/movement'
 
 export class PlayerEntity extends PhysicalEntity
 {
@@ -31,6 +33,20 @@ export class PlayerEntity extends PhysicalEntity
 
     private _turretSprite: Phaser.GameObjects.Image
     private _turretDirection: Phaser.GameObjects.Line
+    /**
+     * Shows where the turret points. Not a child of the tank, because enemies would cover it.
+     */
+    private _turretRing: Phaser.GameObjects.Arc
+
+    /**
+     * Relative to the hull, like the image of the turret.
+     */
+    private get turretAngle() { return this._turretSprite.angle }
+    private set turretAngle(angle: number)
+    {
+        this._turretSprite.setAngle(angle)
+        this._turretDirection.setAngle(angle)
+    }
 
     constructor(scene: GameplayScene, 
                 position: InitialPosition, 
@@ -56,11 +72,14 @@ export class PlayerEntity extends PhysicalEntity
         this._turretDirection.setOrigin(0, 0)
         this._turretDirection.setLineWidth(2)
         this.add(this._turretDirection)
+
+        const color = PlayerEntity.Colors[index].normal
+        this._turretRing = scene.add.circle(position.x, position.y, 8, color).setStrokeStyle(2, color).setDepth(1)
     }
 
     private triggerEquipmentGroup(group: [TriggeredEquipment, HardPoint][], t: number)
     {
-        function turretAngleCallbackFunc(p: PlayerEntity, hardPointAngle: number) : EquipmentAngleCallback { return () => p.angle + p._turretSprite.angle + hardPointAngle }
+        function turretAngleCallbackFunc(p: PlayerEntity, hardPointAngle: number) : EquipmentAngleCallback { return () => p.angle + p.turretAngle + hardPointAngle }
         function hullAngleCallbackFunc (p: PlayerEntity, hardPointAngle: number) : EquipmentAngleCallback  { return () => p.angle + hardPointAngle }
 
         group.forEach(([e, h]) => { 
@@ -83,7 +102,34 @@ export class PlayerEntity extends PhysicalEntity
     {
         if(this.active === false) return
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
-        this.handleInput(this._input.request(), t, dt)
+        this.handleInput(this._input.request(), t)
+    }
+
+    /**
+     * Drives and turns for one step of the physics, which can run several times per frame or not at all.
+     * Everything else a tank does happens once per frame in `update`.
+     */
+    public step(seconds: number)
+    {
+        const input = this._input.request()
+        if(input === undefined)
+            return
+        const leftAxis = input.leftAxis()
+
+        const { hull, turret } = drive({ hull: this.angle, turret: this.turretAngle }, this.tank, { steering: leftAxis.horizontal, aim: input.rightAxis().direction }, seconds)
+        this.setAngle(hull)
+        this.turretAngle = turret
+
+        const speed = -leftAxis.vertical * this.tank.maxSpeed
+        this.setVelocity(Math.cos(this.rotation) * speed, Math.sin(this.rotation) * speed)
+    }
+
+    /**
+     * Motion does not survive a room change.
+     */
+    public enterRoom()
+    {
+        this.turretAngle = 0
     }
 
     private updateEquipment(t, dt, x, y, angle)
@@ -96,12 +142,12 @@ export class PlayerEntity extends PhysicalEntity
         //TODO: speed bonus is not included!
     }
 
-    private handleInput(input: PlayerInput, t: number, dt: number)
+    private handleInput(input: PlayerInput, t: number)
     {
         if(input === undefined)
             return;
         this.handleTriggers(input, t)
-        this.handleControls(input, dt)
+        this.updateTurretRing(input.rightAxis())
     }
 
     private handleTriggers(input: PlayerInput, t)
@@ -123,25 +169,14 @@ export class PlayerEntity extends PhysicalEntity
         this.triggerEquipmentGroup(groups.flat(), t)
     }
 
-    private handleControls(input: PlayerInput, dt: number)
+    private updateTurretRing(aim: AxisInput)
     {
-        const leftAxis = input.leftAxis()
-        
-        // moving forward/backwars
-        const linearMotion = -leftAxis.vertical * this.tank.maxSpeed
-        const linearMotionX = Math.cos(this.rotation) * linearMotion
-        const linearMotionY = Math.sin(this.rotation) * linearMotion
-        this.setVelocity(linearMotionX, linearMotionY)
-
-        // rotation
-        const rotation = this.tank.angularSpeed * leftAxis.horizontal
-        const rotationDt = dt / 1000 * rotation
-        this.setAngle(this.angle + rotationDt)
-
-        const rightAxis = input.rightAxis()
-        const turretDirection = -(this.angle - rightAxis.direction)
-        this._turretSprite.setAngle(turretDirection)
-        this._turretDirection.setAngle(turretDirection)
+        const direction = this.angle + this.turretAngle
+        const distance = Phaser.Math.Clamp(aim.displacement, 70, 450)
+        // The position of the tank itself follows the body only after this update.
+        const { center } = this.body as Phaser.Physics.Arcade.Body
+        this._turretRing.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
+        this._turretRing.isFilled = Math.abs(shortestTurn(direction, aim.direction)) <= 2
     }
 
     public takeDamage(damage: Damage) : DamageDealt
@@ -165,7 +200,7 @@ export class PlayerEntity extends PhysicalEntity
         return damageTaken
     }
 
-    protected killInternal() { }
+    protected killInternal() { this._turretRing.destroy() }
 
     protected killEffect()
     {

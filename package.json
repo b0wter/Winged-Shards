@@ -7,7 +7,7 @@
 		"build": "vite build",
 		"typecheck": "tsc",
 		"lint": "eslint src",
-		"test": "node tests/damage.check.js && node tests/gameplay.check.js",
+		"test": "node tests/damage.check.js && node tests/gameplay.check.js && node tests/movement.check.js",
 		"test:browser": "playwright test",
 		"check": "npm run typecheck && npm run lint && npm test && vite build --logLevel warn --outDir \"${TMPDIR:-/tmp}/winged-shards-check\" --emptyOutDir"
 	},
