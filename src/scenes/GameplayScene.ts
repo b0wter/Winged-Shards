@@ -306,6 +306,8 @@ export default abstract class GameplayScene extends BaseScene
         // What weapons still had to fire is lost (F-02 R20). The first call leaves out timers that were added in this frame.
         this.time.removeAllEvents()
         this.time.clearPendingEvents()
+        // Shots in the air would wait here and hit the team when it returns. Not killed, because missiles would explode.
+        this.colliders.allProjectiles.forEach(shot => shot.destroy())
         this.keyboardMouse?.deactivate()
         this.scene.switch(sceneName)
     }

@@ -451,6 +451,42 @@ for(const [what, ms] of [['0.2 s before', 200], ['in the frame of', 0]])
         expect(await shooters(game), 'after returning').toEqual([])
     })
 
+for(const [what, ms] of [['at once', 0], ['after 8 s', 8000]])
+    test(`no shot waits in a room for the team that returns ${what}`, rule, async ({ game }) => {
+        await game.start('Broadsword')
+        await game.page.evaluate(async () => {
+            const { LightLaser } = await import('/entities/templates/Projectiles.ts'), { SmallMissile } = await import('/entities/templates/Missiles.ts'), { FusionGun } = await import('/entities/templates/Weapons.ts')
+            const r = room(), [player] = r.players, enemy = keepOneEnemy()
+            closeExits()
+            window.first = r
+            window.explosions = () => first.children.list.filter(c => c.type === 'ParticleEmitter').length
+            place(player, 700, 500)
+            place(enemy, 1100, 500)
+            window.points = () => [player, enemy].map(e => e.shields + hullOf(e) + e.structure)
+            // Both fire at each other, and the last weapon only a second later.
+            const pairs = [[player, 0, r.playerProviderCollection, r.colliders.addPlayerProjectileFunc], [enemy, 180, r.enemyProviderCollection, r.colliders.addEnemyProjectileFunc]]
+            for(const [owner, direction, providers, colliderFunc] of pairs) {
+                for(const template of [LightLaser, SmallMissile])
+                    template.instantiate(r, { position: owner.point, direction, owner, providers, colliderFunc })
+                new FusionGun().trigger(r, colliderFunc, () => owner.point, () => direction, providers, r.time.now, owner)
+            }
+        })
+        await game.run(200)
+        expect(await game.page.evaluate(() => first.colliders.allProjectiles.filter(s => s.visible).length), 'in the air').toBe(4)
+        const before = await game.page.evaluate(() => points())
+        await game.page.evaluate(name => room().switchScene(name), secondRoom)
+        expect(await game.page.evaluate(() => [first.colliders.allProjectiles.length, explosions()]), 'shots and explosions left').toEqual([0, 0])
+        await game.runUntilActive(secondRoom)
+        await killEnemies(game)
+        await game.run(ms)
+        await game.page.evaluate(name => room().switchScene(name), firstRoom)
+        await game.runUntilActive(firstRoom)
+        await game.page.evaluate(() => { place(first.players[0], 700, 500); window.counter = [countShots(first.colliders.playerProjectiles), countShots(first.colliders.enemyProjectiles)] })
+        await game.run(3000)
+        expect(await game.page.evaluate(() => points())).toEqual(before)
+        expect(await game.page.evaluate(() => [counter.map(c => c.shots), first.colliders.allProjectiles.length])).toEqual([[0, 0], 0])
+    })
+
 test('a gamepad that takes over in the frame in which the old one disappears does not fire', rule, async ({ game }) => {
     await game.startTeam('Broadsword', 'Claymore')
     await killEnemies(game)

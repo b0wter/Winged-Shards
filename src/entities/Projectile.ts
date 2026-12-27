@@ -50,7 +50,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     public step(seconds: number)
     {
         const { stages, homing, range } = this._template
-        const place = this.place
+        const place = placeOf(this)
         const isTurning = stageAt(stages, this._flight.age + seconds)?.turnRate !== undefined
         const towards = homing && isTurning ? this.directionToTarget(place, homing) : undefined
         this._flight = fly(this._flight, stages, towards, seconds)
@@ -67,20 +67,11 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         this.setAngle(direction + this._template.innerRotationSpeed * age)
     }
 
-    /**
-     * The position of the picture follows the body only after the last step of a frame.
-     */
-    private get place()
-    {
-        const { position, width, height } = this.body as Phaser.Physics.Arcade.Body
-        return new Phaser.Math.Vector2(position.x + width / 2, position.y + height / 2)
-    }
-
     private directionToTarget(place: Phaser.Math.Vector2, homing: Homing) : number | undefined
     {
         if(!this.keepsTarget())
             this._target = this.findTarget(place, homing)
-        return this._target && Phaser.Math.Angle.BetweenPoints(place, this._target) * Phaser.Math.RAD_TO_DEG
+        return this._target && Phaser.Math.Angle.BetweenPoints(place, placeOf(this._target)) * Phaser.Math.RAD_TO_DEG
     }
 
     /**
@@ -88,15 +79,15 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
      */
     private keepsTarget() : boolean
     {
-        return this._target?.active === true && this._launch.providers.los.isVisiblePoint(this._target.point)
+        return this._target?.active === true && this._launch.providers.los.isVisiblePoint(placeOf(this._target))
     }
 
     private findTarget(place: Phaser.Math.Vector2, { acquisitionRange }: Homing) : PhysicalEntity | undefined
     {
         const { foes, los } = this._launch.providers
-        const distanceTo = (e: PhysicalEntity) => Phaser.Math.Distance.BetweenPoints(place, e)
+        const distanceTo = (e: PhysicalEntity) => Phaser.Math.Distance.BetweenPoints(place, placeOf(e))
         return foes.all()
-            .filter(e => distanceTo(e) <= acquisitionRange && los.seesPoint(e.point, place))
+            .filter(e => distanceTo(e) <= acquisitionRange && los.seesPoint(placeOf(e), place))
             .sort((a, b) => distanceTo(a) - distanceTo(b))[0]
     }
 
@@ -147,6 +138,15 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
             ParticleHelpers.explosionRegular(this.scene, this.x, this.y)
         this.destroy()
     }
+}
+
+/**
+ * The position of the picture follows the body only after the last step of a frame.
+ */
+function placeOf({ body }: Projectile | PhysicalEntity) : Phaser.Math.Vector2
+{
+    const { position, width, height } = body as Phaser.Physics.Arcade.Body
+    return new Phaser.Math.Vector2(position.x + width / 2, position.y + height / 2)
 }
 
 export interface Homing

@@ -16,6 +16,7 @@ const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
 const { Navigation } = require('../src/utilities/Navigation.ts')
 const { Projectile } = require('../src/entities/Projectile.ts')
 const { Damage } = require('../src/rules/damage.ts')
+const Weapons = require('../src/entities/templates/Weapons.ts')
 
 // A tank without shield has 0 % shield, not NaN.
 assert.strictEqual(new ClampedNumber(0).percentage, 0)
@@ -140,15 +141,17 @@ assert.deepStrictEqual([piercing.destroyed, piercing.canHit(foe), piercing.canHi
 assert(shot({ pierces: true, pierceHitsContinuously: true }).canHit(foe))
 
 // Homing missiles turn to the nearest enemy that they can see, and keep it for as long as the team sees it.
-const enemyAt = (x, y) => ({ active: true, x, y, point: new Point(x, y) })
+// The pictures are somewhere else, because only the places of the bodies count.
+const body = (x, y) => ({ position: new Point(x, y), width: 0, height: 0 })
+const enemyAt = (x, y) => ({ active: true, x: 2000, y: -2000, point: new Point(2000, -2000), body: body(x, y) })
 const [hidden, near, far] = [enemyAt(100, 0), enemyAt(0, 300), enemyAt(0, -500)]
 const [unseenByMissile, unseenByTeam] = [new Set([hidden]), new Set()]
-const seen = (set, point) => ![...set].some(e => e.point.equals(point))
+const seen = (set, point) => ![...set].some(e => e.body.position.equals(point))
 const foes = [far, hidden, near]
 const providers = { foes: { all: () => foes }, los: { seesPoint: from => seen(unseenByMissile, from), isVisiblePoint: point => seen(unseenByTeam, point) } }
 const missile = Object.assign(Object.create(Projectile.prototype), {
     _template: { stages: [{ from: 0, turnRate: 80 }], homing: { acquisitionRange: 1000 }, range: 1200, innerRotationSpeed: 0 }, _launch: { position: new Point(0, 0), providers },
-    _flight: { speed: 450, direction: 0, age: 0, way: 0 }, body: { position: new Point(0, 0), width: 0, height: 0 }, setAngle() {}, setVelocity() {}
+    _flight: { speed: 450, direction: 0, age: 0, way: 0 }, x: 0, y: 900, body: body(0, 0), setAngle() {}, setVelocity() {}
 })
 const targetOfMissile = () => {
     missile.step(1 / 60)
@@ -163,6 +166,28 @@ assert.strictEqual(targetOfMissile(), far)
 far.active = false
 foes.shift()
 assert.strictEqual(targetOfMissile(), undefined)
+// Only within its range for choosing one.
+foes.push(enemyAt(1001, 0))
+assert.strictEqual(targetOfMissile(), undefined)
+foes.push(enemyAt(999, 0))
+assert.strictEqual(targetOfMissile(), foes.at(-1))
+
+// How weapons spread what they launch: places beside each other, a fan, or directions by chance.
+function launches(weapon) {
+    const launched = []
+    // A single shot, because the later ones need a timer of the scene.
+    weapon.shotsPerTrigger = 1
+    weapon.projectile = { instantiate: (_, launch) => launched.push(launch) }
+    weapon.trigger(undefined, undefined, () => new Point(100, 200), () => 90, undefined, 1e6, { active: true })
+    return launched.map(({ position: { x, y }, direction }) => [x, y, direction].map(value => Math.round(value * 1000) / 1000))
+}
+assert.deepStrictEqual(launches(new Weapons.LightMultiLaser()), [[110, 200, 90], [100, 200, 90], [90, 200, 90]])
+assert.deepStrictEqual(launches(new Weapons.SpreadLaser()), [60, 75, 90, 105, 120].map(direction => [100, 200, direction]))
+const { random } = Math, chances = [0, 0.5, 0.9]
+let draws = 0
+Math.random = () => chances[draws++]
+assert.deepStrictEqual(launches(new Weapons.Shotgun()), [75, 90, 102].map(direction => [100, 200, direction]))
+Math.random = random
 
 const Step = 2
 /** Every place that the centre of a square body can get to from the given points, on a grid of 2 px. */

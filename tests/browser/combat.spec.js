@@ -294,7 +294,13 @@ test('a bolt ends at its range, and a missile that circles after twice of it', r
         }
         launch(LightLaser, 100, [])
         // Its target always stays at its left, so it flies in a circle with a radius of 322 px.
-        const beside = { active: true, get x() { return circling.body.center.x + 100 * Math.sin(circling.rotation) }, get y() { return circling.body.center.y - 100 * Math.cos(circling.rotation) }, get point() { return { x: this.x, y: this.y } } }
+        const beside = {
+            active: true,
+            get body() {
+                const { body: { center }, rotation } = circling
+                return { position: { x: center.x + 100 * Math.sin(rotation), y: center.y - 100 * Math.cos(rotation) }, width: 0, height: 0 }
+            }
+        }
         const circling = launch(SmallMissile, 860, [beside])
     })
     await game.run(7000)
