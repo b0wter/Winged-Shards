@@ -2,7 +2,7 @@
 
 - **Lane:** foundation
 - **Depends on:** F-01, F-02. Not on F-03: it can be built with or without the barrier
-- **Status of the design:** agreed. The user has not confirmed the assumptions at the end of this file yet, nor answered the open questions there
+- **Status of the design:** agreed. The user has not confirmed the assumptions at the end of this file yet
 
 ## Goal
 
@@ -19,17 +19,19 @@ For attackers it is the mirror image: **which side do we open, and do we all aim
 
 ## What exists
 
-The state of the code after step 1. In the rest of this file, "today" means the game before F-04: one pool for the hull and double damage in the rear.
+The state of the code after step 3. In the rest of this file, "today" means the game before F-04: one pool for the hull and double damage in the rear.
 
 | Now | Source |
 | --- | --- |
 | Damage goes shield, hull on the side that is hit, structure. What one layer does not absorb hits the next one in the same hit | `takeHit` in `src/rules/damage.ts` |
-| Every side of every player tank and enemy has its own points. A hit does the same damage on all of them | the values: `hull` in `src/entities/templates/Tanks.ts` and `Enemies.ts` |
+| Every side of every player tank and enemy has its own points. At the same angle, a hit does the same damage on all of them | the values: `hull` in `src/entities/templates/Tanks.ts` and `Enemies.ts` |
+| Flat hits do less damage (R12), but nothing shows it | `angleFactor` in `src/rules/damage.ts` |
 | The edge of the hit area that a shot enters makes a hit a front, left, right or rear hit (R1) | `contact` in `src/rules/shots.ts` |
 | Structure damage to a player's tank can destroy one piece of equipment. The chance is the structure lost by the hit / maximum, and every piece is as likely as the others | `takeDamage` in `src/entities/Player.ts` |
 | Shield, all four sides, structure and heat of a player survive a room change. Enemies keep theirs because rooms that the team has left only sleep | `PlayerState` in `src/entities/Player.ts` |
 | Equipment can raise the maximum of all sides, but none does. None can repair them (R8) | `hullPoints` in `src/rules/damage.ts`, `src/entities/StatusChanges.ts` |
-| The bars show one hull bar (300 x 24 px) with the side that has the lowest share. At the tank, only the orange bar at the rear says something about sides. It flashes for hits in the rear, with a burst | `src/interface/PlayerPlate.ts`, `_rearBar` in `src/entities/PhysicalEntity.ts` |
+| The bars show a drawing of the tank that turns with it: four sides, and the shield as a box. Next to it stand the bar of the structure and a list with names: Shield, Front, Left, Rear, Right | `src/interface/TankPlate.ts`, `PlayerPlate.ts` |
+| At the tank, the orange bar at the rear flashes for hits in the rear, and a burst appears for every hit that takes structure. The four strokes only show with `?debug` in the development version | `_rearBar` in `src/entities/PhysicalEntity.ts`, `hit` in `Projectile.ts`, `src/helpers/HullStrokes.ts` |
 
 ## Rules
 
@@ -187,7 +189,12 @@ Simple shapes, no new pictures. The colours of a side: **green** above 50 % of i
 
 - **The orange bar at the rear** stays as F-01 describes it, also its white flash for hits in the rear that get through the shield. It shows where the fewest points are, and that a hit has landed there.
 - **The burst** at the point of impact, today for hits in the rear, now appears for every hit that takes structure, from any side, and only for those. Structure is only hit through a broken side (R3), so a burst always means "this side is open".
-- **The points of the sides are not shown at the tank.** For the own tank, the drawing in the bars is enough. At an enemy, the burst is the only sign. That is enough for a light fighter, which is gone after 4 bolts. At a Bulwark it is a gap: a team that wants to aim at the same side sees nothing until that side is open, and has to remember it afterwards (open question 2).
+- **R13 The spark.** A hit that does less than 50 % because of its angle, so one flatter than 30 degrees to the edge (R12), throws a small spark. It means "that glanced off".
+  - Three to five small white particles fly from the point of impact along the edge, to where the shot was going, in a narrow fan, and are gone after 200 ms. So it differs from the burst in three ways: white and not yellow, smaller, and in one direction instead of all.
+  - Only the angle counts, not what takes the hit: it also appears when the shield takes it, because the angle counts there too. The lower damage between teammates (R9) alone makes no spark.
+  - **One hit, one sign:** a flat hit that takes structure only shows the burst. "This side is open" is the more important news. The flash of the rear bar is independent of both.
+  - None on an enemy that the player cannot see, and none for a shot that a barrier stops.
+- **The points of the sides are not shown at the tank.** For the own tank, the drawing in the bars is enough. At an enemy, the burst is the only sign of an open side. That is enough for a light fighter, which is gone after 4 bolts. For sturdier enemies, broken sides will smoke later: agreed by the user, see the backlog in [README.md](README.md).
 
 ### For testing only: four strokes
 
@@ -201,21 +208,37 @@ Simple shapes, no new pictures. The colours of a side: **green** above 50 % of i
 - **A broken side** is empty and has a red frame. When it breaks, its part blinks red for 1 s.
 - **The shield is one closed box,** because it protects all sides alike. It is 6 px thick when it is full, 3 px away from the hull, in the blue of the glow (F-01). It is measured against its own maximum and gets thinner from the outside, what is missing is dark blue. As long as there is any shield, at least 1 px stays. It is always blue, whatever its share.
   - **Without shield points,** the box is all dark blue. In the moment the shield falls to 0, the whole box flashes white for 300 ms. It only flashes again after the shield has been above 10 % of its maximum. Without this limit it would flash with every hit under fire, because the shield recharges at once.
-  - **A tank that cannot have a shield** (maximum 0: Broadsword, Claymore) has no box and no shield number. Everything else keeps its size and place. So no box and an empty box mean different things.
-- **Next to the drawing, the points left:** Shield in blue, Front, Left, Right and Rear in the colours of their filling. They do not turn. Numbers are rounded up, so "0" always means broken, or no shield left. Colours follow the exact points.
-- **A destroyed tank:** its drawing stays as it was in that moment, box and last direction included, and is dimmed with the rest of its bars (F-02).
+  - **A tank that cannot have a shield** (maximum 0: Broadsword, Claymore) has no box and no shield numbers. Everything else keeps its size and place. So no box and an empty box mean different things.
+- **Next to the drawing, the points left as a diamond:** front at the top, left and right in the middle, rear at the bottom. It does not turn, so every number has its place. A small white arrow in its middle points up and says where the front is, like the arrow of the drawing.
+
+  ```
+            100  200
+      75  200   ^   75  200
+             20  200
+  [         35 / 35         ]   structure
+  ```
+
+  - **In each place, armour first, shield behind it.** The armour is larger and bold, in the colour of its filling. The shield is smaller, not bold, in its blue. A gap of 8 px separates them, no slash: in the bars, "35 / 35" means what is left and the maximum.
+  - **A shield without zones** shows its one value in all four places.
+  - **The gap stays where it is** when a number gets shorter: the armour ends in front of it, the shield starts behind it. A tank that cannot have a shield only shows the armour, centred in its place.
+  - Numbers are rounded up, so "0" always means broken, or no shield left. Colours follow the exact points. There are no names any more and no line of its own for the shield.
+- **A destroyed tank:** its drawing and numbers stay as they were in that moment, box and last direction included, and are dimmed with the rest of its bars (F-02). "TANK DESTROYED" stands over the bar of the structure, which is at 0 anyway, and covers neither drawing nor diamond. "NO GAMEPAD, PRESS A BUTTON" stands in the same place. It is longer and may cover the lower end of the heat and the weapons, because that tank cannot fire.
 - The drawing follows the points in both directions. So it will also show what a repair would fill, once there are repairs.
 
 The places are the same for one to three players. x is the start of the player's bars (F-02):
 
-| Part | From x | From y | Size |
+| Part | x | From y | Size |
 | --- | --- | --- | --- |
-| Drawing | x | 992 | 88 x 88 px. It stays inside this circle when it turns (the corners of the box are 43 px from the centre) |
-| Shield: name and number | x + 98 | 994 | 18 px high, name small and grey, number bold |
-| Bar of the structure, with its numbers as today | x + 98 | 1016 | 200 x 22 px |
-| Front and Left | x + 98 and x + 200 | 1042 | as the shield |
-| Rear and Right | x + 98 and x + 200 | 1061 | as the shield |
+| Drawing | from x | 992 | 88 x 88 px. It stays inside this circle when it turns (the corners of the box are 43 px from the centre) |
+| Front | middle of the gap at x + 198 | 993 | row of 21 px, armour 17 px bold, shield 15 px |
+| Left and right | middle of the gap at x + 144 and x + 252 | 1014 | the same |
+| Rear | middle of the gap at x + 198 | 1035 | the same |
+| Arrow of the diamond | middle at x + 198 | in the middle row | 10 x 7 px |
+| Bar of the structure, with its numbers as today | from x + 98 | 1057 | 200 x 22 px |
+| "TANK DESTROYED", "NO GAMEPAD, PRESS A BUTTON" | from x + 98 | 1057 | 22 px high, text 18 px bold |
 | Heat, barrier, abilities, weapons, strip of the player | as today | as today | as today |
+
+With 17 px, "1000  200" of the test tank is 76 px wide, so left and right keep 30 px between them for the arrow and end at x + 283.
 
 The box replaces the bar of the shield. **88 px is all there is:** above y = 992 the floor of the rooms begins, and at 1080 the screen ends. Player 2 starts right above the drawing in rooms 2, 3 and 5, but that tank ends at y = 982 and is not covered.
 
@@ -226,13 +249,13 @@ The rules and the damage are noted there since step 1. Still to be noted:
 | Rule or criterion | Change |
 | --- | --- |
 | With step 1c: numbers of shots, times and points per hit in F-01 and F-02 | hold for hits at a right angle (R12) |
-| With step 3: F-01, feedback and its criterion | the burst comes for every hit on the structure, from any side, and not for hits in the rear that only take hull points. The bar and its flash stay |
+| With step 4: F-02, "TANK DESTROYED" and "NO GAMEPAD" across the bars | they stand over the bar of the structure |
 
 ## Out of scope
 
 - Equipment that belongs to a side and is lost with it. A likely next step, because hardpoints already have a position.
 - Repair, armour plates or other equipment for the hull, moving points between sides.
-- **Shields per side:** wanted by the user, later. Nothing is built for them now, but the side of a hit has to be known before the shield is calculated, so that the order of R3 can stay. The glow would then have to show four sides. The user has already decided how the bars show such a shield: the same box, but open at the corners, with one piece each for front, left, right and rear. Every piece is measured against its own maximum and has a thickness of its own.
+- **Shields per side:** wanted by the user, later. Nothing is built for them now, but the side of a hit has to be known before the shield is calculated, so that the order of R3 can stay. The glow would then have to show four sides. The user has already decided how the bars show such a shield: the same box, but open at the corners, with one piece each for front, left, right and rear. Every piece is measured against its own maximum and has a thickness of its own. In the diamond, every place then shows the shield of its own side.
 - Shots that bounce off and fly on, and any chance in R12.
 - Structure per side (the user does not want it), other effects of a broken side (slower, hotter).
 - Enemies that hide a broken side, aim at one or get around a tank.
@@ -241,13 +264,14 @@ The rules and the damage are noted there since step 1. Still to be noted:
 
 ### Size
 
-Foundation lane, five steps that each leave the game playable. 0 and 1 are built:
+Foundation lane, steps that each leave the game playable. All but step 4 are built:
 
 - Step 0, **the edge:** R1 decides the side of a hit, still with front, side and rear, one pool for the hull and the rear factor of F-01.
 - Step 1, **the rules:** four sides with their points for players and enemies, kept between rooms (R1 to R11). The hull bar shows the side with the lowest share meanwhile.
 - Step 1c, **the angle:** R12, one factor in one place, so that it is easy to change or to take out again.
 - Step 2, **the bars:** the drawing that turns with the hull, with the closed box of the shield and the numbers, for up to three players.
 - Step 3, **the signs:** the burst for hits on the structure, the flash of the shield in the bars, and the four strokes for testing.
+- Step 4, **after the first look:** the numbers as a diamond, and the spark for flat hits (R13). The two do not depend on each other.
 
 ## Acceptance criteria
 
@@ -281,10 +305,14 @@ For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 3
 - [ ] Bars, place: with one, two and three players, nothing of the drawing is above y = 992 or cut off at the bottom of the screen, in any direction of the hull. Heat, barrier, abilities and weapons are where they are today, and nothing overlaps, also with 140 points and with the test tank.
 - [ ] Bars, direction: the arrow points where the front of the tank points in the room (within 2 degrees), also while turning and right after a room change. The numbers do not turn.
 - [ ] Bars, filling: a side with 100, 50 and 20 % of its own maximum is filled over 100, 50 and 20 % of the way from the centre to its edge (within 1 px), one with 1 % over 3 px. Of 100 points, 51 are green, 50 yellow, 25 red, 0 empty with a red frame. 0.4 points are shown as "1", "0" only appears on a broken side. A hit only changes the part and the number of its side.
-- [ ] Bars, shield: the box is 6 px thick with a full shield, 3 px with half of it (within 1 px), 1 px with 1 % and all dark blue at 0. Its inner edge never moves. 0.4 points are shown as "1", and it grows again while the shield recharges. There is no bar for the shield any more. Broadsword and Claymore have neither box nor shield number.
-- [ ] Bars, destroyed tank: the drawing keeps its last direction, filling and box and stays dimmed in every later room.
+- [ ] Bars, diamond: a Wasp with full points shows "50 200" at the top, "45 200" left and right, "10 200" at the bottom. A bolt that the shield takes changes the blue number in all four places, one into the left without a shield only the "45". The diamond stays as it is while the tank turns, and the gaps stay where they are when 100 becomes 99 or 9. A Broadsword shows "100", "75", "75" and "20" and nothing blue.
+- [ ] Bars, room: the test tank ("1000 200") does not reach the arrow, the drawing or the heat, with three players next to each other. In Firefox with Canvas, all numbers can be read at 1920 x 1080.
+- [ ] Bars, notices: "TANK DESTROYED" covers the bar of the structure and nothing of the drawing or the diamond, and neither notice is cut off at the bottom of the screen.
+- [ ] Bars, shield: the box is 6 px thick with a full shield, 3 px with half of it (within 1 px), 1 px with 1 % and all dark blue at 0. Its inner edge never moves. 0.4 points are shown as "1", and it grows again while the shield recharges. There is no bar for the shield any more. Broadsword and Claymore have neither box nor shield numbers.
+- [ ] Bars, destroyed tank: the drawing keeps its last direction, filling and box, the diamond its numbers, and both stay dimmed in every later room.
 - [ ] Bars, flash of the shield: when bolts take the shield of a Wasp from full to 0, the box is white for 300 ms (50 ms tolerance), once. Further bolts every 0.67 s flash nothing. After the shield has recharged above 10 % and is lost again, it flashes again. A hit that leaves shield points, a room change and the start of a run flash nothing.
 - [ ] Burst: for hits on the structure from every side, on players and visible enemies. Not for a hit that only takes hull points, also not in the rear, and not on an enemy that the player cannot see.
+- [ ] R13: a bolt at 25 degrees to the edge throws a spark, one at 35 degrees does not, on the shield as on the hull, on players and visible enemies. It flies along the edge to where the bolt was going (within 20 degrees) and is gone after 250 ms. At 25 degrees into a broken side there is a burst and no spark. No spark: a teammate's bullet at a right angle, a shot that a barrier stops, an enemy that the player cannot see.
 - [ ] Bar at the rear: it is where it is today and flashes white for hits in the rear that get through the shield, and for no others.
 - [ ] Strokes: without `?debug` there are none, and in the published build there are none with it either. With it, players and visible enemies have four, in the colours of their sides, and a broken side has none, also after a room change.
 - [ ] In Firefox, the colours, the holes and the box in the bars can be told apart, next to all three player colours.
@@ -300,11 +328,12 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | --- | --- |
 | Did you turn a side away because it was weak, or drive another way round because of it? | the sides, down to half of the front: they are used up earlier |
 | Did the side that you saw being hit always lose the points? | length and width of that tank (F-01 R16), by 4 px |
-| Did you know which side of a Bulwark was already open, or nearly? | a sign at the enemy (open question 2) |
+| Did you know which side of a Bulwark was already open, or nearly? | build the smoke from broken sides earlier (backlog) |
 | Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16): on their own they already let a tank last about a third longer | all sides of the player tanks, to 80 % |
 | Is getting behind an enemy still worth it, and do you still fear for your own rear? | the points of the rear, down to 0 at most. If that is not enough, the structure |
 | Did you turn a corner towards an enemy because it helps, and did you still have reasons not to (R12)? | the power of the sine, 1 to 0.5 |
-| Did a hit ever do surprisingly little, and did you know why (R12)? | the sign for flat hits (open question 1), then a lower limit of 30 % |
+| Did a hit ever do surprisingly little, and did you know why (R12)? | the spark larger (R13), then a lower limit of 30 % for the damage |
+| Can you read armour and shield of a side in the diamond without searching? | the size of the shield numbers, 15 to 17 px, then the gap, 8 to 12 px |
 | Did a glance at the drawing in the bars tell you which side to turn away? | the box of the shield, 6 to 4 px thick and 2 px away: the hull can then have 52 x 46 px |
 | Did you notice in the bars when your shield was gone (Wasp)? | the flash of the box, 300 to 600 ms. If it disturbs, leave it out |
 | Did you only turn when it mattered, instead of spinning all the time? | the sides, down to half of the front: spinning shows them half of the time |
@@ -315,11 +344,6 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | --- | --- |
 | Did you agree on a side to shoot at, or change places because one of you had a broken front? | the front of the Bulwark, 450 to 600: aiming at different sides then costs more |
 
-## Open questions
-
-1. **Should a flat hit have a sign of its own?** Nothing shows today why a hit did little. Suggestion: yes, after step 3: hits below 50 % (13 % of all, if shots came evenly from everywhere) throw a small spark along the edge.
-2. **Should an enemy show that one of its sides is broken?** Without it, "do we all aim at the same side?" depends on what the players tell each other. Suggestion: yes, later, once there are more sturdy enemies than the Bulwark: a thin trail of dark smoke from the broken side, on every tank. Only for broken sides, so that it stays one sign and not a second display of points.
-
 ## Assumptions to confirm
 
 Decided without the user, chosen so that they are easy to change.
@@ -329,8 +353,9 @@ Decided without the user, chosen so that they are easy to change.
 | 7 | Enemies have sides too, but do not act on them (R9) | they turn away their broken side: a feature of its own |
 | 10 | Flat hits also do less to the shield, because it has the shape of the hull (R12) | only armour deflects: angles then matter less for tanks with a strong shield (Wasp), and only once it is down |
 | 11 | A shot that does not move as seen from the tank does full damage (R12) | none: hardly ever happens either way |
-| 12 | The numbers stand next to the drawing and not below it, so that it can have 88 px. The user has seen the sketch | below it, in one line: the drawing then only has 72 px. Only the bars change |
+| 12 | The diamond stands next to the drawing and does not turn, front is always at the top | it turns with the tank: matches the room, but every number changes its place all the time |
 | 13 | The box of the shield flashes once when the shield is gone (the user has been told), and a tank that cannot have one has no box | no flash, or an empty box for every tank. Only the bars change |
+| 14 | A flat hit that takes structure shows the burst and no spark (R13) | both: more exact, but two signs for one hit |
 
 **Decided by the user on 27 Dec 2026:**
 
@@ -342,6 +367,8 @@ Decided without the user, chosen so that they are easy to change.
 - number 6: the structure has no directions. Shields will get them, but not in this feature (R6);
 - number 8, changed: the four strokes around every tank are a tool for testing and not part of the published game (Feedback);
 - number 9: the bars show a drawing of the tank that turns with it, split like an X, with numbers. Each side is measured against its own maximum, not against the others, because that shows how much is missing. The outer part empties first. The shield is drawn in the same style: a closed box around the tank, and for later shields with zones a box in pieces (Feedback, Out of scope);
+- the numbers in the bars stand in the shape of a diamond, armour first, shield behind it. A shield without zones shows its one value in all places (Feedback);
+- a flat hit gets a small spark (R13). A broken side smokes at the tank itself, but later (backlog);
 - the side that is actually hit takes the damage, so the edge decides (R1);
 - just to try it, the sine of the angle to that edge decides how much damage a hit does (R12);
 - this feature comes before enemies that aim ahead.

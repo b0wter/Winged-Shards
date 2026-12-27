@@ -2,7 +2,7 @@
 
 - **Lane:** normal
 - **Depends on:** F-01, F-04
-- **Status of the design:** draft (two questions open)
+- **Status of the design:** agreed
 
 ## Goal
 
@@ -85,7 +85,7 @@ Getting around a tank, aiming at a broken side or protecting the own one, reacti
 - [ ] R5, R6: a Bulwark still misses the crossing Broadsword with 10 of 10 bolts. The tests for targets, ways and distances pass with the same expectations.
 - [ ] Barrier: a Bumblebee that faces a light fighter with its barrier up and drives sideways past it at an angle loses no points while the enemy is in front of the barrier.
 
-**Scripted fights,** the same ones before and after, with the same number of runs. To report: destroyed player tanks, average life, share of the bolts that hit, by side, for each tank. Before F-04 it was 33 of 39 and 14.9 s, now it is 27 of 39 and 17.7 s. **The result should lie between the two** (question 2). The scripts do not react to being shot at, so they show the hard end: a player should do better.
+**Scripted fights,** the same ones before and after, with the same number of runs. To report: destroyed player tanks, average life, share of the bolts that hit, by side, for each tank. Before F-04 it was 33 of 39 and 14.9 s, now it is 27 of 39 and 17.7 s. **The result should lie between the two** (decision 2). The scripts do not react to being shot at, so they show the hard end: a player should do better.
 
 ## Playtest questions
 
@@ -98,10 +98,10 @@ Getting around a tank, aiming at a broken side or protecting the own one, reacti
 
 **If the game gets too hard,** the memory time comes first (1.5 s). It does not help whoever drives straight on. If that is what feels unfair, take the pause between the shots.
 
-## Open questions
+## Decided by the user
 
-1. **Should driving straight on not protect at all any more against these enemies?** Suggestion: yes. It makes the change of direction the decision, and speed alone stops being an answer. The alternative is that fast tanks are still missed at a distance: friendlier, but then the Wasp needs neither armour nor cover.
-2. **How hard should the game be with it?** Suggestion: between today and the time before F-04. Armour per side has made players last longer, and this takes a part of that back.
+1. **Driving straight on does not protect at all any more** against enemies that aim ahead. It makes the change of direction the decision, and speed alone stops being an answer.
+2. **The game gets harder than today, but not harder than before F-04.** Armour per side has made players last longer, and this takes a part of that back.
 
 ## Assumptions
 
