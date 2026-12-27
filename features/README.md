@@ -27,7 +27,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **Shots at walls**: the box of a shot does not turn with it either, so a bolt that flies downwards is stopped by a wall up to 11 px beside it. Seen in the code, not yet in the game.
 - **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. After that, only its barrier (F-03) is left. Stays that way until there are supply stops, see "Ideas for later".
-- **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user has to say whether that is meant as a shortcut.
+- **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user leaves it like that for now (27 Dec 2026).
 - **Doorway in room 1**: the walkable area of the enemies does not seem to cover the whole doorway at x 1568 to 1664. For moments they find no route to a player there.
 - C17, C18, C20, C21, C23 to C25, C27, C32 to C34 and C36 to C39, lower severity.
 
