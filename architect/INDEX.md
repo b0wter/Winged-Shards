@@ -12,6 +12,7 @@ The state of the code before this workflow is described in [the architecture rev
 | [F-02](../features/F-02-local-coop.md) Local co-op | [F-02-local-coop.md](F-02-local-coop.md) | accepted | [ADR-001](ADR-001-game-rules.md), [ADR-002](ADR-002-input.md) |
 | [F-03](../features/F-03-barrier.md) Barrier | [F-03-barrier.md](F-03-barrier.md) | accepted. The user agreed to our own hit detection, only the assumptions 5 to 7 are still open | [ADR-001](ADR-001-game-rules.md) |
 | [F-04](../features/F-04-armour-per-side.md) Armour per side | [F-04-armour-per-side.md](F-04-armour-per-side.md) | accepted | [ADR-001](ADR-001-game-rules.md) |
+| [F-06](../features/F-06-enemies-aim-ahead.md) Enemies aim ahead | [F-06-enemies-aim-ahead.md](F-06-enemies-aim-ahead.md) | accepted | [ADR-001](ADR-001-game-rules.md) |
 
 ## Decisions
 

@@ -76,6 +76,9 @@ for(const angle of [0, 30, 90, 170, -100]) {
                 const met = contact(flight(move(place(point), degrees, -100), degrees, 101), still(centre), angle, broadsword, 9)
                 expectSide(met?.side, side, `${steep} degrees`)
                 expectAngle(met, steep, side)
+                // R13: along the edge to where the shot goes, so the same angle lies between both directions.
+                if(steep < 90)
+                    assert(Math.abs(Math.cos((met.along - degrees - angle) * Math.PI / 180) - Math.cos(steep * Math.PI / 180)) < 1e-9, `${side} at ${steep} degrees, hull at ${angle}: along ${met.along}`)
             }
 
     // Both move. The bolt is level with the edge of the side at time 0, and 2.5 px in front of the front edge.

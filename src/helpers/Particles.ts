@@ -39,6 +39,19 @@ export abstract class ParticleHelpers
         setTimeout(() => particles.destroy(), lifespan * 2)
     }
 
+    /**
+     * For a flat hit: a few white particles in a narrow fan.
+     * @param direction In degrees.
+     */
+    public static spark(scene: Phaser.Scene, x: number, y: number, direction: number)
+    {
+        const lifespan = 200
+        // White already, because Canvas ignores tints.
+        const particles = scene.add.particles(x, y, '__WHITE', { speed: { min: 80, max: 220 }, angle: { min: direction - 15, max: direction + 15 }, lifespan, scale: 0.75, emitting: false })
+        particles.explode(4)
+        setTimeout(() => particles.destroy(), lifespan * 2)
+    }
+
     public static explosionBigWith(scene: Phaser.Scene, x: number, y: number, scale: number, texture: string, lifespan: number, speed: number)
     {
         const particles = scene.add.particles(

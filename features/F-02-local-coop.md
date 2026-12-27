@@ -114,7 +114,9 @@ All values are hypotheses.
 | Heavy autocannon | 6.4 s | 0.5 s |
 | Multi Laser | 20 s | 5.0 s |
 
-**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. From 200 px, one salvo at the centre of a Bulwark is only enough within 31 degrees of straight behind (F-04 R1), so at most 104 px beside that line. So there is a safe spot, but it is close to the line and has to be driven to.
+These times, and all numbers of bullets and points per hit in this file, hold for hits at a right angle. Flatter hits do less ([F-04 R12](F-04-armour-per-side.md)).
+
+**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. From 200 px, one salvo at the centre of a Bulwark is only enough within about 27 degrees of straight behind (F-04 R1 and R12), so at most about 90 px beside that line. So there is a safe spot, but it is close to the line and has to be driven to.
 
 **Difficulty.** Two or three players meet the same enemies as one. The rooms get easier, which is accepted: rooms and enemies are test material.
 
@@ -124,8 +126,8 @@ All values are hypotheses.
 - **Whose tank:** the lines on hull and turret and the ring from F-01 have the player's colour, as today.
 - **Aim on a gamepad:** there is no mouse pointer, so a small cross (8 px, player colour) shows where the player aims, 300 px from the tank. The ring from F-01 shows where the turret points, at the same distance. Near the edge of the room both come closer: they stay on their line, but never less than 32 px from the edge of the room, where the bars do not cover them. Only the drawing changes, not the aim. The ring of player 1 stays as in F-01.
 - **Bars:** with two or more players, a strip in the player's colour (6 px wide, as high as the bars) stands left of each player's bars. The place belongs to the player number and never changes.
-- **Destroyed tank:** its bars stay in every room, dimmed to 30 %, with "TANK DESTROYED" across them.
-- **Lost gamepad:** "NO GAMEPAD, PRESS A BUTTON" across the bars.
+- **Destroyed tank:** its bars stay in every room, dimmed to 30 %, with "TANK DESTROYED" over the bar of the structure ([F-04](F-04-armour-per-side.md)).
+- **Lost gamepad:** "NO GAMEPAD, PRESS A BUTTON" in the same place.
 - **Exit:** while some but not all players that count are in an exit, it shows how many, for example "1 / 2". If all of them have been in it for 3 s without a break and it does not work because nobody has been 64 px away (R16), the same sign says in two lines "DRIVE OUT / AND BACK IN". The 3 s keep it from appearing at every arrival, the two lines keep it on the screen at the exits near the edge.
 - **Enemy target:** no sign of its own. Enemies face their target.
 

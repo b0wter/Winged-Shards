@@ -4,7 +4,7 @@ import PhysicalEntity from '~/entities/PhysicalEntity'
 import { Projectile } from '~/entities/Projectile'
 import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
-import { FriendlyFireFactor, angleFactor } from '~/rules/damage'
+import { FriendlyFireFactor } from '~/rules/damage'
 import { Vector } from '~/rules/movement'
 import { Contact, Path, contact, crossing } from '~/rules/shots'
 
@@ -80,7 +80,7 @@ export default class RoomShots
                     met.stop(shot, damageFactor, pointAt(pathOf(shot), at))
             }
             else if(shot.canHit(tank))
-                shot.hit(tank, met.side, damageFactor * angleFactor(met.angle))
+                shot.hit(tank, met, damageFactor)
         }
     }
 }

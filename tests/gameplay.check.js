@@ -105,16 +105,17 @@ const [me, friend, foe] = [target('me', 'players'), target('friend', 'players'),
 assert.deepStrictEqual([me, friend, foe].map(e => shot().canHit(e)), [false, false, true])
 assert.deepStrictEqual([me, friend, foe].map(e => shot({ _friendlyFire: true }).canHit(e)), [false, true, true])
 
+const straight = { side: 'front', angle: 90, along: 0 }
 // A hit deals its damage and ends the shot. The friendly fire factor only applies to that hit.
 const regular = shot()
-regular.hit(foe, 'front')
+regular.hit(foe, straight)
 assert(foe.taken === 20 && regular.destroyed)
-shot({ _friendlyFire: true }).hit(friend, 'front', 0.33)
+shot({ _friendlyFire: true }).hit(friend, straight, 0.33)
 assert(Math.abs(friend.taken - 6.6) < 1e-9)
 
 // A piercing shot continues, but hits every target once.
 const piercing = shot({ _pierces: true })
-piercing.hit(foe, 'front')
+piercing.hit(foe, straight)
 assert.deepStrictEqual([piercing.destroyed, piercing.canHit(foe), piercing.canHit(target('other', 'enemies'))], [undefined, false, true])
 assert(shot({ _pierces: true, _pierceHitsContinuously: true, piercedEnemyIds: [] }).canHit(foe))
 

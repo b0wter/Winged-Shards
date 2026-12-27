@@ -4,7 +4,7 @@ const [green, yellow, red] = ['#3fae2a', '#e0b020', '#d83a2e']
 
 /** What the drawing of a tank and its numbers show. The filling is in px from the centre, a broken side has none. */
 const tankOf = (game, player = 0) => game.page.evaluate(player => {
-    const { drawing, box, shieldNumber, fillings, frames, numbers } = game.scene.getScene('HudScene').plates[player].tankPlate
+    const { drawing, box, shieldNumbers, fillings, frames, numbers } = game.scene.getScene('HudScene').plates[player].tankPlate
     const hex = color => '#' + color.toString(16).padStart(6, '0')
     const side = (name, length) => ({
         text: numbers[name].text, color: numbers[name].style.color,
@@ -14,7 +14,8 @@ const tankOf = (game, player = 0) => game.page.evaluate(player => {
     return {
         angle: drawing.angle, alpha: drawing.alpha,
         sides: { front: side('front', 23), left: side('left', 20), right: side('right', 20), rear: side('rear', 23) },
-        shield: box && { text: shieldNumber.text, px: box.visible ? box.lineWidth : 0, inner: [box.width - box.lineWidth, box.height - box.lineWidth] }
+        // One text, because all four places show the same.
+        shield: box && { text: [...new Set(Object.values(shieldNumbers).map(n => n.text))].join(' and '), px: box.visible ? box.lineWidth : 0, inner: [box.width - box.lineWidth, box.height - box.lineWidth] }
     }
 }, player)
 
@@ -186,16 +187,16 @@ for(const tank of ['Broadsword', 'Claymore'])
     test(`${tank} has neither box nor shield number`, rule, async ({ game }) => {
         await game.start(tank)
         expect((await tankOf(game)).shield).toBeUndefined()
-        expect(await game.page.evaluate(() => game.scene.getScene('HudScene').children.list.filter(c => c.text === 'Shield').length)).toBe(0)
+        expect(await game.page.evaluate(() => game.scene.getScene('HudScene').children.list.filter(c => c.style?.color === '#7dc4fb').length)).toBe(0)
     })
 
 test('the texts of the points are only drawn again when they change', rule, async ({ game }) => {
     await game.start('Hornet')
     await pacify(game)
     const drawn = await game.page.evaluate(() => {
-        const { shieldNumber, numbers } = game.scene.getScene('HudScene').plates[0].tankPlate
+        const { shieldNumbers, numbers } = game.scene.getScene('HudScene').plates[0].tankPlate
         window.drawn = 0
-        for(const text of [shieldNumber, ...Object.values(numbers)]) {
+        for(const text of [...Object.values(shieldNumbers), ...Object.values(numbers)]) {
             const update = text.updateText
             text.updateText = function() { window.drawn++; return update.call(this) }
         }
@@ -206,8 +207,13 @@ test('the texts of the points are only drawn again when they change', rule, asyn
     expect(drawn, 'a write without a change').toBe(0)
     await game.run(500)
     expect(await game.page.evaluate(() => window.drawn), 'a full shield').toBe(0)
-    await setPoints(game, 70)
-    expect(await game.page.evaluate(() => window.drawn)).toBeGreaterThan(0)
+    // While it recharges, the four texts are drawn once for every number that they show.
+    const left = () => game.page.evaluate(() => Math.ceil(room().players[0].shields))
+    await game.page.evaluate(() => { room().players[0].shields = 9.5; window.drawn = 0 })
+    await game.run(3000)
+    const numbers = await left() - 10
+    expect(numbers).toBeGreaterThan(2)
+    expect(await game.page.evaluate(() => window.drawn), `${numbers} new numbers`).toBe(4 * numbers)
 })
 
 test('the drawing points where the tank points, in every frame and room', rule, async ({ game }) => {
@@ -262,32 +268,76 @@ test('the drawing of a destroyed tank stays as it was', rule, async ({ game }) =
         await game.switchRoom(name)
         expect(await tankOf(game, 1), name).toEqual(destroyed)
     }
-    // The notice leaves the drawing free.
-    expect(await game.page.evaluate(() => { const { notice, tankPlate: { drawing } } = game.scene.getScene('HudScene').plates[1]; return notice.x - drawing.x })).toBeGreaterThanOrEqual(44)
 })
 
-test('the points of the shield and of the sides have their own place', rule, async ({ game }) => {
+test('the notices stand over the bar of the structure', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Wasp', 'Hornet')
+    await pacify(game)
+    await game.page.evaluate(() => room().players[1].kill())
+    await game.pads.disconnect(1)
+    await game.run(300)
+    const notices = await game.page.evaluate(() => game.scene.getScene('HudScene').plates.slice(1).map(({ notice, structureBar: bar }) => ({
+        text: notice.text, isVisible: notice.visible, place: [notice.x - bar.x, notice.y - bar.y, notice.height - bar.height], right: notice.width
+    })))
+    expect(notices).toMatchObject([{ text: 'TANK DESTROYED' }, { text: 'NO GAMEPAD, PRESS A BUTTON' }])
+    for(const { isVisible, place } of notices)
+        expect([isVisible, place]).toEqual([true, [0, 0, 0]])
+    expect(notices[0].right, 'covers only the bar').toBeLessThanOrEqual(200)
+})
+
+// Both browsers use another font.
+test('the points stand in two diamonds, armour inside and shield outside, and their digits do not touch', async ({ game }) => {
     // The Claymore has 140 points in front, the test tank has 1000.
     await game.startTeam('Claymore', 'TEST TEST', 'Hornet')
-    const areas = await game.page.evaluate(() => game.scene.getScene('HudScene').plates.map(({ x, parts, structureBar, heatBar, tankPlate: { drawing, shieldNumber, numbers } }) => {
-        const names = parts.filter(p => /^(Shield|Front|Left|Rear|Right)$/.test(p.text))
-        // Above and below its letters a text has a few empty px.
-        const texts = [...names, ...shieldNumber ? [shieldNumber] : [], ...Object.values(numbers)].map(t => ({ name: t.text, left: t.x, right: t.x + t.width, top: t.y - 7, bottom: t.y + 7 }))
-        const bars = [structureBar, heatBar].map(b => ({ name: b.constructor.name, left: b.x, right: b.x + b.width, top: b.y, bottom: b.y + b.height }))
-        const all = [{ name: 'drawing', left: drawing.x - 44, right: drawing.x + 44, top: drawing.y - 44, bottom: drawing.y + 44 }, ...bars, ...texts]
-        const overlaps = all.flatMap((a, i) => all.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.name} and ${b.name}`))
-        return {
-            overlaps, places: [all[0].left - x, all[0].top, structureBar.x - x, structureBar.y, structureBar.width, structureBar.height, heatBar.x - x, heatBar.y, heatBar.height],
-            top: Math.min(...all.map(a => a.top)), bottom: Math.max(...all.map(a => a.bottom))
+    const look = () => game.page.evaluate(() => game.scene.getScene('HudScene').plates.map(({ x, structureBar, heatBar, tankPlate: { drawing, shieldNumbers, numbers } }) => {
+        // Only what is visible: a text is higher than its digits.
+        const digits = (name, text) => {
+            const { width, height } = text.canvas, { data } = text.context.getImageData(0, 0, width, height)
+            const filled = Array.from({ length: width * height }, (_, i) => [i % width, Math.floor(i / width)]).filter(([px, py]) => data[(py * width + px) * 4 + 3] > 60)
+            const [columns, rows] = [filled.map(([px]) => px), filled.map(([, py]) => py)], left = text.x - text.displayOriginX - x, top = text.y - text.displayOriginY
+            return { name, text: text.text, left: left + Math.min(...columns), right: left + Math.max(...columns) + 1, top: top + Math.min(...rows), bottom: top + Math.max(...rows) + 1 }
         }
+        const texts = [['armour', numbers], ['shield', shieldNumbers ?? {}]].flatMap(([kind, sides]) => Object.entries(sides).map(([side, text]) => digits(`${kind} ${side}`, text)))
+        const { x: arrowX, y: arrowY, width, height } = game.scene.getScene('HudScene').children.list.find(c => c.type === 'Triangle' && c.x === x + 198)
+        const area = (name, left, top, width, height) => ({ name, left: left - x, right: left - x + width, top, bottom: top + height })
+        const fixed = [
+            area('drawing', drawing.x - 44, drawing.y - 44, 88, 88), area('arrow', arrowX - width / 2, arrowY - height / 2, width, height),
+            ...[structureBar, heatBar].map(b => area(b.constructor.name, b.x, b.y, b.width, b.height))
+        ]
+        const all = [...fixed, ...texts], distance = (a, b) => Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom)
+        return { fixed, texts, structure: digits('structure', structureBar.text), close: texts.flatMap(a => all.filter(b => b !== a && distance(a, b) < 2).map(b => `${a.name} and ${b.name}`)) }
     }))
-    expect(areas).toHaveLength(3)
-    for(const { overlaps, places, top, bottom } of areas) {
-        expect(overlaps).toEqual([])
-        expect(places).toEqual([0, 992, 98, 1016, 200, 22, 303, 998, 78])
-        expect(top).toBeGreaterThanOrEqual(992)
-        expect(bottom).toBeLessThanOrEqual(1080)
+    const middles = {
+        'armour front': [198, 1013], 'armour left': [158, 1027], 'armour right': [238, 1027], 'armour rear': [198, 1041],
+        'shield front': [198, 999], 'shield left': [124, 1027], 'shield right': [272, 1027], 'shield rear': [198, 1055]
     }
+    const expectPlaces = (tanks, points) => tanks.forEach(({ fixed, texts, structure, close }, i) => {
+        expect(close, `player number ${i}`).toEqual([])
+        // On its bar, at most 1 px over the lower border (Chromium).
+        expect(structure.top).toBeGreaterThanOrEqual(1065)
+        expect(structure.bottom).toBeLessThanOrEqual(1078)
+        expect(fixed.map(({ name, left, right, top, bottom }) => [name, left, top, right - left, bottom - top])).toEqual([
+            ['drawing', 0, 992, 88, 88], ['arrow', 193, 1023.5, 10, 7], ['StructureBar', 98, 1063, 200, 16], ['HeatBar', 303, 998, 64, 78]
+        ])
+        const { shield, ...armour } = points[i]
+        expect(Object.fromEntries(texts.map(t => [t.name, t.text]))).toEqual(Object.fromEntries(Object.keys(armour).flatMap(side => [[`armour ${side}`, armour[side]], ...shield ? [[`shield ${side}`, shield]] : []])))
+        for(const { name, left, right, top, bottom } of texts) {
+            const [x, y] = middles[name]
+            // A "1" is not in the middle of its own width.
+            expect(Math.abs((left + right) / 2 - x), `${name}, across`).toBeLessThanOrEqual(1.5)
+            expect(Math.abs((top + bottom) / 2 - y), `${name}, down`).toBeLessThanOrEqual(1.5)
+            expect(top).toBeGreaterThanOrEqual(992)
+        }
+    })
+    expectPlaces(await look(), [{ front: '140', left: '85', right: '85', rear: '30' }, { front: '1000', left: '1000', right: '1000', rear: '500', shield: '200' }, { front: '100', left: '80', right: '80', rear: '35', shield: '100' }])
+    // Shorter numbers stay in the middle, and turning moves nothing.
+    await game.page.evaluate(() => {
+        room().players.forEach(p => { setHull(p, { front: 99, left: 9, right: 6, rear: 0 }); p.setAngle(130) })
+        room().players.slice(1).forEach(p => { p.updateEquipment = () => undefined; p.shields = 8 })
+    })
+    await game.run(100)
+    const short = { front: '99', left: '9', right: '6', rear: '0' }
+    expectPlaces(await look(), [short, { ...short, shield: '8' }, { ...short, shield: '8' }])
 })
 
 test.describe('on the screen', () => {
@@ -323,13 +373,24 @@ test.describe('on the screen', () => {
                 const right = Array.from({ length: 44 }, (_, i) => [44 + i, 40]), up = Array.from({ length: 44 }, (_, i) => [44, 43 - i]), down = Array.from({ length: 44 }, (_, i) => [44, 44 + i])
                 const all = Array.from({ length: 88 * 88 }, (_, i) => [i % 88, Math.floor(i / 88)])
                 const far = all.filter(([x, y]) => isLike(at(x, y), 125, 196, 251) || isLike(at(x, y), 255, 255, 255)).map(([x, y]) => Math.hypot(x - 43.5, y - 43.5))
+                // Where the arrows are white: beside the box of the drawing, and in the middle of the diamond by row.
+                const isWhite = (x, y) => isLike(at(x, y), 255, 255, 255)
+                const arrow = all.filter(([x, y]) => isWhite(x, y)).map(([x]) => x - 44)
+                context.drawImage(image, -(32 + 198 - 44), -992)
+                const diamond = context.getImageData(0, 0, 88, 88).data
+                const rows = Array.from({ length: 9 }, (_, i) => 31 + i).map(y => Array.from({ length: 14 }, (_, i) => 37 + i).filter(x => diamond[at(x, y)] > 128).length).filter(width => width > 0)
                 return {
-                    front: reach(right, 224, 176, 32), left: reach(up, 224, 176, 32), right: reach(down, 63, 174, 42),
+                    arrow, rows, front: reach(right, 224, 176, 32), left: reach(up, 224, 176, 32), right: reach(down, 63, 174, 42),
                     box: [count(right, 125, 196, 251), count(up, 125, 196, 251), count(down, 125, 196, 251)], farthest: Math.max(...far)
                 }
             }, screenshot)
         }
-        const { front, left, right, box, farthest } = await pixels()
+        const { front, left, right, box, farthest, arrow, rows } = await pixels()
+        expect(arrow.length, 'arrow').toBeGreaterThan(10)
+        expect(Math.min(...arrow), 'the arrow is at the front').toBeGreaterThan(29)
+        expect(rows.length, 'arrow of the diamond').toBeGreaterThan(4)
+        expect(rows, 'it points up').toEqual([...rows].sort((a, b) => a - b))
+        expect(rows.at(-1)).toBeGreaterThan(rows[0] + 4)
         expect(Math.abs(front - 11.5), `front ${front}`).toBeLessThanOrEqual(1)
         expect(Math.abs(left - 10), `left ${left}`).toBeLessThanOrEqual(1)
         expect(Math.abs(right - 20), `right ${right}`).toBeLessThanOrEqual(1)
