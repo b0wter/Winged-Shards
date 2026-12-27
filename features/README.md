@@ -46,6 +46,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, weapons and projectiles**: a weapon only launches a projectile, and how it flies belongs to the projectile itself (speed, engine, steering). This has to be a proper abstraction and no special case for one weapon. It comes before the planned new weapons: a swarm of missiles, a rocket that ignites later, a weapon that charges, and recoil. (no feature yet)
 - **27 Dec 2026, bars after playing**: the diamonds can be read, but the shield has to be bigger in the turning drawing. (F-04)
 - **27 Dec 2026, numbers as a diamond**: the points in the bars stand in the shape of a diamond, because that is easier to read. Changed after a first look: the armour is the inner diamond, the shield the outer one around it (before: armour and shield next to each other in every place). A shield without zones shows its one value in all four places. (F-04)
 - **27 Dec 2026, flat hits spark**: a hit that does little damage because of its angle gets a small spark along the edge. (F-04)
