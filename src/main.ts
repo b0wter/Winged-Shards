@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 
 import { DefeatScene } from './scenes/DefeatScene';
+import HudScene from './scenes/HudScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import TankSelectionScene from './scenes/TankSelectionScene';
 import * as Campaign01 from './scenes/campaign_01/Campaign_01';
@@ -23,7 +24,6 @@ const config: Phaser.Types.Core.GameConfig = {
 	},
 	input: {
 		keyboard: true,
-		gamepad: true,
 		mouse: true
 	},
 	/*
@@ -39,7 +39,8 @@ const config: Phaser.Types.Core.GameConfig = {
 		height: 1080,
 		autoCenter: Phaser.Scale.CENTER_BOTH
 	},
-	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Campaign01.AllRooms, ...Defense01.AllRooms ]
+	// The last scene is drawn on top.
+	scene: [ PreloadScene, DefeatScene, TankSelectionScene, ...Campaign01.AllRooms, ...Defense01.AllRooms, HudScene ]
 }
 
 export default new Phaser.Game(config)

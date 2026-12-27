@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
-import PlayerInput from './../input/PlayerInput'
+import { PlayerInput } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
 import { Damage } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
@@ -16,7 +16,6 @@ import { IInputProvider } from '~/providers/InputProvider'
 import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
-import AxisInput from '~/input/AxisInput'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
 
 export class PlayerEntity extends PhysicalEntity
@@ -26,8 +25,6 @@ export class PlayerEntity extends PhysicalEntity
         new PlayerColor(Phaser.Display.Color.HexStringToColor("#02F4FF")), 
         new PlayerColor(Phaser.Display.Color.HexStringToColor("#A7FF00"))
     ]
-
-    public get indexedEquipment() : [number, TriggeredEquipment[]][] { return [0, 1, 2, 3, 4, 5].map(i => [i, this.tank.triggeredEquipmentGroup(i).map(([e, _]) => e)]) }
 
     public get tank() { return this._state.tank }
 
@@ -43,6 +40,11 @@ export class PlayerEntity extends PhysicalEntity
      * Along the hull, negative in reverse.
      */
     private _speed = 0
+
+    /**
+     * The last aim of the input device. Without one the turret points straight ahead.
+     */
+    private _aim: PlayerInput['aim']
 
     /**
      * Relative to the hull, like the image of the turret.
@@ -110,7 +112,15 @@ export class PlayerEntity extends PhysicalEntity
     {
         if(this.active === false) return
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
-        this.handleInput(this._input.request(), t)
+        this.handleTriggers(this.requestInput(), t)
+        this.updateTurretRing()
+    }
+
+    private requestInput() : PlayerInput | undefined
+    {
+        const input = this._input.request()
+        this._aim = input?.aim ?? this._aim
+        return input
     }
 
     /**
@@ -122,14 +132,9 @@ export class PlayerEntity extends PhysicalEntity
         const others = [...this._providerCollection.players.all(), ...this._providerCollection.enemies.all()]
         this.undoMoveIntoContact(others)
 
-        const input = this._input.request()
-        const leftAxis = input?.leftAxis()
-        // Without an input device the tank rolls to a stop, and the turret stays where it is.
-        const driveInput = {
-            throttle: -(leftAxis?.vertical ?? 0),
-            steering: leftAxis?.horizontal ?? 0,
-            aim: input?.rightAxis().direction ?? this.angle + this.turretAngle
-        }
+        const input = this.requestInput()
+        // Without an input device the tank rolls to a stop and keeps its aim.
+        const driveInput = { throttle: input?.throttle ?? 0, steering: input?.steering ?? 0, aim: this._aim?.direction }
         // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
         const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, this.tank, driveInput.throttle)
 
@@ -149,6 +154,7 @@ export class PlayerEntity extends PhysicalEntity
         this._speed = 0
         this.setVelocity(0, 0)
         this.turretAngle = 0
+        this._aim = undefined
     }
 
     private updateEquipment(t, dt, x, y, angle)
@@ -161,41 +167,20 @@ export class PlayerEntity extends PhysicalEntity
         //TODO: speed bonus is not included!
     }
 
-    private handleInput(input: PlayerInput | undefined, t: number)
+    private handleTriggers(input: PlayerInput | undefined, t: number)
     {
-        if(input === undefined)
-            return;
-        this.handleTriggers(input, t)
-        this.updateTurretRing(input.rightAxis())
+        const equipment = input?.triggers.flatMap((isHeld, group) => isHeld ? this.tank.triggeredEquipmentGroup(group) : []) ?? []
+        this.triggerEquipmentGroup(equipment, t)
     }
 
-    private handleTriggers(input: PlayerInput, t)
-    {
-        let groups: [TriggeredEquipment, HardPoint][][] = []
-        if(input.bumperLeft.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(0))
-        if(input.bumperRight.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(1))
-        if(input.action1.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(2))
-        if(input.action2.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(3))
-        if(input.action3.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(4))
-        if(input.action4.isDown)
-            groups.push(this.tank.triggeredEquipmentGroup(5))
-
-        this.triggerEquipmentGroup(groups.flat(), t)
-    }
-
-    private updateTurretRing(aim: AxisInput)
+    private updateTurretRing()
     {
         const direction = this.angle + this.turretAngle
-        const distance = Phaser.Math.Clamp(aim.displacement, 70, 450)
+        const distance = Phaser.Math.Clamp(this._aim?.distance ?? 0, 70, 450)
         // The position of the tank itself follows the body only after this update.
         const { center } = this.body as Phaser.Physics.Arcade.Body
         this._turretRing.setPosition(center.x + Math.cos(direction * Phaser.Math.DEG_TO_RAD) * distance, center.y + Math.sin(direction * Phaser.Math.DEG_TO_RAD) * distance)
-        this._turretRingCircle.isFilled = Math.abs(shortestTurn(direction, aim.direction)) <= 2
+        this._turretRingCircle.isFilled = Math.abs(shortestTurn(direction, this._aim?.direction ?? this.angle)) <= 2
     }
 
     public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
@@ -228,6 +213,11 @@ export class PlayerEntity extends PhysicalEntity
 }
 
 /**
+ * Key in the registry for the team of the run: a `PlayerState[]`, the index is the player number.
+ */
+export const TeamKey = "team"
+
+/**
  * Everything about a player that survives a room change: the tank with its equipment, and its condition.
  * It is created once per run. The player entities of all rooms use the same instance.
  */
@@ -237,6 +227,8 @@ export class PlayerState
     public readonly hull: ClampedNumber
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
+
+    public get indexedEquipment() : [number, TriggeredEquipment[]][] { return [0, 1, 2, 3, 4, 5].map(i => [i, this.tank.triggeredEquipmentGroup(i).map(([e, _]) => e)]) }
 
     constructor(public readonly tank: Tank)
     {

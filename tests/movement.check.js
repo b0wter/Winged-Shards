@@ -69,6 +69,13 @@ for(const template of AllTemplates) {
             }
         }
 
+        // Without an aim the turret turns straight ahead and stays there, also while the hull turns.
+        let resting = { speed: 0, hull: 0, turret: 90 }
+        for(let i = 1; i * step < 4; i++) {
+            resting = drive(resting, tank, { throttle: 0, steering: 1 }, step)
+            assert(Math.abs(resting.turret - Math.max(0, 90 - turretRate * i * step)) < 1e-6, `${name}: turret without an aim at ${resting.turret}`)
+        }
+
         // F-01 R4 and R5: time and distance follow from the rates, forwards and backwards, also with half the input.
         const { maxSpeed, acceleration, braking } = template
         const changes = [

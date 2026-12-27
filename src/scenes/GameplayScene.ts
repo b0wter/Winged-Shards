@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import BaseScene from './BaseScene';
-import { PlayerEntity, PlayerState } from '~/entities/Player';
+import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player';
 import { Enemy } from '~/entities/Enemy';
-import PlayerInput from '~/input/PlayerInput';
+import { PlayerInput } from '~/rules/input';
 import { ColliderCollection } from './ColliderCollection';
-import PlayerPlate from '~/interface/PlayerPlate';
 import * as Weapons from '~/entities/templates/Weapons';
 import { Teams } from '~/entities/Teams';
 import { Projectile } from '~/entities/Projectile';
@@ -44,16 +43,15 @@ export default abstract class GameplayScene extends BaseScene
      */
     protected players: PlayerEntity[] = []
     /**
-     * Contains the individual interface for the players.
-     */
-    protected playerInterfaces: PlayerPlate[] = []
-    /**
      * Contains all active Enemy instances.
      * This collection is irrelevant for collision detection.
      */
     protected enemies: Enemy[] = []
     protected spawners: Spawner[] = []
-    protected userInputs: PlayerInput[] = []
+    /**
+     * The input device of player number 0. Undefined until the room is entered for the first time.
+     */
+    private keyboardMouse?: KeyboardMouseInput
     /**
      * Handles all collision interaction.
      */
@@ -114,7 +112,6 @@ export default abstract class GameplayScene extends BaseScene
 
     private playerProvider : IPlayerProvider = new ScenePlayerProvider(() => this.players)
     private enemyProvider : IEnemyProvider = new SceneEnemyProvider(() => this.enemies)
-    private inputProvider = (playerIndex: number) => this.userInputs[playerIndex]
     private lineOfSightProvider : ILineOfSightProvider = new SceneLineOfSightProvider(this.computeLineOfSight.bind(this), this.computeTileVisibility.bind(this))
     private tileVisiblity : boolean[][] = []
     private playerProviderCollection! : IProviderCollection
@@ -150,7 +147,6 @@ export default abstract class GameplayScene extends BaseScene
             this.navigation = new Navigation(this.navmeshLayer, 16)
             this.tilemapDefinitions.forEach(def => this.layers.push(this.createTilemapLayer(this.map, def)!))
             this.createEntities(this.map.objects)
-            this.userInputs.push(new KeyboardMouseInput(this, this.players[0]))
             this.fov = this.initFov(this.map)
             this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => {
                 this.players.forEach(p => p.step(seconds))
@@ -170,14 +166,10 @@ export default abstract class GameplayScene extends BaseScene
     resume()
     {
         console.log("Resuming a previous scene.")
-        this.userInputs.forEach(i => i.activate())
+        this.keyboardMouse?.activate()
         this.players.forEach(p => p.enterRoom())
     }
 
-    /**
-     * shortcut: the interface is placed in world coordinates and only visible with a fixed camera,
-     * move it to its own scene to show it on maps that need a moving camera.
-     */
     private get isMapLargerThanScreen()
     {
         return this.map.widthInPixels > this.scale.width || this.map.heightInPixels > this.scale.height
@@ -216,30 +208,16 @@ export default abstract class GameplayScene extends BaseScene
         return fov
     }
 
-    /**
-     * Creates an interface plate for the given player. Will also add the new plate to `existingPlates`.
-     * @param player The PlayerEntity which will be linked to this PlayerPlate instance. Is required to set the necessary callbacks.
-     * @param existingPlates Array of already existing PlayerPlates. This is required to position the new plate accordingly.
-     */
-    protected createInterface(player: PlayerEntity, existingPlates: PlayerPlate[])
-    {
-        const originOffset = new Phaser.Math.Vector2(32, 998)
-        const marginBetweenPlates = 50
-        const indexOffset = existingPlates.length > 0 ? existingPlates[existingPlates.length - 1].end + marginBetweenPlates : 0 
-        const plate = new PlayerPlate(this, originOffset.x + indexOffset, originOffset.y, player.shieldValue, player.hullValue, player.structureValue, player.heatValue, player.indexedEquipment)
-        existingPlates.push(plate)
-        return plate
-    }
-
     protected createEntities(layers: Phaser.Tilemaps.ObjectLayer[])
     {
         const playerSpawn = GameplayScene.PlayerSpawnTag
         const enemySpawn = GameplayScene.EnemySpawnTag
         const enemySpawner = GameplayScene.EnemySpawnerTag
         const layer = layers.find(x => x.name === GameplayScene.EntitiesTag)
+        const numberOfPlayers = this.team.length
         layer?.objects.forEach(x => { 
             if(x.type === playerSpawn) { 
-                if(this.players.length < this.numberOfPlayers)
+                if(this.players.length < numberOfPlayers)
                     this.players.push(this.createPlayer(x.x, x.y, 0, this.players.length));
             }
             else if(x.type === enemySpawn) {
@@ -253,7 +231,7 @@ export default abstract class GameplayScene extends BaseScene
                 const spawner = x.properties.find(p => p.value === enemySpawner)
 
                 if(playerSpawnProperty) {
-                    if(this.players.length < this.numberOfPlayers) {
+                    if(this.players.length < numberOfPlayers) {
                         const player = this.createPlayer(x.x, x.y, 0, this.players.length)
                         this.players.push(player);
                     }
@@ -268,16 +246,26 @@ export default abstract class GameplayScene extends BaseScene
         })
     }
 
+    private get team() { return this.registry.get(TeamKey) as PlayerState[] }
+
+    /**
+     * Undefined for a player without an input device.
+     */
+    private inputOf(playerNumber: number) : PlayerInput | undefined
+    {
+        return playerNumber === 0 ? this.keyboardMouse?.request() : undefined
+    }
+
     private createPlayer(x, y, angle: number, index: number)
     {
-        const state = this.registry.get(index.toString()) as PlayerState
-        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), state, this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputProvider(index)), this.playerProviderCollection)
+        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), this.team[index], this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputOf(index)), this.playerProviderCollection)
 
-        if(index === 0 && this.isMapLargerThanScreen) {
-            this.cameras.main.startFollow(player.body!)
+        if(index === 0) {
+            this.keyboardMouse = new KeyboardMouseInput(this, player)
+            if(this.isMapLargerThanScreen)
+                this.cameras.main.startFollow(player.body!)
         }
 
-        this.createInterface(player, this.playerInterfaces)
         player.addKilledCallback(this.onPlayerKilled.bind(this))
         return player
     }
@@ -317,7 +305,6 @@ export default abstract class GameplayScene extends BaseScene
 
     update(t: number, dt: number)
     {
-        this.userInputs.forEach(x => x.update())
         for(let i = 0; i < this.players.length; i++)
             this.players[i].update(t, dt)
 
@@ -376,7 +363,7 @@ export default abstract class GameplayScene extends BaseScene
         console.log(`Changing room to '${sceneName}'.`)
         this.leftEntranceObjective = false
         this.time.removeAllEvents()
-        this.userInputs.forEach(i => i.deactivate());
+        this.keyboardMouse?.deactivate();
         (this.scene.get(sceneName) as GameplayScene).resume()
         this.scene.switch(sceneName)
     }

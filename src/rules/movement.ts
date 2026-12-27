@@ -30,8 +30,8 @@ export interface DriveInput
     readonly throttle: number
     /** From -1 (left) to 1 (right). */
     readonly steering: number
-    /** Direction in the room. */
-    readonly aim: number
+    /** Direction in the room. Without it the turret turns straight ahead. */
+    readonly aim?: number
 }
 
 export interface Motion
@@ -51,7 +51,7 @@ export function drive(motion: Motion, values: DriveValues, input: DriveInput, se
 {
     const hull = motion.hull + values.angularSpeed * input.steering * seconds
     const maxTurn = values.turretAngularSpeed * seconds
-    const turn = shortestTurn(motion.turret, input.aim - hull)
+    const turn = shortestTurn(motion.turret, input.aim === undefined ? 0 : input.aim - hull)
     return { speed: approach(motion.speed, values, input.throttle, seconds), hull, turret: motion.turret + Math.max(-maxTurn, Math.min(maxTurn, turn)) }
 }
 

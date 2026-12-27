@@ -5,14 +5,6 @@ import { HeightLayer } from '~/utilities/HeightLayer'
 
 export default abstract class BaseScene extends Scene
 {
-    /**
-     * Number of active players. Sets the number of spawned PlayerEntities.
-     * Must not exceed 3 and should not be less than one.
-     */
-    protected get numberOfPlayers() { return this._numberOfPlayers }
-    protected set numberOfPlayers(count: number) { this._numberOfPlayers = Math.min(Math.max(0, count), 3)}
-    private _numberOfPlayers = 1
-
     constructor(name: string)
     {
         super(name)

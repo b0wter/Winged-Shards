@@ -57,7 +57,9 @@ class Game {
             // Adds a second player with the given tank and no input.
             window.addTeammate = (tank, x, y, angle) => {
                 const { template } = game.scene.getScene('TankSelectionScene').selectors.find(s => s.template.tank.modelName === tank)
-                room().registry.set('1', new (room().players[0]._state.constructor)(template.instantiate()))
+                const team = room().registry.get('team')
+                team[1] = new (team[0].constructor)(template.instantiate())
+                game.scene.getScene('HudScene').addPlate(team[1], 1)
                 const mate = room().createPlayer(x, y, angle, 1)
                 room().players.push(mate)
                 return mate

@@ -5,7 +5,7 @@ const secondRoom = 'Campaign_01_Room_002'
 /** What has to survive a room change, and what the interface shows of it. */
 const condition = game => game.page.evaluate(() => {
     const [player] = room().players, equipment = player.tank.allEquipment
-    const texts = room().children.list.filter(c => c.type === 'Text').map(c => c.text.trim())
+    const texts = game.scene.getScene('HudScene').children.list.filter(c => c.type === 'Text').map(c => c.text.trim())
     return {
         hull: player.hull,
         structure: player.structure,

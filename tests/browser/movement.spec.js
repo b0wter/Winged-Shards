@@ -186,7 +186,7 @@ for(const tank of ['Claymore', 'Wasp'])
 
         // Without an input device a tank rolls to a stop as well.
         await drive(game, ['KeyW'], 3000)
-        await game.page.evaluate(() => { room().userInputs.length = 0 })
+        await game.page.evaluate(() => { room().inputOf = () => undefined })
         expectChange('without input', await drive(game, [], 1500), maxSpeed, 0, braking)
     })
 

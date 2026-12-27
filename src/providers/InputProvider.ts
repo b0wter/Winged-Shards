@@ -1,4 +1,4 @@
-import PlayerInput from '~/input/PlayerInput';
+import { PlayerInput } from '~/rules/input';
 
 export type InputRequestType = () => PlayerInput | undefined
 

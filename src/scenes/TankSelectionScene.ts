@@ -3,10 +3,10 @@ import InterfaceScene from './InterfaceScene';
 import * as Prefits from '~/entities/templates/PrefitTanks'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants';
 import { manufacturerToString } from '~/utilities/Manufacturers';
-import PlayerInput from '~/input/PlayerInput';
+import { PlayerInput } from '~/rules/input';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
-import GamePadInput from '~/input/GamePadInput';
-import { PlayerEntity, PlayerState } from '~/entities/Player';
+import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player';
+import HudScene from './HudScene';
 import Campaign_01_Room_001 from './campaign_01/Campaign_01_Room_001';
 
 class SelectorBox
@@ -91,113 +91,75 @@ export default class TankSelectionScene extends InterfaceScene
     private readonly tankSelectorColumnCount = 7
 
     private readonly selectors : SelectorBox[] = []
-    private inputs: PlayerInput[] = []
-    private selections: number[] = []
-    private finished: boolean[] = []
-
-    private allFinished = false
+    private keyboardMouse!: KeyboardMouseInput
+    private previousInput: PlayerInput = { throttle: 0, steering: 0, triggers: [] }
+    private selection = 0
+    private isConfirmed = false
 
     constructor()
     {
         super(TankSelectionScene.SceneName)
-
-        for(let i = 0; i < this.numberOfPlayers; i++) {
-            this.selections.push(i)
-            this.finished.push(false)
-        }
     }
 
     create()
     {
         this.initGraphics()
-        this.initInput(this.numberOfPlayers)
+        this.keyboardMouse = new KeyboardMouseInput(this)
     }    
 
     update()
     {
-        if(this.allFinished === false) {
-            this.inputs.forEach(i => i.update())
-            this.updateSelections()
-            this.updateFinished()
-        }
+        if(this.isConfirmed === false)
+            this.handleInput()
         this.updateGraphics()
-        this.changeIfAllFinished()
     }
 
-    private updateSelections()
+    private handleInput()
     {
-        for(let i = 0; i < this.numberOfPlayers; i++)
-        {
-            if(this.finished[i])
-                return
+        // Holding a key counts once.
+        const input = this.keyboardMouse.request(), previous = this.previousInput
+        this.previousInput = input
 
-            function step(selections: number[], selectors: SelectorBox[], playerIndex: number, steps: number, stepSize: number) : number {
-                const currentSelection = selections[playerIndex]
-                let targetSelection = currentSelection + stepSize * steps
-                if(targetSelection < 0 || targetSelection >= selectors.length)
-                    return currentSelection
-                if(selections.includes(targetSelection))
-                    return step(selections, selectors, playerIndex, steps + Math.sign(steps), stepSize)
-                else
-                    return targetSelection
-            }
+        if(previous.steering === 0)
+            this.moveSelection(input.steering)
+        if(previous.throttle === 0)
+            this.moveSelection(-input.throttle * this.tankSelectorColumnCount)
+        // Only the keys: the first two groups are the mouse buttons.
+        if(input.triggers.some((isHeld, group) => group >= 2 && isHeld && !previous.triggers[group]))
+            this.confirm()
+    }
 
-            const leftAxis = this.inputs[i].leftAxis()
-            if(leftAxis.horizontalFirstFrameDown) {
-               this.selections[i] = step(this.selections, this.selectors, i, Math.ceil(leftAxis.horizontal), 1)
-            }
-            if(leftAxis.verticalFirstFrameDown) {
-                this.selections[i] = step(this.selections, this.selectors, i, Math.ceil(leftAxis.vertical), this.tankSelectorColumnCount)
-            }
-        }
+    private moveSelection(steps: number)
+    {
+        const target = this.selection + steps
+        if(target >= 0 && target < this.selectors.length)
+            this.selection = target
     }
 
     private updateGraphics()
     {
         this.selectors.forEach(s => s.setActiveFor(-1))
         this.selectors.forEach(s => s.setFinishedFor(-1))
-        for(let i = 0; i < this.selections.length; i++) {
-            // color for the box
-            const box = this.selectors.find(selector => selector.index === this.selections[i])
-            if(box !== undefined)
-                if(this.finished[i])
-                    box.setFinishedFor(i)
-                else
-                    box.setActiveFor(i)
-        }
+        const box = this.selectors[this.selection]
+        if(this.isConfirmed)
+            box.setFinishedFor(0)
+        else
+            box.setActiveFor(0)
     }
 
-    private updateFinished()
+    private confirm()
     {
-        for(let i = 0; i < this.numberOfPlayers; i++) {
-            if(this.inputs[i].action1.firstFrameDown || this.inputs[i].action2.firstFrameDown || this.inputs[i].action3.firstFrameDown || this.inputs[i].action4.firstFrameDown) {
-                this.finished[i] = !this.finished[i]
-            }
-        }
-    }
-
-    private changeIfAllFinished()
-    {
-        const allFinished = this.finished.reduce((a, b) => a && b)
-        if(allFinished && this.allFinished === false)
-        {
-            this.allFinished = true
-            for(let i = 0; i < this.numberOfPlayers; i++) {
-                const key = i.toString()
-                const selection = this.selections[i]
-                const selector = this.selectors[selection]
-                const template = selector.template
-                this.registry.set(key, new PlayerState(template.instantiate()))
-            }
-            setTimeout(() => {
-                this.cameras.main.fadeOut(500, 0, 0, 0, (_, progress) => {
-                    if(progress >= 0.9999) {
-                        this.scene.stop()
-                        this.scene.start(Campaign_01_Room_001.SceneName)
-                    }
-                })
-            }, 500)
-        }
+        this.isConfirmed = true
+        this.registry.set(TeamKey, [ new PlayerState(this.selectors[this.selection].template.instantiate()) ])
+        setTimeout(() => {
+            this.cameras.main.fadeOut(500, 0, 0, 0, (_, progress) => {
+                if(progress >= 0.9999) {
+                    this.scene.stop()
+                    this.scene.start(Campaign_01_Room_001.SceneName)
+                    this.scene.launch(HudScene.SceneName)
+                }
+            })
+        }, 500)
     }
 
     private initGraphics()
@@ -235,7 +197,7 @@ export default class TankSelectionScene extends InterfaceScene
         description.x = position.x - description.width / 2
         description.y = description.y - description.height
 
-        return new SelectorBox(prefit, backgroundRectangle, borderRectangle, hullImage, hullTurret, manufacturer, modelName, description, index, index < this.numberOfPlayers ? index : -1)
+        return new SelectorBox(prefit, backgroundRectangle, borderRectangle, hullImage, hullTurret, manufacturer, modelName, description, index, -1)
     }
 
     private computeTankPosition(index: number) : Phaser.Math.Vector2
@@ -243,17 +205,5 @@ export default class TankSelectionScene extends InterfaceScene
         const position = new Phaser.Math.Vector2(index % this.tankSelectorColumnCount, Math.floor(index / 7))
         const worldPosition = new Phaser.Math.Vector2(this.tankSelectorXOffset + position.x * (this.tankSelectorWidth + this.tankSelectorXMargin) + this.tankSelectorWidth / 2, this.tankSelectorYOffset + position.y * (this.tankSelectorHeight + this.tankSelectorYMargin) + this.tankSelectorHeight / 2)
         return worldPosition
-    }
-
-    private initInput(numberOfPlayers: number)
-    {
-        this.inputs.slice()
-        for(let i = 0; i < numberOfPlayers; i++)
-        {
-            if(i === 0)
-                this.inputs.push(new KeyboardMouseInput(this, undefined))
-            else
-                this.inputs.push(new GamePadInput())
-        }
     }
 }

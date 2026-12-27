@@ -1,0 +1,24 @@
+const { test, expect, rule } = require('./game')
+
+test('one set of bars serves all rooms, redraws only what changes and ends with the run', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await game.switchRoom('Campaign_01_Room_002')
+    const redrawn = await game.page.evaluate(() => {
+        const [player] = room().players, drawn = []
+        for(const { scene } of game.scene.scenes)
+            for(const bar of game.scene.getScene(scene.key).children.list.filter(c => c.type === 'Graphics' && c.draw)) {
+                const draw = bar.draw
+                bar.draw = function() { drawn.push(`${scene.key} ${this.constructor.name}`); draw.call(this) }
+            }
+        return ['shieldValue', 'hullValue', 'structureValue', 'heatValue'].map(value => {
+            player[value].current = 10
+            return drawn.splice(0).join()
+        })
+    })
+    expect(redrawn).toEqual(['HudScene ShieldBar', 'HudScene HullBar', 'HudScene StructureBar', 'HudScene HeatBar'])
+
+    await game.page.evaluate(() => room().players[0].kill())
+    await game.runUntilActive('DefeatScene')
+    await game.run(100)
+    expect(await game.page.evaluate(() => game.scene.isActive('HudScene'))).toBe(false)
+})
