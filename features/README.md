@@ -9,7 +9,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: agree to merging R16 and R17 (hit areas and the smaller body, finished on the branch `f-01-body`, playable on port 8002), confirm the architecture and the open questions 1 to 3 in the feature file |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | developer: a glow instead of the shield circle (R16), small lane; user: agree to merging R16 and R17 (hit areas and the smaller body, finished on the branch `f-01-body`, playable on port 8002), confirm the architecture and the open questions 1 and 3 in the feature file |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, confirm the architecture and the assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it (QA-03-r1-1 and r1-2 are fixed on the branch `f-01-body`), confirm the remaining assumptions in the feature file |
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | user: agree to the architecture before code is written, confirm the assumptions 5 to 9 in the feature file |
@@ -42,6 +42,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, shield**: the shield has the same collision as the hull. The circle was only the simplest way to build it and was never meant to stay. Instead, the tank glows slightly while its shield is online. (F-01 R16, F-04)
 - **27 Dec 2026, hit area is a rectangle**: instead of a circle, every tank and enemy gets a rectangle that turns with the hull and is never larger than the picture. Pixel perfect would be the ideal, but is probably too expensive for now (measured later: affordable, not decided). Replaces the round hit area. (F-01 R16, F-02, F-03)
 - **27 Dec 2026, body for driving**: square collision shapes that fit the tanks, no circles. Assumed by the designer: one square of 44 px for all that does not turn, and a contact distance of 48 px. (F-01 R17, R8)
 - **27 Dec 2026, points per side**: front, left, right and rear each have their own points, set per tank. The front keeps the points of today, so a tank has more in total. (F-04)
