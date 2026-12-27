@@ -1,7 +1,33 @@
-const { test, expect, rule } = require('./game')
+const { test, expect, firstRoom, rule } = require('./game')
+
+const [green, yellow, red] = ['#3fae2a', '#e0b020', '#d83a2e']
+
+/** What the drawing of a tank and its numbers show. The filling is in px from the centre, a broken side has none. */
+const tankOf = (game, player = 0) => game.page.evaluate(player => {
+    const { drawing, box, shieldNumber, fillings, frames, numbers } = game.scene.getScene('HudScene').plates[player].tankPlate
+    const hex = color => '#' + color.toString(16).padStart(6, '0')
+    const side = (name, length) => ({
+        text: numbers[name].text, color: numbers[name].style.color,
+        filling: fillings[name].visible ? { px: fillings[name].scale * length, color: hex(fillings[name].fillColor) } : undefined,
+        isFramed: frames[name].visible, isRed: frames[name].visible && frames[name].isFilled
+    })
+    return {
+        angle: drawing.angle, alpha: drawing.alpha,
+        sides: { front: side('front', 23), left: side('left', 20), right: side('right', 20), rear: side('rear', 23) },
+        shield: box && { text: shieldNumber.text, px: box.visible ? box.lineWidth : 0, inner: [box.width - box.lineWidth, box.height - box.lineWidth] }
+    }
+}, player)
+
+const setPoints = (game, points) => game.page.evaluate(points => setHull(room().players[0], points), points)
+const pacify = game => game.page.evaluate(() => {
+    closeExits()
+    room().enemies.slice().forEach(e => e.kill())
+})
 
 test('one set of bars serves all rooms, redraws only what changes and ends with the run', rule, async ({ game }) => {
     await game.start('Broadsword')
+    const listeners = () => game.page.evaluate(() => game.events.listenerCount('poststep'))
+    const withBars = await listeners()
     await game.switchRoom('Campaign_01_Room_002')
     const redrawn = await game.page.evaluate(() => {
         const [player] = room().players, drawn = []
@@ -15,20 +41,245 @@ test('one set of bars serves all rooms, redraws only what changes and ends with 
             return drawn.splice(0).join()
         })
     })
-    expect(redrawn).toEqual(['HudScene ShieldBar', 'HudScene HullBar', 'HudScene StructureBar', 'HudScene HeatBar'])
-
-    // Until the bars show every side, the hull bar shows the one with the lowest share. The rear of a Broadsword has 20 points.
-    const hullBar = points => game.page.evaluate(points => {
-        setHull(room().players[0], points)
-        return game.scene.getScene('HudScene').plates[0].hullBar.text.text.trim()
-    }, points)
-    expect(await hullBar()).toBe('100 / 100')
-    expect(await hullBar({ front: 60, left: 75, right: 75, rear: 15 })).toBe('60 / 100')
-    expect(await hullBar({ front: 60, left: 75, right: 75, rear: 5 })).toBe('5 / 20')
-    expect(await hullBar({ front: 60, left: 0, right: 75, rear: 5 })).toBe('0 / 75')
+    expect(redrawn).toEqual(['', '', 'HudScene StructureBar', 'HudScene HeatBar'])
 
     await game.page.evaluate(() => room().players[0].kill())
     await game.runUntilActive('DefeatScene')
     await game.run(100)
     expect(await game.page.evaluate(() => game.scene.isActive('HudScene'))).toBe(false)
+    expect(await listeners(), 'the drawing no longer turns').toBe(withBars - 1)
+})
+
+test('every side is filled by its own share, in the colour of its state', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await pacify(game)
+    const max = { front: 100, left: 75, right: 75, rear: 20 }, reach = { front: 23, left: 20, right: 20, rear: 23 }
+    for(const [share, color] of [[1, green], [0.51, green], [0.5, yellow], [0.26, yellow], [0.25, red], [0.2, red], [0.01, red]]) {
+        await setPoints(game, Object.fromEntries(Object.entries(max).map(([side, points]) => [side, points * share])))
+        const { sides } = await tankOf(game)
+        for(const [side, shown] of Object.entries(sides))
+            expect(shown, `${side} at ${share}`).toEqual({
+                text: String(Math.ceil(max[side] * share)), color, isFramed: false, isRed: false,
+                filling: { px: expect.closeTo(Math.max(3, reach[side] * share), 5), color }
+            })
+    }
+    await setPoints(game, { front: 100, left: 0.4, right: 1e-14, rear: 0 })
+    const { sides } = await tankOf(game)
+    expect(sides.left).toMatchObject({ text: '1', isFramed: false, filling: { px: expect.closeTo(3, 5) } })
+    for(const side of ['right', 'rear'])
+        expect(sides[side], side).toMatchObject({ text: '0', color: red, isFramed: true, filling: undefined })
+})
+
+test('a hit only changes its side, and a side that breaks blinks once for a second', rule, async ({ game }) => {
+    await game.start('Hornet')
+    await pacify(game)
+    const hit = (side, damage) => game.page.evaluate(async ([side, damage]) => {
+        const { Damage } = await import('/rules/damage.ts')
+        room().players[0].takeDamage(new Damage(damage, 0, 0, 0), side)
+    }, [side, damage])
+    const full = await tankOf(game)
+    await hit('left', 50)
+    const shielded = await tankOf(game)
+    expect(shielded.sides, 'the shield takes the hit').toEqual(full.sides)
+    expect(shielded.shield.text).not.toBe(full.shield.text)
+
+    await game.page.evaluate(() => { room().players[0].shields = 0 })
+    for(const side of ['front', 'left', 'right', 'rear']) {
+        const before = await tankOf(game)
+        await hit(side, 10)
+        const { sides, shield } = await tankOf(game)
+        expect(sides[side].text, side).not.toBe(before.sides[side].text)
+        expect(sides[side].filling.px, side).toBeLessThan(before.sides[side].filling.px)
+        expect({ ...sides, [side]: before.sides[side] }, side).toEqual(before.sides)
+        expect(shield.px).toBe(before.shield.px)
+    }
+
+    await setPoints(game, { front: 100, left: 80, right: 80, rear: 0 })
+    const blinks = []
+    for(let i = 0; i < 12; i++) {
+        blinks.push((await tankOf(game)).sides.rear.isRed)
+        await game.run(100)
+        // More hits on the hole do not start it again.
+        if(i === 5) await hit('rear', 1)
+    }
+    expect(blinks[0]).toBe(true)
+    expect(blinks.filter((isRed, i) => isRed && !blinks[i - 1]).length, `times that it is red: ${blinks}`).toBe(3)
+    expect(blinks[11], 'after a second').toBe(false)
+    expect((await tankOf(game)).sides.front.isRed).toBe(false)
+
+    // The drawing follows the points upwards too.
+    await setPoints(game, { front: 100, left: 80, right: 80, rear: 35 })
+    expect((await tankOf(game)).sides).toEqual(full.sides)
+})
+
+test('the box around the tank shows the shield, and only tanks with a shield have one', rule, async ({ game }) => {
+    await game.start('Hornet')
+    await pacify(game)
+    const at = share => game.page.evaluate(share => { const { shieldValue } = room().players[0]; shieldValue.current = shieldValue.max * share }, share)
+    const max = await game.page.evaluate(() => room().players[0].shieldValue.max)
+    for(const [share, px] of [[1, 6], [0.5, 3], [0.01, 1], [0.4 / max, 1], [0, 0]]) {
+        await at(share)
+        const { shield } = await tankOf(game)
+        expect(shield, `${share} of the shield`).toEqual({ text: String(Math.ceil(max * share)), px: expect.closeTo(px, 5), inner: [expect.closeTo(52, 5), expect.closeTo(46, 5)] })
+    }
+    await game.run(3000)
+    const { shield } = await tankOf(game)
+    expect(Number(shield.text), 'it recharges').toBeGreaterThan(0)
+    expect(shield.px).toBeGreaterThanOrEqual(1)
+})
+
+for(const tank of ['Broadsword', 'Claymore'])
+    test(`${tank} has neither box nor shield number`, rule, async ({ game }) => {
+        await game.start(tank)
+        expect((await tankOf(game)).shield).toBeUndefined()
+        expect(await game.page.evaluate(() => game.scene.getScene('HudScene').children.list.filter(c => c.text === 'Shield').length)).toBe(0)
+    })
+
+test('the texts of the points are only drawn again when they change', rule, async ({ game }) => {
+    await game.start('Hornet')
+    await pacify(game)
+    const drawn = await game.page.evaluate(() => {
+        const { shieldNumber, numbers } = game.scene.getScene('HudScene').plates[0].tankPlate
+        window.drawn = 0
+        for(const text of [shieldNumber, ...Object.values(numbers)]) {
+            const update = text.updateText
+            text.updateText = function() { window.drawn++; return update.call(this) }
+        }
+        const { front } = room().players[0].hull
+        front.current = front.max
+        return window.drawn
+    })
+    expect(drawn, 'a write without a change').toBe(0)
+    await game.run(500)
+    expect(await game.page.evaluate(() => window.drawn), 'a full shield').toBe(0)
+    await setPoints(game, 70)
+    expect(await game.page.evaluate(() => window.drawn)).toBeGreaterThan(0)
+})
+
+test('the drawing points where the tank points, in every frame and room', rule, async ({ game }) => {
+    await game.startTeam('Wasp', 'Broadsword')
+    // What is about to be drawn, compared with the tank in the room.
+    await game.page.evaluate(() => {
+        window.off = []
+        game.events.on('prerender', () => {
+            const r = room(), team = r.registry.get('team')
+            for(const player of r.players ?? [])
+                if(player.active) {
+                    const { drawing } = game.scene.getScene('HudScene').plates[team.indexOf(player._state)].tankPlate
+                    off.push(Math.abs((player.angle - drawing.angle + 540) % 360 - 180))
+                }
+        })
+    })
+    const largest = () => game.page.evaluate(() => ({ frames: off.length, largest: Math.max(...off.splice(0)) }))
+    for(const name of ['Campaign_01_Room_002', firstRoom]) {
+        await pacify(game)
+        const before = await tankOf(game)
+        await game.pads.sticks(0, { left: [1, 0] })
+        await game.hold('KeyD', 700)
+        await game.pads.sticks(0, {})
+        const turned = await tankOf(game)
+        expect(Math.abs(turned.angle - before.angle), 'it turns').toBeGreaterThan(45)
+        expect((await tankOf(game, 1)).angle).not.toBeCloseTo(turned.angle, 0)
+        const { frames, largest: angle } = await largest()
+        expect(frames).toBeGreaterThan(20)
+        expect(angle, `before ${name}`).toBeLessThan(2)
+        await game.switchRoom(name)
+        expect((await largest()).largest, name).toBeLessThan(2)
+    }
+})
+
+test('the drawing of a destroyed tank stays as it was', rule, async ({ game }) => {
+    await game.startTeam('Wasp', 'Hornet')
+    await pacify(game)
+    const angle = await game.page.evaluate(() => {
+        const [, mate] = room().players
+        mate.setAngle(130)
+        setHull(mate, { front: 60, left: 0, right: 20, rear: 35 })
+        mate.shieldValue.current = mate.shieldValue.max / 2
+        return mate.angle
+    })
+    await game.run(1200)
+    await game.page.evaluate(() => room().players[1].kill())
+    await game.run(100)
+    const destroyed = await tankOf(game, 1)
+    expect(destroyed).toMatchObject({ angle: expect.closeTo(angle, 1), alpha: expect.closeTo(0.3, 5), sides: { left: { isFramed: true }, front: { text: '60' } } })
+    expect(destroyed.shield.px).toBeGreaterThan(2)
+    for(const name of ['Campaign_01_Room_002', firstRoom]) {
+        await game.switchRoom(name)
+        expect(await tankOf(game, 1), name).toEqual(destroyed)
+    }
+    // The notice leaves the drawing free.
+    expect(await game.page.evaluate(() => { const { notice, tankPlate: { drawing } } = game.scene.getScene('HudScene').plates[1]; return notice.x - drawing.x })).toBeGreaterThanOrEqual(44)
+})
+
+test('the points of the shield and of the sides have their own place', rule, async ({ game }) => {
+    // The Claymore has 140 points in front, the test tank has 1000.
+    await game.startTeam('Claymore', 'TEST TEST', 'Hornet')
+    const areas = await game.page.evaluate(() => game.scene.getScene('HudScene').plates.map(({ x, parts, structureBar, heatBar, tankPlate: { drawing, shieldNumber, numbers } }) => {
+        const names = parts.filter(p => /^(Shield|Front|Left|Rear|Right)$/.test(p.text))
+        // Above and below its letters a text has a few empty px.
+        const texts = [...names, ...shieldNumber ? [shieldNumber] : [], ...Object.values(numbers)].map(t => ({ name: t.text, left: t.x, right: t.x + t.width, top: t.y - 7, bottom: t.y + 7 }))
+        const bars = [structureBar, heatBar].map(b => ({ name: b.constructor.name, left: b.x, right: b.x + b.width, top: b.y, bottom: b.y + b.height }))
+        const all = [{ name: 'drawing', left: drawing.x - 44, right: drawing.x + 44, top: drawing.y - 44, bottom: drawing.y + 44 }, ...bars, ...texts]
+        const overlaps = all.flatMap((a, i) => all.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.name} and ${b.name}`))
+        return {
+            overlaps, places: [all[0].left - x, all[0].top, structureBar.x - x, structureBar.y, structureBar.width, structureBar.height, heatBar.x - x, heatBar.y, heatBar.height],
+            top: Math.min(...all.map(a => a.top)), bottom: Math.max(...all.map(a => a.bottom))
+        }
+    }))
+    expect(areas).toHaveLength(3)
+    for(const { overlaps, places, top, bottom } of areas) {
+        expect(overlaps).toEqual([])
+        expect(places).toEqual([0, 992, 98, 1016, 200, 22, 303, 998, 78])
+        expect(top).toBeGreaterThanOrEqual(992)
+        expect(bottom).toBeLessThanOrEqual(1080)
+    }
+})
+
+test.describe('on the screen', () => {
+    test.use({ viewport: { width: 1920, height: 1080 } })
+
+    test('the drawing has the sizes it should have and stays in its circle', async ({ game }) => {
+        game.framesPerDrawing = 1
+        await game.start('Hornet')
+        await pacify(game)
+        await game.page.evaluate(() => {
+            const [player] = room().players, { shieldValue } = player
+            player.setAngle(0)
+            setHull(player, { front: 50, left: 40, right: 80, rear: 0 })
+            // Without the recharge.
+            shieldValue.current = shieldValue.max / 2
+            player.updateEquipment = () => undefined
+        })
+        // Until the blinking and the fade are over.
+        await game.run(2000)
+        const pixels = async () => {
+            const screenshot = (await game.page.screenshot()).toString('base64')
+            return game.page.evaluate(async screenshot => {
+                const image = new Image()
+                image.src = 'data:image/png;base64,' + screenshot
+                await image.decode()
+                const context = new OffscreenCanvas(88, 88).getContext('2d')
+                context.drawImage(image, -32, -992)
+                const { data } = context.getImageData(0, 0, 88, 88)
+                const isLike = (i, ...color) => color.every((c, j) => Math.abs(data[i + j] - c) < 40)
+                const at = (x, y) => (y * 88 + x) * 4
+                const count = (points, ...color) => points.filter(([x, y]) => isLike(at(x, y), ...color)).length
+                const reach = (points, ...color) => points.findLastIndex(([x, y]) => isLike(at(x, y), ...color)) + 1
+                const right = Array.from({ length: 44 }, (_, i) => [44 + i, 40]), up = Array.from({ length: 44 }, (_, i) => [44, 43 - i]), down = Array.from({ length: 44 }, (_, i) => [44, 44 + i])
+                const all = Array.from({ length: 88 * 88 }, (_, i) => [i % 88, Math.floor(i / 88)])
+                const far = all.filter(([x, y]) => isLike(at(x, y), 125, 196, 251) || isLike(at(x, y), 255, 255, 255)).map(([x, y]) => Math.hypot(x - 43.5, y - 43.5))
+                return {
+                    front: reach(right, 224, 176, 32), left: reach(up, 224, 176, 32), right: reach(down, 63, 174, 42),
+                    box: [count(right, 125, 196, 251), count(up, 125, 196, 251), count(down, 125, 196, 251)], farthest: Math.max(...far)
+                }
+            }, screenshot)
+        }
+        const { front, left, right, box, farthest } = await pixels()
+        expect(Math.abs(front - 11.5), `front ${front}`).toBeLessThanOrEqual(1)
+        expect(Math.abs(left - 10), `left ${left}`).toBeLessThanOrEqual(1)
+        expect(Math.abs(right - 20), `right ${right}`).toBeLessThanOrEqual(1)
+        box.forEach(px => expect(Math.abs(px - 3), `box ${box}`).toBeLessThanOrEqual(1))
+        expect(farthest).toBeLessThanOrEqual(44)
+    })
 })

@@ -61,6 +61,20 @@ export function angleFactor(angle: number) : number
     return Math.sin(angle * Math.PI / 180)
 }
 
+export type Condition = 'good' | 'worn' | 'weak' | 'broken'
+
+/**
+ * How much is left of a side of the hull or of the shield.
+ */
+export function condition(points: number, max: number) : Condition
+{
+    // Rounding errors can leave a tiny rest. The maximum can be 0, so the points come first.
+    if(points < 1e-9)
+        return 'broken'
+    const share = points / max
+    return share > 0.5 ? 'good' : share > 0.25 ? 'worn' : 'weak'
+}
+
 type Multipliers = Pick<Damage, 'physical' | 'energy' | 'explosion' | 'heat'>
 
 const ToShield    : Multipliers = { physical: 0.66, energy: 1.25, explosion: 0.80, heat: 0.10 }

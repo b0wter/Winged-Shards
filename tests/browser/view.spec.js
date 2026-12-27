@@ -55,7 +55,8 @@ for(const [width, height] of [[1920, 950], [1366, 640], [1000, 1000]])
             await game.start('Broadsword')
             const bottom = await game.page.evaluate(() => {
                 const canvas = window.game.canvas.getBoundingClientRect()
-                const bars = window.game.scene.getScene('HudScene').children.list.filter(c => c.type === 'Graphics' && c.width > 200)
+                const { structureBar, heatBar, tankPlate: { drawing } } = window.game.scene.getScene('HudScene').plates[0]
+                const bars = [structureBar, heatBar, { y: drawing.y, height: 44 }]
                 place(room().players[0], 900, 500)
                 room().players[0].setAngle(0)
                 return canvas.y + Math.max(...bars.map(b => b.y + b.height)) * canvas.height / window.game.scale.height

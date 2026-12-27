@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { Damage, FriendlyFireFactor, angleFactor, eachSide, hullPoints, takeHit } = require('../src/rules/damage.ts')
+const { Damage, FriendlyFireFactor, angleFactor, condition, eachSide, hullPoints, takeHit } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { Bullet } = require('../src/entities/templates/Projectiles.ts')
@@ -141,5 +141,12 @@ const salvo = (points, side) => Array.from({ length: 20 }).reduce(left => takeHi
 assert.strictEqual(salvo(salvo(enemy('bulwark'), 'front'), 'front').structure, 0)
 const split = salvo(salvo(enemy('bulwark'), 'front'), 'left')
 check([split.hull.front, split.hull.left, split.structure], [75, 0, 40])
+
+// Good above half of the maximum, weak from a quarter on. A rest from rounding is no rest, and nobody divides by a maximum of 0.
+for(const [points, max, expected] of [
+    [100, 100, 'good'], [51, 100, 'good'], [50.1, 100, 'good'], [50, 100, 'worn'], [25.1, 100, 'worn'], [25, 100, 'weak'], [0.4, 100, 'weak'],
+    [0, 100, 'broken'], [1e-14, 100, 'broken'], [0, 0, 'broken'], [10, 20, 'worn'], [11, 20, 'good']
+])
+    assert.strictEqual(condition(points, max), expected, `${points} of ${max}`)
 
 console.log('damage checks passed')

@@ -148,6 +148,7 @@ export class PlayerEntity extends PhysicalEntity
     public update(t: number, dt: number)
     {
         if(this.active === false) return
+        this._state.angle = this.angle
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         const held = this.requestInput()?.triggers
         this._silent = stillSilent(this._silent, held)
@@ -287,6 +288,11 @@ export class PlayerState
     public readonly hull: Sides<ClampedNumber>
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
+
+    /**
+     * Direction of the hull in degrees, a copy for the bars. In a room the angle of the entity counts.
+     */
+    public angle = 0
 
     /**
      * A destroyed tank stays destroyed for the rest of the run.
