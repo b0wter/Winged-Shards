@@ -144,7 +144,7 @@ A Broadsword against shots from one direction, its hull turned away from them:
 | Hits spread evenly, raw damage without R12 | 202 | 260 | 315 | 315 | 313 | 250 | 164 |
 | the same with R12 | 202 | 270 | 380 | 446 | 443 | 289 | 164 |
 
-All of this is calculated. The standing tank was measured with the same results. Measured for a Broadsword that drives to and fro along its hull, at least 1.5 s each way, in bolts (20 raw damage each, 11 when it faces the enemy):
+All of this is calculated. The standing tank was measured with the same results. Measured before F-06 for a Broadsword that drives to and fro along its hull, at least 1.5 s each way, in bolts that hit (20 raw damage each, 11 when it faces the enemy):
 
 | Hull turned by | 30 | 40 | 45 |
 | --- | --- | --- | --- |
@@ -155,11 +155,13 @@ At 30 degrees that is more than the 19 bolts of evenly spread hits. It fits if a
 
 So R12 changes three things:
 
-- **Around 30 to 40 degrees is the best angle against a single shooter:** a moving tank lasts about twice as many bolts as with its front (at 30 degrees 15.8 s instead of 6.8 s). It has a price: the hull weapons point past the target, the tank drives past it instead of at it, and an enemy somewhere else sees another angle. Circling an enemy shows it a side at a right angle and gains nothing.
+- **Around 30 to 40 degrees is the best angle against a single shooter:** a moving tank takes about twice as many hits as with its front. It has a price: the hull weapons point past the target, the tank drives past it instead of at it, and an enemy somewhere else sees another angle. Circling an enemy shows it a side at a right angle and gains nothing.
 - **A broken side may be shown, if it is flat enough.** A Broadsword without its left side, turned by 30 degrees, lasts for 258 raw damage, more than with its front alone (202). From about 35 degrees on it is worse.
 - **The jump at a corner is large.** The same shot does 98 % in the front and 17 % at the side, if it comes in at 10 degrees to the side.
 
-**If turning the tank becomes too strong,** turn the power of the sine first: with 0.5 (its square root) the 446 at 40 degrees become 375, about half of the effect, and hits at a right angle stay the same. A lower limit, for example 30 %, does not help there, because both sides are above 60 % at 40 degrees. It is the answer if flat hits feel like a mistake. Fewer points at the sides come last, because they also change every hit at a right angle. If the idea itself does not work, R12 goes: no other rule depends on it.
+**With enemies that aim ahead (F-06), the corner stays as strong:** at 30 degrees and 2 s each way, a Broadsword lasts 19.0 s against one light fighter (15.8 s before F-06), with its front 6.7 s. The best evasion, crossing with a change every 2 s, gives about 18 s. So the corner is at the upper end, level with evading, and its price is not in these numbers. **The full sine stays for the playtest:** at full strength it is easiest to notice, and the change is one value.
+
+**If turning the tank becomes too strong,** turn the power of the sine first: with 0.5 (its square root) the 446 at 40 degrees become 375, about half of the effect, and hits at a right angle stay the same. At 30 degrees to and fro, that makes about 19 instead of 24 hits and 15 instead of 19 s (calculated), so evading well is then the better answer. The spark (R13) keeps its 30 degrees in that case, although such a hit still does 71 %. A lower limit, for example 30 %, does not help there, because both sides are above 60 % at 40 degrees. It is the answer if flat hits feel like a mistake. Fewer points at the sides come last, because they also change every hit at a right angle. If the idea itself does not work, R12 goes: no other rule depends on it.
 
 ### Does the game get easier?
 
@@ -293,7 +295,7 @@ For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 3
 - [ ] R12, layers: a bolt at 30 degrees to the edge takes 4.0 points from the side if there are 5 shield, and 10 structure if the side is broken. A teammate's bullet at 30 degrees takes 3.1 points. A missile follows the same rule.
 - [ ] R12, both move: the bolt that the driving Broadsword runs into with its front (R1, both move) takes 2.1 points. A shot that does not move as seen from the tank takes its full 13.2.
 - [ ] R12, barrier: a bolt that is stopped at 45 degrees costs as much heat as one at a right angle.
-- [ ] R12, in the game: one light fighter destroys a standing Broadsword that is turned by 0, 15, 30 and 45 degrees with 11, 11, 12 and 12 bolts. If it drives to and fro along its hull, at least 1.5 s each way, it lasts 23.4 bolts at 30 degrees, 21.0 at 40 and 19.3 at 45. Check the average of 24 runs per angle, within 10 %, because single runs lie between 15 and 26.
+- [ ] R12, in the game: one light fighter destroys a standing Broadsword that is turned by 0, 15, 30 and 45 degrees with 11, 11, 12 and 12 bolts. If it drives to and fro along its hull, 1.5 to 3 s each way, it takes 23.4 hits at 30 degrees, 21.0 at 40 and 19.3 at 45 (with F-06, only 30 degrees has been measured: 21.7 to 24.0). Check the average of 24 runs per angle, within 10 %, because single runs lie between 15 and 26.
 - [ ] Values: 31 bullets into the front, 23 into the left or right and 16 into the rear destroy the Bulwark. For bullets of teammates it is 27, 23 and 14 for the Broadsword, 37, 28 and 19 for the Claymore. The tables above are covered by rule checks for all tanks.
 - [ ] Team: 40 bullets into the front destroy a Bulwark. 20 into the front and 20 into the left leave 75 points in the front, 0 on the left and 40 structure.
 - [ ] R6: with all sides full, a tank with 0 structure is destroyed. With all sides broken and structure left, it is not. Structure damage from each side can destroy equipment, with the chance of today.
@@ -329,7 +331,7 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | Did you know which side of a Bulwark was already open, or nearly? | build the smoke from broken sides earlier (backlog) |
 | Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16): on their own they already let a tank last about a third longer | all sides of the player tanks, to 80 % |
 | Is getting behind an enemy still worth it, and do you still fear for your own rear? | the points of the rear, down to 0 at most. If that is not enough, the structure |
-| Did you turn a corner towards an enemy because it helps, and did you still have reasons not to (R12)? | the power of the sine, 1 to 0.5 |
+| Did you turn a corner towards an enemy because it helps, and did you still have reasons not to (R12)? Best played with F-06, where evading is the other answer | the power of the sine, 1 to 0.5 |
 | Did a hit ever do surprisingly little, and did you know why (R12)? | the spark larger (R13), then a lower limit of 30 % for the damage |
 | Can you read armour and shield of a side in the two diamonds without searching? | the shield numbers: to 13 px if they distract from the armour. Larger than 14 px does not fit between the rows |
 | Did a glance at the drawing in the bars tell you which side to turn away? | if the hull is too small: the box of the shield, 10 to 8 px thick, the hull can then have 44 x 38 px. If the shield still is: 12 px and 36 x 30 px |

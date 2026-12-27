@@ -28,6 +28,10 @@ export abstract class EnemyTemplate
      * The enemy backs off when a player gets closer than this. 0 for never.
      */
     public readonly abstract minimalDistance
+    /**
+     * In seconds. The enemy aims ahead of a target that keeps moving as it remembers it (F-06). Without it, it aims at where the target is.
+     */
+    public readonly memoryTime?: number
     public readonly abstract maxHeat
     public readonly abstract heatDissipation
     public readonly abstract equipment : TriggeredEquipmentTemplate[]
@@ -47,6 +51,7 @@ export abstract class EnemyTemplate
                          this.maxVelocity, 
                          this.angularSpeed, 
                          this.minimalDistance, 
+                         this.memoryTime, 
                          colliderFunc, 
                          bulletsColliderFunc, 
                          equipment, 
@@ -65,6 +70,7 @@ export class LightFighter extends EnemyTemplate {
     maxVelocity = 175
     angularSpeed = 120
     minimalDistance = 300
+    memoryTime = 1
     maxHeat = 100
     heatDissipation = 10
     equipment = [ LightLaserTemplate ]

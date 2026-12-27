@@ -15,7 +15,9 @@ Only a real change of movement helps, and heavy tanks have to decide on it early
 
 ## What exists
 
-| Now | Source |
+The game before F-06, with the lines of that time. In this file, "today" and "before" mean that state.
+
+| Before F-06 | Source |
 | --- | --- |
 | Enemies look at the current position of their target and fire where they look | `src/ai/DefaultEnemyAi.ts:79`, `src/entities/Enemy.ts:121-129,148` |
 | Their bolts fly at 400 px/s for up to 500 px, one every 0.67 s | `LightLaser` in `src/entities/templates/Projectiles.ts` and `Weapons.ts`, doubled in `src/entities/Weapon.ts:127` |
@@ -36,7 +38,7 @@ Only a real change of movement helps, and heavy tanks have to decide on it early
 
 | Value | Start | Why |
 | --- | --- | --- |
-| Memory time, light fighter | 1.0 s | whoever changes direction every 3 s is hit about as often as today |
+| Memory time, light fighter | 1.0 s | driving straight on does not protect any more, a change every 2 to 3 s about as well as before |
 | Memory time, Bulwark | none | as today |
 
 **Why no "aims ahead only by 70 %":** at 350 px, 60 % is enough to hit every heavy tank that drives straight on, and 80 % every fast one. In between, the smallest change of the value turns "never" into "always". The memory time has no such jump.
@@ -50,20 +52,31 @@ How long a change from full speed forwards to backwards protects, at 350 px (cal
 
 So fast tanks keep their advantage, but have to use it. Stopping protects a Broadsword for 1.4 s. At 200 px, a change only protects it for 1.1 s: distance is worth something.
 
-Share of the bolts that hit a Broadsword crossing at 350 px (calculated, roughly):
+Share of the bolts that hit a tank crossing at 350 px, before -> with F-06 (measured):
 
-| It | today | with F-06 |
+| It | Broadsword | Wasp |
 | --- | --- | --- |
-| stands | 100 % | 100 % |
-| drives straight on, or in a circle around the enemy | 0 % | 100 %, all in the side: 9 bolts, 5.3 s |
-| changes direction every 6 s | 13 % | 65 % |
-| changes direction every 3 s | 25 % | 30 % |
+| stands, or changes direction every 0.5 s | 100 -> 100 % | 100 -> 100 % |
+| changes every 1 s | 82 -> 55 % | 37 -> 20 % |
+| changes every 2 s | 38 -> **30 %** | 17 -> 16 % |
+| changes every 3 s | 26 -> 39 % | 14 -> 15 % |
+| changes every 6 s | 15 -> 70 % | 8 -> 55 % |
+| drives straight on | 0 -> 100 % | 0 -> 100 % |
 
-**Changes faster than about 2 s each way do not help a heavy tank,** because it hardly gets moving: with 1 s each way about half of the bolts hit, with 0.5 s all of them (calculated, roughly).
+- **A heavy tank has one good rhythm, about 2 s each way.** Shorter, it hardly gets moving, longer, the enemy has learned the direction. A Wasp has it easier: anything from 1 to 3 s works, and it is hit half as often.
+- **Changing every 1 to 2 s protects better than before,** because after a change the memory leads the enemy to the wrong side. That is fine: it rewards a movement that is planned, and driving straight on was the better answer before.
 
 ## What it changes elsewhere
 
-- **Facing (F-04):** the corner loses a part of its strength for moving tanks. At 30 degrees to and fro, a Broadsword lasts 23.4 bolts today, because many bolts land off the centre, in the flat side. Bolts that are aimed ahead come closer to the centre, where 12 are enough. I expect 14 to 20. **So the power of the sine (F-04 R12) should not be changed before F-06 has been measured.**
+- **Facing (F-04):** the corner keeps its strength. A Broadsword to and fro at 30 degrees takes about as many hits as before, and with 2 s each way it lasts longer, because some of the bolts after a change miss. Before -> with F-06 (measured, 24 runs each):
+
+  | Each way | 1.5 s | 2 s | 3 s |
+  | --- | --- | --- | --- |
+  | Hits until it is destroyed | 23.6 -> 24.0 | 23.3 -> 23.9 | 24.4 -> 21.7 |
+  | Time from the first hit | 15.2 -> 16.2 s | 15.8 -> 19.0 s | 19.9 -> 18.6 s |
+
+  For comparison, with F-06 (calculated from the shares above): crossing with a change every 2 s about 18 s, every 3 s about 14 s, standing with the front to the enemy 6.7 s, straight on 5.3 s. **So taking the hit well is as good as the best evasion, and forgives a wrong rhythm.** What that means for the sine: F-04, What the edge decides.
+- **Cover:** an enemy that loses sight of a tank forgets its movement (R3), so a pillar buys about a second. The memory is younger than 1 s in 12 % of the time in which a light fighter has a target, in room 6 with its pillars in 22 % (measured). That stays: it is a reason to choose a position.
 - **Barrier (F-03):** it gets its value back. Its carrier is slow and drives evenly, so it is hit reliably, but in front. Until now, driving sideways protected better.
 - **Two or three players:** only the target of an enemy is expected, the others can drive straight on and around it. The one who is shot at does the evading. Whoever takes over gets about a second for free (R3).
 - **Enemies still show their front:** aiming ahead turns them by 13 degrees at most, which costs 3 % of the damage they take.
@@ -87,16 +100,19 @@ Getting around a tank, aiming at a broken side or protecting the own one, reacti
 - [ ] R5, R6: a Bulwark still misses the crossing Broadsword with 10 of 10 bolts. The tests for targets, ways and distances pass with the same expectations.
 - [ ] Barrier: a Bumblebee that faces a light fighter with its barrier up and drives sideways past it at an angle loses no points while the enemy is in front of the barrier.
 
-**Scripted fights,** the same ones before and after, with the same number of runs. To report: destroyed player tanks, average life, share of the bolts that hit, by side, for each tank. Before F-04 it was 33 of 39 and 14.9 s, now it is 27 of 39 and 17.7 s. **The result should lie between the two** (decision 2). The scripts do not react to being shot at, so they show the hard end: a player should do better.
+**Scripted fights,** the same ones before and after, with the same number of runs. To report: destroyed player tanks, average life, share of the bolts that hit, by side, for each tank. Before F-04 it was 33 of 39 (85 %) and 14.9 s. **The result should lie between that and the state before F-06** (decision 2).
+
+Measured in four sets, before -> with F-06: 105 -> 110 of 156 destroyed (67 -> 71 %), 18.3 -> 17.4 s on average, Wasp 24.9 -> 22.5 s, Claymore 16.2 -> 14.5 s. That lies between the two, but the difference of 0.9 s is smaller than its uncertainty (1.1 s). **The scripts say little about this feature,** because they change direction all the time, which is the right answer to it. It gets harder for whoever drives straight on, and only playing shows how often that is.
 
 ## Playtest questions
 
 | Question | If not, turn first |
 | --- | --- |
-| Did you change direction on purpose, and did it help? With a heavy tank, try short and long ways: only from about 2 s each way on should it help | memory time, 1.0 to 1.5 s |
+| Did you change direction on purpose, and did it help? With a heavy tank, try short and long ways: about 2 s each way should be best | memory time, 1.0 to 1.5 s |
 | Did you notice that light fighters shoot ahead of you, without being told? | a thin line from the enemy to where it aims, just before it fires |
 | Did you sometimes decide to take the hits well instead of evading? | memory time, 1.0 to 0.7 s |
 | Could you still do something else than evade all the time? | the pause between the shots of light fighters, 0.67 to 0.8 s |
+| Did light fighters also shoot ahead of you between the pillars of room 6? | R3: losing sight for less than 0.3 s does not reset the memory |
 
 **If the game gets too hard,** the memory time comes first (1.5 s). It does not help whoever drives straight on. If that is what feels unfair, take the pause between the shots.
 

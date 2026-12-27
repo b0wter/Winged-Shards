@@ -3,8 +3,9 @@ import { Teams } from './Teams'
 import PhysicalEntity from './PhysicalEntity'
 import { PlayerEntity } from './Player'
 import ClampedNumber from './../utilities/ClampedNumber'
-import DefaultEnemyAi from '~/ai/DefaultEnemyAi'
+import DefaultEnemyAi, { AimAhead } from '~/ai/DefaultEnemyAi'
 import { TriggeredEquipment } from './TriggeredEquipment'
+import { Weapon } from './Weapon'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import Point = Phaser.Math.Vector2
@@ -31,7 +32,7 @@ export class Enemy extends PhysicalEntity
 
     public get maxVelocity() { return this._maxVelocity }
 
-    private _ai = new DefaultEnemyAi(this._minimalDistance, ((this.equipment.map(e => e.range)).sort()[0] ?? 500) - 100 , 1000, true)
+    private _ai = new DefaultEnemyAi(this._minimalDistance, ((this.equipment.map(e => e.range)).sort()[0] ?? 500) - 100 , 1000, true, this.aimAhead())
 
     public get equipment() { return this._equipment }
 
@@ -54,6 +55,7 @@ export class Enemy extends PhysicalEntity
                 private _maxVelocity: number,
                 private _angularSpeed: number,
                 private _minimalDistance: number,
+                private _memoryTime: number | undefined,
                 collider: AddEntityFunc, 
                 private _projectileCollider: AddProjectileFunc,
                 private _equipment: TriggeredEquipment[],
@@ -73,6 +75,15 @@ export class Enemy extends PhysicalEntity
               collider,
              )
         this.visible = false
+    }
+
+    /**
+     * Undefined for enemies that aim at where their target is (F-06 R6).
+     */
+    private aimAhead() : AimAhead | undefined
+    {
+        const weapon = this.equipment.find(e => e instanceof Weapon) as Weapon | undefined
+        return this._memoryTime && weapon ? { memoryTime: this._memoryTime, projectileSpeed: weapon.projectile.velocity } : undefined
     }
 
     protected killInternal()
@@ -105,6 +116,16 @@ export class Enemy extends PhysicalEntity
         const { center, velocity } = this.body as Phaser.Physics.Arcade.Body
         if(!this.gameplayScene.navigation.allowsStep(center, { x: center.x + velocity.x * seconds, y: center.y + velocity.y * seconds }))
             this.setVelocity(0, 0)
+
+        this._ai.step(seconds)
+    }
+
+    /**
+     * After a room change its target stands still.
+     */
+    public forgetMovement()
+    {
+        this._ai.forgetMovement()
     }
 
     private updatePlayerInteraction(t: number, dt: number, players: PlayerEntity[])

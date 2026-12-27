@@ -199,6 +199,15 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     }
 
     /**
+     * How it has moved in the last step of the physics, which took the given time. The velocity of the body already holds what it wants to do next.
+     */
+    public realVelocity(seconds: number) : Vector
+    {
+        const { position, prev } = this.body as Phaser.Physics.Arcade.Body
+        return { x: (position.x - prev.x) / seconds, y: (position.y - prev.y) / seconds }
+    }
+
+    /**
      * Takes back what this tank itself moved in the last step of the physics if a wall has turned it towards a tank in contact.
      * The other tanks are taken where they were at the start of the step, so their own movement does not count.
      */

@@ -159,6 +159,7 @@ export default abstract class GameplayScene extends BaseScene
         this.exits.enterRoom()
         // A copy, because destroyed players leave the list.
         this.players.slice().forEach(p => p.enterRoom())
+        this.enemies.forEach(e => e.forgetMovement())
     }
 
     /**
