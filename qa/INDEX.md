@@ -14,4 +14,5 @@ QA reports for Winged Shards, written by `game-qa-engineer`: one report per feat
 | [F-04-armour-per-side-r2.md](F-04-armour-per-side-r2.md) | [F-04](../features/F-04-armour-per-side.md) Armour per side | 2 | 2026-12-27 | ready | 0 | 0 | closed |
 | [F-05-touch-controls-r1.md](F-05-touch-controls-r1.md) | [F-05](../features/F-05-touch-controls.md) Touch controls | 1 | 2026-12-27 | ready | 0 | 0 | closed |
 | [F-06-enemies-aim-ahead-r1.md](F-06-enemies-aim-ahead-r1.md) | [F-06](../features/F-06-enemies-aim-ahead.md) Enemies aim ahead | 1 | 2026-12-27 | ready | 0 | 0 | closed |
-| [ADR-003-projectile-flight-r1.md](ADR-003-projectile-flight-r1.md) | [ADR-003](../architect/ADR-003-projectile-flight.md) Projectile flight, steps 1 and 2 | 1 | 2026-12-27 | not ready | 0 | 1 | open |
+| [ADR-003-projectile-flight-r1.md](ADR-003-projectile-flight-r1.md) | [ADR-003](../architect/ADR-003-projectile-flight.md) Projectile flight, steps 1 and 2 | 1 | 2026-12-27 | not ready | 0 | 1 | superseded |
+| [ADR-003-projectile-flight-r2.md](ADR-003-projectile-flight-r2.md) | [ADR-003](../architect/ADR-003-projectile-flight.md) Projectile flight, steps 1 and 2 | 2 | 2026-12-27 | ready | 0 | 0 | closed |
