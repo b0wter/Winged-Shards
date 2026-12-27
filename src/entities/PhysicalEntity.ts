@@ -6,7 +6,7 @@ import { AddEntityFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
-import { Damage, hitSide, takeHit } from '~/rules/damage'
+import { Damage, HitSide, takeHit } from '~/rules/damage'
 import { HitArea } from '~/rules/shots'
 import { glowOf } from '~/helpers/Glow'
 import { Vector, movedCloser, velocityInContact } from '~/rules/movement'
@@ -149,12 +149,8 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         body.setImmovable(true)
     }
 
-    /**
-     * @param flightDirection Direction in degrees in which the projectile flies. Together with the hull it decides which side is hit.
-     */
-    public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
+    public takeDamage(damage: Damage, side: HitSide) : DamageDealt
     {
-        const side = hitSide(flightDirection, this.angle)
         const before = { shield: this.shields, hull: this.hull, structure: this.structure }
         const after = takeHit(before, damage, side)
         this.shields = after.shield

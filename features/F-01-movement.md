@@ -70,16 +70,7 @@ Two consequences for this feature:
 
 ### Rear armour
 
-- **R10** (Replaced by F-04 R1 as soon as the first step of F-04 is built: then the edge of the hit area that a shot enters decides, not its direction.) Every hit is a rear, side or front hit. The angle between the projectile's direction of flight and the direction the hull faces decides:
-
-  | Angle | Hit |
-  | --- | --- |
-  | 0 to 45 degrees, inclusive | rear |
-  | more than 45, less than 135 degrees | side |
-  | 135 to 180 degrees, inclusive | front |
-
-  So front and rear are arcs of 90 degrees each, and so are the two sides. Left and right are not told apart. What counts is the direction of flight at the moment of impact, not the point of impact and not the angle of the projectile's image (the Fusion Master spins). The turret does not matter. Homing missiles that curve into the rear count.
-  For now, front and side behave the same. They are told apart because F-04 will give them different strengths.
+- **R10** Replaced by [F-04 R1](F-04-armour-per-side.md): the edge of the hit area that a shot enters decides which side it hits.
 - **R11** (Dropped as soon as F-04 is built: the user wants the same damage from all sides, and a rear with fewer points instead.) For a rear hit, the multipliers of hull and structure are doubled for all damage types. The shield protects all round and is unchanged. Damage left over from the shield hits the hull with the doubled multiplier.
   Example: 20 energy, 5 shield left, rear hit. The shield absorbs 4, the other 16 take 16 x 0.66 x 2 = 21.1 hull.
   On player tanks, a rear hit on the structure therefore also doubles the chance that it destroys a piece of equipment, because that chance depends on the structure damage. It stays that way.
@@ -90,7 +81,7 @@ Two consequences for this feature:
 - **R16** Every player tank and every enemy has a hit area: a rectangle around its centre that turns with the hull. It is separate from the body (R17). A shot hits when its centre gets into this rectangle, enlarged on every side by half the thickness of the shot.
   - Every type has its own length and width, measured at its picture. The yardstick is what the eye sees: never larger than the picture, rather too small than too large. Thin parts that stick out, like barrels and the tips of wings, do not count. Exactly at the edge is a miss.
   - The whole way of the shot counts, not only where it is at the end of a step.
-  - This applies to every shot at every tank, also between teammates. Which side is hit depends on the direction of flight only (R10), with F-04 on the edge that the shot enters. The turret does not matter.
+  - This applies to every shot at every tank, also between teammates. Which side is hit depends on the edge that the shot enters (F-04 R1). The turret does not matter.
   - The shield has the same collision as the hull, as the user has decided: with or without a shield, the same shots hit. Its glow (see Feedback) does not count.
 
   Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. The user keeps the rectangle for now, although comparing the pictures pixel by pixel would be affordable.
@@ -278,7 +269,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R7 with R8: a Claymore driven at a standing tank, 10 px off its centre, slides around it and is beside it at most 3.5 s after the first contact (calculated 2.2 s, with 56 px it was 2.9 s).
 - [ ] R8: a regular tank (not the test tank) driven at an enemy for 3 s does not get closer than 42 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
-- [ ] R10 (with F-04, the criteria for F-04 R1 replace this one): with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
+- [ ] R10: see the criteria for [F-04 R1](F-04-armour-per-side.md).
 - [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front or the side leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
 - [ ] R12: a teammate's bullet (15 physical) takes 6.2 hull from an unshielded tank in the front and 12.4 in the rear. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
 - [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.

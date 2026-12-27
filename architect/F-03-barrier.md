@@ -1,6 +1,6 @@
 # F-03 Barrier: architecture
 
-- **Status:** accepted and built. On 27 Dec 2026 the user agreed that the game decides hits on tanks itself (assumption 9 of the feature file), and confirmed 2 and 3 for now. Assumptions 1 and 4 to 8 are still open
+- **Status:** accepted and built. On 27 Dec 2026 the user agreed that the game decides hits on tanks itself (assumption 9 of the feature file), and confirmed 2 and 3 for now, and 1, 4 and 8 for testing. Only the assumptions 5 to 7 are still open
 - **Feature:** [F-03](../features/F-03-barrier.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-02](F-02-local-coop.md) (silent triggers, bars as a scene of their own)
 

@@ -89,7 +89,7 @@ assert.deepStrictEqual([216, 216.5].map(y => navigation.between(new Point(250, y
 
 // Shots fly through their owner and, without friendly fire, through friends. Neither changes the shot.
 function shot(properties) {
-    const fields = { _ownerId: 'me', _team: 'players', _friendlyFire: false, _pierces: false, _pierceHitsContinuously: false, _scale: 1, _damage: new Damage(0, 20, 0, 0), piercedEnemyIds: [], destroy() { this.destroyed = true }, body: { velocity: new Point(100, 0) } }
+    const fields = { _ownerId: 'me', _team: 'players', _friendlyFire: false, _pierces: false, _pierceHitsContinuously: false, _scale: 1, _damage: new Damage(0, 20, 0, 0), piercedEnemyIds: [], destroy() { this.destroyed = true }, body: {} }
     return Object.assign(Object.create(Projectile.prototype), fields, properties)
 }
 const target = (name, team) => ({ name, team, taken: 0, takeDamage(damage) { this.taken += damage.energy; return {} } })
@@ -99,14 +99,14 @@ assert.deepStrictEqual([me, friend, foe].map(e => shot({ _friendlyFire: true }).
 
 // A hit deals its damage and ends the shot. The friendly fire factor only applies to that hit.
 const regular = shot()
-regular.hit(foe)
+regular.hit(foe, 'front')
 assert(foe.taken === 20 && regular.destroyed)
-shot({ _friendlyFire: true }).hit(friend, 0.33)
+shot({ _friendlyFire: true }).hit(friend, 'front', 0.33)
 assert(Math.abs(friend.taken - 6.6) < 1e-9)
 
 // A piercing shot continues, but hits every target once.
 const piercing = shot({ _pierces: true })
-piercing.hit(foe)
+piercing.hit(foe, 'front')
 assert.deepStrictEqual([piercing.destroyed, piercing.canHit(foe), piercing.canHit(target('other', 'enemies'))], [undefined, false, true])
 assert(shot({ _pierces: true, _pierceHitsContinuously: true, piercedEnemyIds: [] }).canHit(foe))
 

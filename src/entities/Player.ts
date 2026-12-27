@@ -3,7 +3,7 @@ import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
 import { AimDistance, PlayerInput, distanceInRoom, stillSilent } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
-import { Damage } from '~/rules/damage'
+import { Damage, HitSide } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
@@ -234,9 +234,9 @@ export class PlayerEntity extends PhysicalEntity
         this._turretRingCircle.isFilled = Math.abs(shortestTurn(turret, aim.direction)) <= 2
     }
 
-    public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
+    public takeDamage(damage: Damage, side: HitSide) : DamageDealt
     {
-        const damageTaken = super.takeDamage(damage, flightDirection)
+        const damageTaken = super.takeDamage(damage, side)
         if(damageTaken.dealtStructureDamage)
         {
             const equipmentDestroyedChance = damageTaken.structureDamage / this.structureValue.max

@@ -1,5 +1,3 @@
-import { shortestTurn } from './movement'
-
 export type Physical = number
 export type Energy = number
 export type Heat = number
@@ -9,8 +7,6 @@ export type Explosion = number
 export const FriendlyFireFactor = 0.33
 /** Hull and structure lose this much more from hits in the rear. */
 const RearFactor = 2
-/** Half of the angle that counts as rear, and as front. */
-const HalfArc = 45
 
 export type HitSide = 'front' | 'side' | 'rear'
 
@@ -60,18 +56,6 @@ export interface HitPoints
     readonly shield: number
     readonly hull: number
     readonly structure: number
-}
-
-/**
- * Tells which side a projectile hits, from its direction of flight and the direction of the hull in degrees (F-01 R10).
- */
-export function hitSide(flightDirection: number, hullDirection: number) : HitSide
-{
-    const angle = Math.abs(shortestTurn(hullDirection, flightDirection))
-    // The margin keeps rounding errors from changing the side at the edge of an arc.
-    if(angle <= HalfArc + 1e-6)
-        return 'rear'
-    return angle >= 180 - HalfArc - 1e-6 ? 'front' : 'side'
 }
 
 /**

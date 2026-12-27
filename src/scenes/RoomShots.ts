@@ -4,7 +4,7 @@ import PhysicalEntity from '~/entities/PhysicalEntity'
 import { Projectile } from '~/entities/Projectile'
 import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
-import { FriendlyFireFactor } from '~/rules/damage'
+import { FriendlyFireFactor, HitSide } from '~/rules/damage'
 import { Vector } from '~/rules/movement'
 import { Path, contact, crossing } from '~/rules/shots'
 
@@ -19,7 +19,7 @@ interface Meeting
      * The tank that the shot touches, or the carrier of the barrier that it crosses.
      */
     readonly tank: PhysicalEntity
-    readonly barrier?: BarrierLine
+    readonly met: HitSide | BarrierLine
 }
 
 /**
@@ -55,32 +55,32 @@ export default class RoomShots
             // Enemies do not check whether another enemy is in the way, so they shoot through each other.
             for(const { tank, path: tankPath } of shot.team === Teams.Players ? everybody : players)
             {
-                const at = contact(path, tankPath, tank.angle, tank.hitArea, thickness)
-                if(at !== undefined)
-                    meetings.push({ at, shot, tank })
+                const hit = contact(path, tankPath, tank.angle, tank.hitArea, thickness)
+                if(hit !== undefined)
+                    meetings.push({ at: hit.at, shot, tank, met: hit.side })
             }
             for(const { tank, barrier, before, after } of barriers)
             {
                 const at = crossing(path, before, after)
                 if(at !== undefined)
-                    meetings.push({ at, shot, tank, barrier })
+                    meetings.push({ at, shot, tank, met: barrier })
             }
         }
 
         meetings.sort((a, b) => a.at - b.at)
-        for(const { at, shot, tank, barrier } of meetings)
+        for(const { at, shot, tank, met } of meetings)
         {
             // An earlier meeting can have destroyed the shot or the tank, or made the barrier collapse.
             if(!shot.active || !tank.active)
                 continue
             const damageFactor = shot.team === tank.team ? FriendlyFireFactor : 1
-            if(barrier)
+            if(met instanceof BarrierLine)
             {
-                if(barrier.isUp)
-                    barrier.stop(shot, damageFactor, pointAt(pathOf(shot), at))
+                if(met.isUp)
+                    met.stop(shot, damageFactor, pointAt(pathOf(shot), at))
             }
             else if(shot.canHit(tank))
-                shot.hit(tank, damageFactor)
+                shot.hit(tank, met, damageFactor)
         }
     }
 }

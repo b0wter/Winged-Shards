@@ -2,18 +2,17 @@
 const assert = require('assert')
 require('./load')
 
-const { Damage, FriendlyFireFactor, hitSide, takeHit } = require('../src/rules/damage.ts')
+const { Damage, FriendlyFireFactor, takeHit } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { Bullet } = require('../src/entities/templates/Projectiles.ts')
 const PhysicalEntity = require('../src/entities/PhysicalEntity.ts').default
 
-// A hit in the front, unless the projectile flies in another direction. The hull faces 0 degrees.
-function hit(damage, shields, hull, structure, flightDirection = 180) {
+function hit(damage, shields, hull, structure, side = 'front') {
     const entity = Object.create(PhysicalEntity.prototype)
     const pool = current => new ClampedNumber(100, 0, current)
-    Object.assign(entity, { angle: 0, flashRearBar() {}, _shields: pool(shields), _hull: pool(hull), _structure: pool(structure), kill() { this.killed = true } })
-    entity.takeDamage(damage, flightDirection)
+    Object.assign(entity, { flashRearBar() {}, _shields: pool(shields), _hull: pool(hull), _structure: pool(structure), kill() { this.killed = true } })
+    entity.takeDamage(damage, side)
     return [entity.shields, entity.hull, entity.structure, entity.killed === true]
 }
 
@@ -37,23 +36,13 @@ check(hit(new Damage(100, 0, 0, 0), 6.6, 25, 70), [0, 0, 0, true])
 // Mixed: heat depletes the shield (10 of 50), explosion carries over untouched.
 check(hit(new Damage(0, 0, 10, 50), 1, 100, 100), [0, 100 - 40 * 0.2 - 10, 100, false])
 
-// F-01 R10: the direction of flight against the direction of the hull decides which side is hit, for every direction of the hull.
-const sides = { rear: [0, 30, 45, -45], side: [46, 90, -90, 134, -134, -46], front: [135, -135, 160, 180, -180] }
-for(let hull = -180; hull <= 540; hull += 7.5)
-    for(const [side, angles] of Object.entries(sides))
-        for(const angle of angles) {
-            const flight = hull + angle, wrapped = Math.atan2(Math.sin(flight * Math.PI / 180), Math.cos(flight * Math.PI / 180)) * 180 / Math.PI
-            for(const direction of [flight, wrapped])
-                assert.strictEqual(hitSide(direction, hull), side, `hull ${hull}, flight ${direction}`)
-        }
-
 // F-01 R11: hull and structure lose twice as much in the rear, the shield does not.
 const laser = new Damage(0, 20, 0, 0)
-check(hit(laser, 5, 100, 100, 0), [0, 100 - 16 * 0.66 * 2, 100, false])
-for(const direction of [90, -90, 180])
-    check(hit(laser, 5, 100, 100, direction), [0, 100 - 16 * 0.66, 100, false])
-for(const direction of [0, 90, 180])
-    check(hit(laser, 100, 100, 100, direction), [75, 100, 100, false])
+check(hit(laser, 5, 100, 100, 'rear'), [0, 100 - 16 * 0.66 * 2, 100, false])
+for(const side of ['front', 'side'])
+    check(hit(laser, 5, 100, 100, side), [0, 100 - 16 * 0.66, 100, false])
+for(const side of ['front', 'side', 'rear'])
+    check(hit(laser, 100, 100, 100, side), [75, 100, 100, false])
 // Every damage type, on the hull, on the structure, and what the hull leaves for the structure.
 for(const values of [[10, 0, 0, 0], [0, 10, 0, 0], [0, 0, 10, 0], [0, 0, 0, 10]]) {
     const damage = new Damage(...values), lost = (points, side) => {

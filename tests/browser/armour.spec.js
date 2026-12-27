@@ -56,11 +56,31 @@ test('the direction of the hull decides which side is hit', rule, async ({ game 
     await game.start('Broadsword')
     await setUp(game)
     await game.page.evaluate(() => bulwark.setAngle(170))
-    // Every angle is checked in tests/damage.check.js.
+    // Every angle is checked in tests/shots.check.js.
     const [rear, side, front] = [await hullLost(game, 'LightLaser', 200), await hullLost(game, 'LightLaser', 260), await hullLost(game, 'LightLaser', -10)]
     expect(front).toBeGreaterThan(0)
     expect(side).toBeCloseTo(front, 5)
     expect(rear).toBeCloseTo(front * 2, 5)
+})
+
+test('the edge that a shot enters decides the side, not its direction', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await setUp(game)
+    // The hull faces right. The shots do not fly at its centre, but at a point on an edge of the hit area.
+    const lost = async (flight, ahead, beside) => {
+        await game.page.evaluate(([flight, ahead, beside]) => {
+            const [player] = room().players, radians = flight * Math.PI / 180
+            player.hull = player.hullValue.max
+            player.setAngle(0)
+            const from = [player.x + ahead - Math.cos(radians) * 100, player.y + beside - Math.sin(radians) * 100]
+            shoot('LightLaser', player, flight, { by: 'enemies', from })
+        }, [flight, ahead, beside])
+        await game.run(700)
+        return game.page.evaluate(() => { const [p] = room().players; return p.hullValue.max - p.hull })
+    }
+    expect(await lost(30, 0, -21.5), 'from behind at an angle, through the edge on the left').toBeCloseTo(13.2, 5)
+    expect(await lost(-30, 0, 21.5), 'the same on the right').toBeCloseTo(13.2, 5)
+    expect(await lost(60, -23.5, 10), 'from the side at an angle, through the rear edge').toBeCloseTo(26.4, 5)
 })
 
 test('players are weak in the rear as well, the shield and the turret do not matter', rule, async ({ game }) => {

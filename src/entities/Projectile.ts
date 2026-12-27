@@ -1,6 +1,6 @@
 import Phaser, { Physics } from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
-import { Damage } from '~/rules/damage'
+import { Damage, HitSide } from '~/rules/damage'
 import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import InitialPosition from '~/utilities/InitialPosition'
@@ -100,14 +100,15 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     /**
      * Damages the given entity. Only call this for entities that this projectile can hit, see `canHit`.
      * @param e Entity that was hit by this projectile.
+     * @param side Of the entity, where the projectile has hit it.
      * @param damageFactor Multiplier for the damage of this hit.
      */
-    public hit(e: PhysicalEntity, damageFactor = 1)
+    public hit(e: PhysicalEntity, side: HitSide, damageFactor = 1)
     {
-        const { center, velocity } = this.body as Phaser.Physics.Arcade.Body
+        const { center } = this.body as Phaser.Physics.Arcade.Body
         // A destroyed target is no longer visible.
         const isVisible = e.visible
-        const dealt = e.takeDamage(this.damage.scale(damageFactor), velocity.angle() * Phaser.Math.RAD_TO_DEG)
+        const dealt = e.takeDamage(this.damage.scale(damageFactor), side)
         if(dealt.hurtRear && isVisible)
             ParticleHelpers.rearHit(this.scene, center.x, center.y)
         if(this.pierces === false)
