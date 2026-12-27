@@ -13,11 +13,17 @@ import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/pro
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import { Vector } from '~/rules/movement'
+import { HitArea } from '~/rules/shots'
 
 export type VisibilityChangedCallback = (_: Enemy, isVisible: boolean) => void
 
 export class Enemy extends PhysicalEntity
 {
+    /**
+     * For what it sees and how it moves. Walls do not stop enemies.
+     */
+    private static readonly Size = 64
+
     public get angularSpeed() { return this._angularSpeed }
 
     public get velocity() { const b = this.body as Phaser.Physics.Arcade.Body; return b.velocity ?? new Phaser.Math.Vector2(0,0)}
@@ -42,6 +48,7 @@ export class Enemy extends PhysicalEntity
                 hull: ClampedNumber, 
                 structure: ClampedNumber, 
                 heat: ClampedNumber,
+                hitArea: HitArea,
                 private _heatDissipation: number,
                 private _maxVelocity: number,
                 private _angularSpeed: number,
@@ -60,6 +67,8 @@ export class Enemy extends PhysicalEntity
               hull,
               structure,
               heat,
+              Enemy.Size,
+              hitArea,
               collider,
              )
         this.visible = false

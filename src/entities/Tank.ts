@@ -1,3 +1,4 @@
+import { HitArea } from '~/rules/shots'
 import { HardPoint, HardPointEquipment } from './Hardpoint';
 import { Equipment, EquipmentTypes } from './Equipment';
 import { TriggeredEquipment } from './TriggeredEquipment';
@@ -99,6 +100,7 @@ export class Tank
 
     constructor(private readonly _hull: number,
                 private readonly _structure: number,
+                public readonly hitArea: HitArea,
                 private readonly _maxSpeed: number,
                 private readonly _acceleration: number,
                 private readonly _braking: number,
@@ -188,6 +190,10 @@ export abstract class TankTemplate
     public abstract turretSpriteKey: string
     public abstract hull: number
     public abstract structure: number
+    /**
+     * What shots have to touch. Smaller than the picture, so that hardly any shot hits without touching it.
+     */
+    public abstract hitArea: HitArea
     public abstract maxHeat: number
     public abstract heatDissipation: number
     public abstract maxSpeed: number
@@ -202,6 +208,6 @@ export abstract class TankTemplate
     public instantiate()
     {
         const hardpoints = this.hardpoints.map(h => HardPoint.empty(h.size, h.type, h.position, h.offsetX, h.offsetY, h.angle))
-        return new Tank(this.hull, this.structure, this.maxSpeed, this.acceleration, this.braking, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
+        return new Tank(this.hull, this.structure, this.hitArea, this.maxSpeed, this.acceleration, this.braking, this.angularSpeed, this.turretAngularSpeed, this.maxHeat, this.heatDissipation, hardpoints, this.spriteKey, this.turretSpriteKey, this.turretOffset, this.manufacturer, this.modelName)
     }
 }

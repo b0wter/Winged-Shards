@@ -217,8 +217,8 @@ test('the Bulwark is sturdy, turns slowly and does not back off', rule, async ({
     await game.start('Broadsword')
     expect(await game.page.evaluate(() => {
         const e = room().enemies.find(e => e.hullValue.max === 450)
-        return { x: e.x, y: e.y, angle: Math.abs(e.angle), shield: e.shields, structure: e.structure, ring: e.shieldSprite.alpha }
-    })).toEqual({ x: 1184, y: 512, angle: 180, shield: 0, structure: 100, ring: 0 })
+        return { x: e.x, y: e.y, angle: Math.abs(e.angle), shield: e.shields, structure: e.structure, glow: e._shieldGlow.alpha }
+    })).toEqual({ x: 1184, y: 512, angle: 180, shield: 0, structure: 100, glow: 0 })
     await setUp(game)
     const front = await bulletsToDestroy(game, 'bulwark', 180), rear = await bulletsToDestroy(game, 'bulwark', 0)
     expect([front.bullets, rear.bullets]).toEqual([31, 16])
@@ -241,4 +241,76 @@ test('the light fighter turns 90 degrees in 0.75 s', rule, async ({ game }) => {
     // It keeps 300 to 400 px away, so it stays where it is.
     const { turned } = await quarterTurn(game, 'fighter', 350)
     expect(Math.abs(turned - 0.75), `turned in ${turned} s`).toBeLessThan(0.05)
+})
+
+for(const query of ['', '?renderer=canvas'])
+    test(`the glow of the shield is a narrow outline behind the tank${query}`, async ({ game }) => {
+        await game.start('Wasp', query)
+        const { layers, name, rows } = await game.page.evaluate(() => {
+            const [player] = room().players, { _shieldGlow: glow, mainSprite, _rearBar, _turretSprite } = player
+            const alphaOf = (key, x, y) => window.game.textures.getPixelAlpha(x, y, key)
+            // From the middle of the picture upwards: where it ends, and how strong the glow is from there on.
+            const rows = [...new Set([player, ...room().enemies].map(e => e.mainSprite.texture.key))].map(key => {
+                const { width, height } = window.game.textures.get(key).getSourceImage(), x = Math.floor(width / 2)
+                let top = 0
+                while(alphaOf(key, x, top) === 0) top++
+                const source = window.game.textures.get(`${key}_glow`).getSourceImage()
+                return { key, size: [source.width - width, source.height - height], next: alphaOf(`${key}_glow`, x + 5, top + 4), edge: alphaOf(`${key}_glow`, 0, 0) }
+            })
+            return { layers: [glow, mainSprite, _rearBar, _turretSprite].map(l => player.list.indexOf(l)), name: glow.texture.key, rows }
+        })
+        expect(name).toBe('hover_tank_01_glow')
+        expect(layers).toEqual([...layers].sort((a, b) => a - b))
+        expect(layers[0]).toBe(0)
+        expect(rows).toHaveLength(3)
+        for(const { key, size, next, edge } of rows) {
+            expect(size, key).toEqual([10, 10])
+            expect(next, `${key} at the outline`).toBeGreaterThan(150)
+            expect(edge, `${key} at the corner`).toBeLessThan(10)
+        }
+    })
+
+test('the glow follows the shield, also into the next room, and is gone without one', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUp(game)
+    const glow = () => game.page.evaluate(() => { const [p] = room().players; return { alpha: p._shieldGlow.alpha, share: p.shields / p.shieldValue.max } })
+    expect((await glow()).alpha).toBe(1)
+    await game.page.evaluate(() => { const [p] = room().players; p.shields = p.shieldValue.max / 2 })
+    expect((await glow()).alpha).toBe(0.5)
+    await game.run(1000)
+    const recharged = await glow()
+    expect(recharged.alpha).toBeGreaterThan(0.5)
+    expect(recharged.alpha).toBeCloseTo(recharged.share, 5)
+
+    // The shield is lost in the second room. In the first one the tank is another object with the same shield.
+    await game.switchRoom('Campaign_01_Room_002')
+    const next = await glow()
+    expect(next.alpha).toBeGreaterThanOrEqual(recharged.alpha)
+    expect(next.alpha).toBeCloseTo(next.share, 5)
+    await game.page.evaluate(() => { room().players[0].shields = 0 })
+    expect((await glow()).alpha).toBe(0)
+    await game.page.evaluate(() => { room().players[0].tank.update = () => ({ shield: 0, hull: 0, structure: 0, heat: 0 }) })
+    await game.switchRoom(firstRoom)
+    expect((await glow()).alpha).toBe(0)
+})
+
+test('an enemy loses its glow with its shield, and a destroyed tank does not come back with one', rule, async ({ game }) => {
+    await game.startTeam('Claymore', 'Wasp')
+    const result = await game.page.evaluate(() => {
+        closeExits()
+        const enemy = room().enemies.find(e => e.shieldValue.max > 0), [claymore, wasp] = room().players
+        const alphas = [claymore._shieldGlow.alpha, enemy._shieldGlow.alpha]
+        const hit = shield => { enemy.shields = shield; alphas.push(enemy._shieldGlow.alpha) }
+        hit(10)
+        hit(0)
+        const glows = [enemy, wasp].map(e => e._shieldGlow)
+        const shield = wasp.shieldValue
+        enemy.kill()
+        wasp.kill()
+        // The shield belongs to the run and outlives the tank.
+        shield.current = 50
+        return { alphas, left: glows.filter(g => g.scene).length }
+    })
+    expect(result).toEqual({ alphas: [0, 1, 0.25, 0], left: 0 })
+    await game.run(500)
 })

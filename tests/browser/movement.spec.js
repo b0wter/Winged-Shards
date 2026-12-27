@@ -219,7 +219,7 @@ test('a tank slides along walls, slower at a steep angle, and loses its momentum
     for(const [x, y, angle] of [[300, 110, -30], [900, 110, -150], [110, 200, 120], [110, 700, -120]]) {
         await placeTank(game, x, y, angle)
         const steps = (await drive(game, ['KeyW'], 4000)).slice(60)
-        const hit = steps.findIndex(s => Math.min(s.x, s.y) < 64.01), sliding = steps.slice(hit + 1)
+        const hit = steps.findIndex(s => Math.min(s.x, s.y) < 54.01), sliding = steps.slice(hit + 1)
         expect(hit).toBeGreaterThan(0)
         expect(Math.min(...steps.map(s => s.speed)), `speed at ${angle} degrees`).toBe(maxSpeed)
         const expected = maxSpeed * Math.cos(Math.PI / 6) / 60
@@ -233,7 +233,7 @@ test('a tank slides along walls, slower at a steep angle, and loses its momentum
         await placeTank(game, 600, 110, -degrees)
         const steps = (await drive(game, ['KeyW'], 2500)).slice(-31), cosine = Math.cos(degrees * Math.PI / 180)
         const expected = maxSpeed * Math.min(1, Math.max(0.5, 2 * cosine))
-        expect(lastOf(steps).y, `${degrees} degrees: at the wall`).toBeCloseTo(64, 3)
+        expect(lastOf(steps).y, `${degrees} degrees: at the wall`).toBeCloseTo(54, 3)
         for(const { speed } of steps)
             expect(Math.abs(speed / expected - 1), `${degrees} degrees: ${speed} instead of ${expected} px/s`).toBeLessThan(0.1)
         // 30 steps are half a second.
@@ -244,7 +244,7 @@ test('a tank slides along walls, slower at a steep angle, and loses its momentum
     await placeTank(game, 600, 200, -90)
     const headOn = await drive(game, ['KeyW'], 2500)
     expect(Math.max(...headOn.map(s => s.speed))).toBe(maxSpeed)
-    expect(lastOf(headOn).y).toBeCloseTo(64, 3)
+    expect(lastOf(headOn).y).toBeCloseTo(54, 3)
     expectChange('reverse from the wall', await drive(game, ['KeyS'], 1000), 0, -0.6 * maxSpeed, acceleration)
     // Letting go at the wall costs all of the speed as well.
     await placeTank(game, 600, 110, -90)
@@ -257,12 +257,12 @@ for(const [tank, limits] of [['Claymore', [0.4, 0.3, 0.5, 1.8]], ['Wasp', [0.3, 
         await game.start(tank)
         await setUp(game)
         await record(game)
-        // The wall begins at (448, 544), so the tank touches it at x = 416 and is free above y = 512.
+        // The wall begins at (448, 544), so the body of 44 px touches it at x = 426 and is free above y = 522.
         for(const [i, [overlap, heading]] of [[8, 30], [1, 12], [2, 12], [4, 5]].entries()) {
-            await placeTank(game, 300, 512 + overlap + 116 * Math.tan(heading * Math.PI / 180), -heading)
+            await placeTank(game, 300, 522 + overlap + 126 * Math.tan(heading * Math.PI / 180), -heading)
             const steps = await drive(game, ['KeyW'], 5000), what = `${overlap} px at ${heading} degrees`
-            const contact = steps.findIndex(s => s.x > 415.99), past = steps.findIndex(s => s.x > 417)
-            expect(steps[contact].y, `${what}: touches the wall`).toBeGreaterThan(512)
+            const contact = steps.findIndex(s => s.x > 425.99), past = steps.findIndex(s => s.x > 427)
+            expect(steps[contact].y, `${what}: touches the wall`).toBeGreaterThan(522)
             expect(past, `${what}: gets past`).toBeGreaterThan(-1)
             expect((past - contact) / 60, `${what}: seconds at the wall`).toBeLessThanOrEqual(limits[i])
         }
@@ -271,11 +271,80 @@ for(const [tank, limits] of [['Claymore', [0.4, 0.3, 0.5, 1.8]], ['Wasp', [0.3, 
         await game.page.evaluate(() => { addTeammate('Broadsword', 1000, 510, 0) })
         await placeTank(game, 850, 500, 0)
         const steps = await drive(game, ['KeyW'], 7000)
-        const contact = steps.findIndex(s => Math.hypot(s.x - 1000, s.y - 510) < 56), beside = steps.findIndex(s => s.x >= 1000)
+        const contact = steps.findIndex(s => Math.hypot(s.x - 1000, s.y - 510) < 48), beside = steps.findIndex(s => s.x >= 1000)
         expect(contact).toBeGreaterThan(-1)
         expect(beside).toBeGreaterThan(-1)
-        expect((beside - contact) / 60, 'seconds around the tank').toBeLessThanOrEqual(4)
+        expect((beside - contact) / 60, 'seconds around the tank').toBeLessThanOrEqual(3.5)
     })
+
+test('the body of every tank reaches 22 px to all sides, however it stands', rule, async ({ game }) => {
+    for(const tank of ['Claymore', 'Wasp']) {
+        await game.start(tank)
+        await setUp(game)
+        await record(game)
+        // Walls of 32 px all around a room of 1920 x 1024. Behind the exits is a wall as well.
+        for(const [x, y, angle, wall] of [[600, 150, -90, { y: 54 }], [150, 500, 180, { x: 54 }], [900, 890, 90, { y: 970 }], [1780, 600, 0, { x: 1866 }]]) {
+            await placeTank(game, x, y, angle)
+            const [axis, expected] = Object.entries(wall)[0], stop = lastOf(await drive(game, ['KeyW'], 4000))
+            expect(stop[axis], `${tank} at ${angle} degrees`).toBeCloseTo(expected, 3)
+            const turned = lastOf(await drive(game, ['KeyD'], 1500))
+            expect([turned.x, turned.y], `${tank} turns at ${angle} degrees`).toEqual([stop.x, stop.y])
+        }
+        // Into the corner, and a full turn there.
+        await placeTank(game, 80, 80, -135)
+        const corner = lastOf(await drive(game, ['KeyW'], 2500))
+        expect([corner.x, corner.y].map(v => Math.round(v * 1000) / 1000), `${tank} in the corner`).toEqual([54, 54])
+        const turned = await drive(game, ['KeyD'], 6500)
+        expect(turned.every(s => s.x === corner.x && s.y === corner.y), `${tank} turns in the corner`).toBe(true)
+    }
+})
+
+test('passages of 32, 64 and 96 px', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUp(game)
+    await record(game)
+    // Two blocks in the middle of the room, 10 tiles long, with a passage from left to right that begins at y = 480.
+    const passage = tiles => game.page.evaluate(tiles => {
+        const { collisionLayer: layer } = room(), wall = layer.getTileAt(0, 0).index
+        for(let row = 12; row < 21; row++)
+            for(let column = 24; column < 34; column++)
+                if(row >= 15 && row < 15 + tiles) layer.removeTileAt(column, row)
+                else layer.putTileAt(wall, column, row)
+    }, tiles)
+    const through = async (y, angle = 0) => {
+        await placeTank(game, 700, y, angle)
+        return drive(game, ['KeyW'], 7000)
+    }
+    const backOut = async what => {
+        const { x } = lastOf(await drive(game, ['KeyS'], 9000))
+        expect(x, `${what}: back out`).toBeLessThan(740)
+    }
+
+    await passage(1)
+    for(const [y, angle] of [[496, 0], [490, 3], [500, -3]])
+        expect(lastOf(await through(y, angle)).x, 'a gap of 32 px').toBeLessThanOrEqual(746.001)
+
+    await passage(2)
+    expect(lastOf(await through(512)).x, 'an empty passage of 64 px').toBeGreaterThan(1090)
+    await game.page.evaluate(() => { window.mate = addTeammate('Hornet', 950, 502, 0) })
+    // A passage of 64 px leaves room for 20 px sideways.
+    for(const [mateY, y] of [[512, 512], [502, 522], [522, 502]]) {
+        await game.page.evaluate(y => place(mate, 950, y), mateY)
+        expect(lastOf(await through(y)).x, `64 px, the other one at ${mateY}`).toBeLessThan(950)
+        await backOut('64 px')
+    }
+
+    await passage(3)
+    for(const [mateY, y, passes] of [[502, 554, true], [554, 502, true], [528, 554, false], [528, 502, false]]) {
+        await game.page.evaluate(y => place(mate, 950, y), mateY)
+        const { x } = lastOf(await through(y)), what = `96 px, the other one at ${mateY}`
+        if(passes) expect(x, what).toBeGreaterThan(1090)
+        else {
+            expect(x, what).toBeLessThan(950)
+            await backOut(what)
+        }
+    }
+})
 
 test('player tanks block each other', rule, async ({ game }) => {
     await game.start('Wasp')
@@ -286,8 +355,8 @@ test('player tanks block each other', rule, async ({ game }) => {
     await placeTank(game, 800, 500, 0)
     const distances = steps => steps.map(s => Math.hypot(s.x - 1000, s.y - 500))
     const closest = Math.min(...distances(await drive(game, ['KeyW'], 3500)))
-    expect(closest).toBeGreaterThan(50)
-    expect(closest).toBeLessThan(56)
+    expect(closest).toBeGreaterThan(42)
+    expect(closest).toBeLessThan(48)
     expect(await game.page.evaluate(() => [mate.body.center.x, mate.body.center.y]), 'nobody is pushed').toEqual([1000, 500])
     const leaving = distances(await drive(game, ['KeyS'], 1500))
     expect(lastOf(leaving) - leaving[0], 'leaving').toBeGreaterThan(0.6 * maxSpeed)
@@ -295,8 +364,8 @@ test('player tanks block each other', rule, async ({ game }) => {
     // Several steps per frame, as with a low frame rate. The positions of the tanks themselves are then behind their bodies.
     await game.page.evaluate(() => room().physics.world.setFPS(180))
     await placeTank(game, 900, 500, 0)
-    const often = distances(await drive(game, ['KeyW'], 1500)), touching = often.find(d => d < 56)
-    expect(touching).toBeGreaterThan(50)
+    const often = distances(await drive(game, ['KeyW'], 1500)), touching = often.find(d => d < 48)
+    expect(touching).toBeGreaterThan(42)
     expect(Math.min(...often), 'no closer after the first contact').toBeCloseTo(touching, 6)
 })
 
@@ -308,8 +377,8 @@ for(const tank of ['Claymore', 'Wasp'])
             await game.page.evaluate(([x, y]) => place(room().enemies[0], x, y), enemy)
             await placeTank(game, x, y, angle)
             const steps = await drive(game, ['KeyW'], 5000), closest = Math.min(...steps.map(s => s.distance))
-            expect(closest, `${name} at ${angle} degrees: distance`).toBeGreaterThan(50)
-            expect(closest, `${name} at ${angle} degrees: contact`).toBeLessThan(56)
+            expect(closest, `${name} at ${angle} degrees: distance`).toBeGreaterThan(42)
+            expect(closest, `${name} at ${angle} degrees: contact`).toBeLessThan(48)
             expect(steps.slice(-60).every(s => s.x === lastOf(steps).x && s.y === lastOf(steps).y), `${name} at ${angle} degrees: no trembling`).toBe(true)
             // R7: taking a movement back counts like hitting an obstacle head-on. One step of acceleration comes on top.
             const { maxSpeed, acceleration } = await valuesOf(game)
@@ -366,8 +435,8 @@ test('tanks in contact get no closer and can always leave', async ({ game }) => 
     ]) {
         await setTanks(x, 0, charges)
         const steps = await drive(game, keys, 3500)
-        expect(closest(steps), `${what}: distance`).toBeGreaterThan(50)
-        expect(closest(steps), `${what}: contact`).toBeLessThan(56)
+        expect(closest(steps), `${what}: distance`).toBeGreaterThan(42)
+        expect(closest(steps), `${what}: contact`).toBeLessThan(48)
         const before = lastOf(steps)
         const leaving = await drive(game, ['KeyS'], 1500)
         expect(before.x - lastOf(leaving).x, `${what}: leaving`).toBeGreaterThan(0.6 * maxSpeed)
@@ -377,8 +446,8 @@ test('tanks in contact get no closer and can always leave', async ({ game }) => 
     // Touching it at the edge, the tank slides past.
     await setTanks(200, 45)
     const past = await drive(game, ['KeyW'], 4000)
-    expect(closest(past)).toBeGreaterThan(50)
-    expect(closest(past)).toBeLessThan(56)
+    expect(closest(past)).toBeGreaterThan(42)
+    expect(closest(past)).toBeLessThan(48)
     expect(lastOf(past).x).toBeGreaterThan(1060)
 
     // Nobody is pushed.

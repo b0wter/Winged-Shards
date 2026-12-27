@@ -22,13 +22,6 @@ interface Meeting
     readonly barrier?: BarrierLine
 }
 
-interface Moved
-{
-    readonly path: Path
-    readonly halfWidth: number
-    readonly halfHeight: number
-}
-
 /**
  * Decides what the shots in a room meet first. Phaser only sees where a shot ends up, and reports tanks in the order of its lists.
  */
@@ -48,24 +41,27 @@ export default class RoomShots
         if(shots.length === 0)
             return
 
-        const withMovement = (tank: PhysicalEntity) => ({ tank, moved: movementOf(tank) })
+        const withMovement = (tank: PhysicalEntity) => ({ tank, path: pathOf(tank) })
         const players = this.players.all().map(withMovement)
         const everybody = [...this.enemies.all().map(withMovement), ...players]
 
         const meetings: Meeting[] = []
         for(const shot of shots)
         {
-            const own = movementOf(shot)
+            const path = pathOf(shot)
+            const { width, height } = shot.body as Phaser.Physics.Arcade.Body
+            // The body of a shot does not turn, so only the thickness is right for every direction.
+            const thickness = Math.min(width, height)
             // Enemies do not check whether another enemy is in the way, so they shoot through each other.
-            for(const { tank, moved } of shot.team === Teams.Players ? everybody : players)
+            for(const { tank, path: tankPath } of shot.team === Teams.Players ? everybody : players)
             {
-                const at = contact(own.path, moved.path, { x: own.halfWidth + moved.halfWidth, y: own.halfHeight + moved.halfHeight })
+                const at = contact(path, tankPath, tank.angle, tank.hitArea, thickness)
                 if(at !== undefined)
                     meetings.push({ at, shot, tank })
             }
             for(const { tank, barrier, before, after } of barriers)
             {
-                const at = crossing(own.path, before, after)
+                const at = crossing(path, before, after)
                 if(at !== undefined)
                     meetings.push({ at, shot, tank, barrier })
             }
@@ -81,7 +77,7 @@ export default class RoomShots
             if(barrier)
             {
                 if(barrier.isUp)
-                    barrier.stop(shot, damageFactor, pointAt(movementOf(shot).path, at))
+                    barrier.stop(shot, damageFactor, pointAt(pathOf(shot), at))
             }
             else if(shot.canHit(tank))
                 shot.hit(tank, damageFactor)
@@ -94,14 +90,10 @@ function pointAt({ from, to }: Path, share: number) : Vector
     return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
 }
 
-function movementOf(e: Projectile | PhysicalEntity) : Moved
+function pathOf(e: Projectile | PhysicalEntity) : Path
 {
     const { prev, position, width, height } = e.body as Phaser.Physics.Arcade.Body
     // Not the center of the body, which is rounded.
     const [halfWidth, halfHeight] = [width / 2, height / 2]
-    return {
-        path: { from: { x: prev.x + halfWidth, y: prev.y + halfHeight }, to: { x: position.x + halfWidth, y: position.y + halfHeight } },
-        halfWidth,
-        halfHeight
-    }
+    return { from: { x: prev.x + halfWidth, y: prev.y + halfHeight }, to: { x: position.x + halfWidth, y: position.y + halfHeight } }
 }

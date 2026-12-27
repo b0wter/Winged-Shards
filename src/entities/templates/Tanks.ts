@@ -13,6 +13,7 @@ export class HeavyTankTemplate extends TankTemplate
     turretSpriteKey = "green_tank_turret"
     hull = 140
     structure = 70
+    hitArea = { length: 38, width: 34 }
     heatDissipation = 7
     maxHeat = 135
     maxSpeed = 60
@@ -38,6 +39,7 @@ export class MediumTankTemplate extends TankTemplate
     turretSpriteKey = "red_tank_turret"
     hull = 100
     structure = 50
+    hitArea = { length: 38, width: 34 }
     heatDissipation = 5
     maxHeat = 100
     maxSpeed = 65
@@ -87,6 +89,7 @@ export class HoverScoutTemplate extends TankTemplate
     spriteKey = "hover_tank_01"
     hull = 50
     structure = 35
+    hitArea = { length: 26, width: 24 }
     heatDissipation = 8
     maxHeat = 50
     maxSpeed = 90
@@ -112,6 +115,7 @@ export class SupportHoverTankTemplate extends TankTemplate
     spriteKey = "hover_tank_02"
     hull = 65
     structure = 50
+    hitArea = { length: 34, width: 30 }
     heatDissipation = 8
     maxHeat = 120
     maxSpeed = 70
@@ -139,6 +143,7 @@ export class LightHoverTankTemplate extends TankTemplate
     spriteKey = "hover_tank_03"
     hull = 100
     structure = 35
+    hitArea = { length: 24, width: 28 }
     heatDissipation = 6
     maxHeat = 100
     maxSpeed = 80

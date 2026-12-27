@@ -3,7 +3,7 @@
 /** Top speed backwards, as a part of the top speed forwards. */
 const ReverseFactor = 0.6
 /** Tanks whose centres are closer than this do not get any closer. */
-const ContactDistance = 56
+const ContactDistance = 48
 /** An obstacle limits the speed to the top speed times this times the share of the velocity it leaves: from 60 degrees to a wall on. */
 const ObstacleFactor = 2
 /** While the player keeps pushing, an obstacle never limits the speed to less than this part of the top speed. */

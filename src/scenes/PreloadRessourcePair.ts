@@ -93,7 +93,6 @@ export class FullRessourceList extends PreloadRessourceList
 
         // --- EQUIPMENT ---
         this.addImage('shield_regular', 'images/equipment/shield_regular.png')
-        this.addImage('shield_circular', 'images/equipment/shield_circular_irregular_small.png')
 
         // --- PROJECTILES ---
         this.addImage('fusion_01', 'images/projectiles/fusion-01.png')
