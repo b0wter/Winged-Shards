@@ -217,16 +217,16 @@ export default abstract class GameplayScene extends BaseScene
     /**
      * Undefined for a player without an input device.
      */
-    private inputOf(playerNumber: number) : PlayerInput | undefined
+    private inputOf({ playerNumber, angle }: PlayerEntity) : PlayerInput | undefined
     {
         if(playerNumber === 0)
-            return this.touch.isActive ? this.touch.request() : this.keyboardMouse?.request()
+            return this.touch.isActive ? this.touch.request(angle) : this.keyboardMouse?.request()
         return (this.registry.get(GamepadsKey) as Gamepads).inputOf(playerNumber)
     }
 
     private createPlayer(x, y, angle: number, index: number)
     {
-        const player = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), this.team[index], this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputOf(index), index === 0 && !this.touch.isActive), this.playerProviderCollection)
+        const player: PlayerEntity = new PlayerEntity(this, new InitialPosition(x, y, angle, 0), this.team[index], this.colliders.addEntityFunc, this.colliders.addPlayerProjectileFunc, index, new SceneInputProvider(() => this.inputOf(player), index === 0 && !this.touch.isActive), this.playerProviderCollection)
 
         if(index === 0) {
             this.keyboardMouse = new KeyboardMouseInput(this, player)
@@ -279,7 +279,7 @@ export default abstract class GameplayScene extends BaseScene
             this.players[i].update(t, dt)
 
         const touchPlayer = this.players.find(p => p.playerNumber === 0)
-        this.touch.follow(touchPlayer?.triggers ?? [], touchPlayer?.barrier?.isUp)
+        this.touch.follow(touchPlayer?.angle ?? 0, touchPlayer?.triggers ?? [], touchPlayer?.barrier?.isUp)
 
         this.enemies.forEach(x => x.update(t, dt))
 

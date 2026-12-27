@@ -1,6 +1,6 @@
 import { Vector } from './movement'
 
-/** Deflection of the left stick that is still taken for a stick at rest, per axis (F-02 R8). */
+/** Deflection of the left stick that is still taken for a stick at rest, for a gamepad per axis (F-02 R8). */
 const DeadZone = 0.2
 /** From here on the input is full, also per axis: a round stick reaches this on the diagonal (F-02 R8). */
 const FullDeflection = 0.7
@@ -57,7 +57,7 @@ export function readPad(pad: Pad) : PlayerInput
     }
 }
 
-function withDeadZone(deflection: number) : number
+export function withDeadZone(deflection: number) : number
 {
     const input = (Math.abs(deflection) - DeadZone) / (FullDeflection - DeadZone)
     return input <= 0 ? 0 : Math.sign(deflection) * Math.min(1, input)

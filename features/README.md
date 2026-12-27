@@ -13,7 +13,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, best with a gamepad (stick along the hull, or bumpers for forwards and reverse?), confirm the smaller assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | implementation | developer: build it in the steps of the architecture (branch `f-04-armour`) |
-| [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | playtest | user: try it on a real phone (branch `f-05-touch`, port 8002). Then fix with the feedback: sticks that are misread when the phone is turned with fingers on the glass (QA-05-r1-1), and two missing tests (QA-05-r1-2) |
+| [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | playtest | user: try the new driving (branch `f-05-touch`, port 8002) |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -45,6 +45,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, driving by touch**: the user has tried the touch controls on a phone. Shooting is fine, driving along the hull is not understandable ("spinning in circles all the time"). Now the stick points to where the tank should go on the screen (chosen by the main session, to be confirmed by the user). (F-05 R3)
 - **27 Dec 2026, phone**: the user is mostly on a phone and needs touch controls for testing, without extensive changes. (F-05)
 - **27 Dec 2026, side of a hit**: the side that is actually hit takes the damage, so the edge of the hit area that a shot enters decides, not its direction. (F-04 R1, F-01 R10)
 - **27 Dec 2026, glancing hits, more precise**: hits at a flat angle might bounce off without damage or do less, because sloped armour is more effective. Still not part of F-04. (no feature yet)

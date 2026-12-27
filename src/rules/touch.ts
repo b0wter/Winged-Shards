@@ -1,5 +1,5 @@
-import { PlayerInput, readPad } from './input'
-import { Vector } from './movement'
+import { PlayerInput, readPad, withDeadZone } from './input'
+import { Vector, shortestTurn } from './movement'
 
 // The rules of F-05. All positions are in pixels of the picture, also those beside it.
 
@@ -8,6 +8,10 @@ export const PictureWidth = 1920
 export const StickRadius = 150
 /** The right stick fires from this part of the radius on (R4). */
 const FireLevel = 0.9
+/** In degrees between the hull and the direction to drive to. Below it the tank turns slower, so that it does not swing past (R3). */
+const FullSteeringFrom = 10
+/** In degrees between the hull and the stick. Two limits, so that the tank does not change its mind at one of them (R3). */
+const [ReverseFrom, ForwardsUpTo] = [135, 90]
 /** Where the sticks are drawn while nobody uses them. */
 export const RestingSticks = { left: { x: 260, y: 780 }, right: { x: 1660, y: 780 } }
 export const Switch = { x: 1660, y: 480, radius: 70 }
@@ -25,9 +29,11 @@ export interface Touches
     readonly right?: Stick
     /** Holds the trigger of group 1 (R5). */
     readonly isSwitchOn: boolean
+    /** Whether the tank backs off (R3). */
+    readonly isReversing: boolean
 }
 
-export const NoTouches: Touches = { isSwitchOn: false }
+export const NoTouches: Touches = { isSwitchOn: false, isReversing: false }
 
 /**
  * A finger lands on the switch or takes a free stick (R2, R5).
@@ -66,13 +72,32 @@ export function deflection(stick?: Stick) : Vector
 }
 
 /**
- * The sticks act like those of a gamepad (R3), the edge of the right one and the switch like its triggers.
+ * Drives to where the left stick points on the screen, forwards or backwards (R3).
+ * @param hull Direction in the room.
  */
-export function readTouches({ left, right, isSwitchOn }: Touches) : PlayerInput
+export function steer({ left, isReversing: wasReversing }: Touches, hull: number)
 {
-    const [drive, aim] = [deflection(left), deflection(right)]
+    const { x, y } = deflection(left)
+    const push = withDeadZone(Math.hypot(x, y))
+    if(push === 0)
+        return { throttle: 0, steering: 0, isReversing: false }
+    const direction = Math.atan2(y, x) * 180 / Math.PI
+    const isReversing = Math.abs(shortestTurn(hull, direction)) > (wasReversing ? ForwardsUpTo : ReverseFrom)
+    const turn = shortestTurn(hull, isReversing ? direction + 180 : direction)
+    const throttle = push * Math.max(0, Math.cos(turn * Math.PI / 180))
+    return { throttle: isReversing ? -throttle : throttle, steering: Math.max(-1, Math.min(1, turn / FullSteeringFrom)), isReversing }
+}
+
+/**
+ * The right stick acts like the one of a gamepad (R3), its edge and the switch like the triggers.
+ * @param hull Direction in the room.
+ */
+export function readTouches(touches: Touches, hull: number) : PlayerInput
+{
+    const { throttle, steering } = steer(touches, hull)
+    const aim = deflection(touches.right)
     const buttons = Array.from({ length: 8 }, () => ({ value: 0 }))
     buttons[7].value = Math.hypot(aim.x, aim.y) >= FireLevel ? 1 : 0
-    buttons[6].value = isSwitchOn ? 1 : 0
-    return readPad({ index: 0, axes: [drive.x, drive.y, aim.x, aim.y], buttons })
+    buttons[6].value = touches.isSwitchOn ? 1 : 0
+    return { ...readPad({ index: 0, axes: [0, 0, aim.x, aim.y], buttons }), throttle, steering }
 }

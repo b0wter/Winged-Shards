@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { Tank } from '~/entities/Tank'
 import { PlayerInput } from '~/rules/input'
 import { Vector } from '~/rules/movement'
-import { NoTouches, Touches, land, lift, move, readTouches } from '~/rules/touch'
+import { NoTouches, Touches, land, lift, move, readTouches, steer } from '~/rules/touch'
 
 /**
  * Key in the registry for the `TouchControls` of the game.
@@ -70,6 +70,8 @@ export default class TouchControls
         window.addEventListener('touchmove', e => this.move(e), { passive: false })
         window.addEventListener('touchend', e => this.end(e))
         window.addEventListener('touchcancel', () => this.release())
+        // The centres of the sticks would be somewhere else on the glass.
+        scale.on(Phaser.Scale.Events.RESIZE, () => this.release())
         document.addEventListener('visibilitychange', () => { if(document.hidden) this.release() })
     }
 
@@ -81,19 +83,22 @@ export default class TouchControls
 
     /**
      * Changes nothing, so it can be called any number of times per frame.
+     * @param hull Direction of the tank in the room.
      */
-    public request() : PlayerInput
+    public request(hull: number) : PlayerInput
     {
-        return readTouches(this._touches)
+        return readTouches(this._touches, hull)
     }
 
     /**
      * Has to be called in every frame after the tank has used the input.
+     * @param hull Direction of the tank in the room.
      * @param triggers What the tank does, the index is the trigger group.
      * @param isBarrierUp Undefined for a tank without a barrier.
      */
-    public follow(triggers: readonly boolean[], isBarrierUp?: boolean)
+    public follow(hull: number, triggers: readonly boolean[], isBarrierUp?: boolean)
     {
+        this._touches = { ...this._touches, isReversing: steer(this._touches, hull).isReversing }
         this._isFiring = triggers[0] ?? false
         // Triggers that were held during a room change and a barrier that is down take a new press.
         // With a switch that stayed on this would be two taps (F-05 R6).

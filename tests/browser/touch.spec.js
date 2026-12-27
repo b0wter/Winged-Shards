@@ -93,6 +93,95 @@ test('confirmed with a key everything is as without a touchscreen', async ({ gam
     expect(await game.page.evaluate(() => { const { x, y, primaryDown } = room().input.activePointer; return [x, y, primaryDown] })).toEqual([0, 0, false])
 })
 
+test('confirmed by touch, taken back and confirmed with a key counts as a key', async ({ game }) => {
+    await game.load()
+    await game.openSelection()
+    // Somebody who has not confirmed yet keeps the run from starting.
+    await game.pads.connect(0)
+    await game.tap(0, 'A')
+    const { x, y } = await game.page.evaluate(() => {
+        Element.prototype.requestFullscreen = async () => {}
+        const { slots, selectors } = room(), { x, y } = selectors[slots[0].tank].border
+        return { x, y }
+    })
+    const isConfirmed = () => game.page.evaluate(() => room().slots[0].confirmed)
+    await new Fingers(game).tap(x, y)
+    expect(await isConfirmed()).toBe(true)
+    await game.press('KeyQ')
+    expect(await isConfirmed()).toBe(false)
+    await game.press('KeyQ')
+    expect(await isConfirmed()).toBe(true)
+    await game.tap(0, 'A')
+    await game.enterFirstRoom()
+    expect(await overlay(game)).toBeUndefined()
+    expect(await game.page.evaluate(() => room().cameras.main.zoom)).toBe(1)
+})
+
+/** Position, hull and speed of the tank. */
+const motion = game => game.page.evaluate(() => { const { x, y, angle, _speed: speed, tank } = room().players[0]; return { x, y, angle, share: speed / tank.maxSpeed } })
+
+test('the tank drives to where the left stick points on the screen', async ({ game }) => {
+    const fingers = await start(game, 'Broadsword')
+    await setUp(game)
+    await game.page.evaluate(() => room().players[0].setAngle(-90))
+    await fingers.down(1, 300, 700)
+    await fingers.move(1, 450, 700)
+    await game.run(1500)
+    const right = await motion(game)
+    expect(right.angle).toBeCloseTo(0, 0)
+    expect(right.share).toBeCloseTo(1, 2)
+    await game.run(1000)
+    expect((await motion(game)).x - right.x).toBeGreaterThan(60)
+    expect((await motion(game)).y).toBeCloseTo(right.y, 0)
+
+    // From the side to the back: it turns round instead of backing off.
+    await fingers.move(1, 300, 850)
+    await game.run(1500)
+    await fingers.move(1, 150, 700)
+    await game.run(1500)
+    const left = await motion(game)
+    expect(Math.abs(left.angle)).toBeCloseTo(180, 0)
+    expect(left.share).toBeCloseTo(1, 2)
+})
+
+test('a thumb that is a little off to the side does not drive in circles', async ({ game }) => {
+    const fingers = await start(game, 'Broadsword')
+    await setUp(game)
+    await game.page.evaluate(() => room().players[0].setAngle(-90))
+    await fingers.down(1, 300, 700)
+    await fingers.move(1, 340, 550)
+    await game.run(1000)
+    const before = await motion(game)
+    await game.run(2000)
+    const after = await motion(game), direction = Math.atan2(-150, 40) * 180 / Math.PI
+    expect(before.angle).toBeCloseTo(direction, 0)
+    expect(after.angle).toBeCloseTo(direction, 0)
+    expect(Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI).toBeCloseTo(direction, 0)
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeGreaterThan(120)
+})
+
+test('pulling the stick back backs off and keeps the front to the enemy', async ({ game }) => {
+    const fingers = await start(game, 'Broadsword')
+    await game.page.evaluate(() => {
+        closeExits()
+        const [player] = room().players
+        place(keepOneEnemy(), 900, 250)
+        place(player, 900, 450)
+        player.setAngle(-90)
+    })
+    await fingers.down(1, 300, 700)
+    await fingers.move(1, 320, 850)
+    await game.run(2000)
+    const { y, angle, share } = await motion(game)
+    expect(y - 450).toBeGreaterThan(50)
+    expect(share).toBeCloseTo(-0.6, 2)
+    const toEnemy = await game.page.evaluate(() => { const { players: [p], enemies: [e] } = room(); return Math.atan2(e.y - p.y, e.x - p.x) * 180 / Math.PI })
+    expect(Math.abs(angle - toEnemy)).toBeLessThan(15)
+    await fingers.up(1)
+    await game.run(1000)
+    expect((await motion(game)).share).toBe(0)
+})
+
 test('the sticks drive and aim at the same time, and only the edge fires', async ({ game }) => {
     const fingers = await start(game, 'Wasp')
     await setUp(game)
@@ -113,6 +202,10 @@ test('the sticks drive and aim at the same time, and only the edge fires', async
     expect(Math.abs(speed - top)).toBeLessThan(top * 0.02)
     const off = angle => Math.abs(((angle - 160) % 360 + 540) % 360 - 180)
     expect(off(turret)).toBeLessThan(2)
+    const cross = await game.page.evaluate(() => { const [{ _aimCross: c, body: { center } }] = room().players; return c && { distance: Math.hypot(c.x - center.x, c.y - center.y), direction: Math.atan2(c.y - center.y, c.x - center.x) * 180 / Math.PI } })
+    expect(cross, 'aim cross').toBeDefined()
+    expect(Math.abs(cross.distance - 300)).toBeLessThan(5)
+    expect(off(cross.direction)).toBeLessThan(2)
     expect((await overlay(game)).left).toMatchObject([{ x: -100, y: 700 }, { x: -100, y: 550 }])
     await fingers.up(1)
     await fingers.up(3)
@@ -185,7 +278,7 @@ test('one tap is always enough to raise the barrier', async ({ game }) => {
     expect([await isUp(game), await isOn(game)], 'let go').toEqual([false, false])
 })
 
-test('nothing is held after a room change, a cancelled touch or a hidden page', async ({ game }) => {
+test('nothing is held after a room change, a cancelled touch, a hidden page or a turned phone', async ({ game }) => {
     const fingers = await start(game, 'Bumblebee')
     await setUp(game)
     const push = async () => {
@@ -214,7 +307,7 @@ test('nothing is held after a room change, a cancelled touch or a hidden page', 
         expect(await isUp(game)).toBe(true)
     }
 
-    const input = () => game.page.evaluate(() => { const { throttle, triggers } = room().players[0]._input.request(); return [throttle, triggers.includes(true)] })
+    const input = () => game.page.evaluate(() => { const { throttle, triggers } = room().players[0]._input.request(); return [Math.round(throttle * 100) / 100, triggers.includes(true)] })
     expect(await input()).toEqual([1, true])
     await fingers.cancel()
     await game.run(17)
@@ -229,6 +322,18 @@ test('nothing is held after a room change, a cancelled touch or a hidden page', 
         delete document.hidden
     })
     expect(await input()).toEqual([0, false])
+
+    await fingers.up(1)
+    await fingers.up(2)
+    await push()
+    expect(await input()).toEqual([1, true])
+    await game.page.setViewportSize({ width: 390, height: 850 })
+    await game.run(600)
+    expect(await input()).toEqual([0, false])
+    await fingers.move(1, 300, 501)
+    await fingers.move(2, 1700, 801)
+    await game.run(50)
+    expect(await input(), 'until the fingers land anew').toEqual([0, false])
 })
 
 test('the camera keeps the tank in the centre of every room', async ({ game }) => {
