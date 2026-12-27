@@ -46,7 +46,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
-- **27 Dec 2026, numbers as a diamond**: the points in the bars stand in the shape of a diamond, because that is easier to read. In each place first the armour, behind it the shield. A shield without zones shows its one value in all four places. (F-04)
+- **27 Dec 2026, numbers as a diamond**: the points in the bars stand in the shape of a diamond, because that is easier to read. Changed after a first look: the armour is the inner diamond, the shield the outer one around it (before: armour and shield next to each other in every place). A shield without zones shows its one value in all four places. (F-04)
 - **27 Dec 2026, flat hits spark**: a hit that does little damage because of its angle gets a small spark along the edge. (F-04)
 - **27 Dec 2026, broken sides smoke**: a broken side shows at the tank itself, for example as a thin trail of smoke. Later, once there are more sturdy enemies than the Bulwark. (no feature yet)
 - **27 Dec 2026, enemies that aim ahead**: agreed as designed. Driving straight on does not protect any more against light fighters, only a change of direction does. The game should then be as hard as something between now and the time before armour per side. (F-06)
