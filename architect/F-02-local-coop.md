@@ -14,7 +14,7 @@ The player number (0 to 2) is the key for everything that belongs to a player: s
 | Tank, hit points, `isDestroyed` | `PlayerState` | the `PlayerEntity` of the active room. `isDestroyed` is set when the tank is killed and never taken back |
 | Which gamepad belongs to which player | `Gamepads`, one per game, created in `main.ts` | itself, once per frame |
 | Speed, turret, **last aim**, **silent triggers** | `PlayerEntity` | itself, reset by `enterRoom()` |
-| Who has been away from which exit | `RoomExits`, one per room | itself, reset when the team enters the room |
+| Who has been away from which exit, and for how long everybody has been in it | `RoomExits`, one per room | itself, once per frame, reset by `enterRoom()` |
 | Current target | the AI of the enemy | itself |
 | Tiles each player sees | `RoomVisibility`, one per room | itself |
 
@@ -54,6 +54,8 @@ export interface CountedPlayer extends Vector { readonly playerNumber: number }
 export type Away = readonly (readonly number[])[]                               // per exit: the player numbers that have been 64 px away
 export function checkExits(exits: readonly Area[], counted: readonly CountedPlayer[], away: Away):
     { readonly away: Away; readonly inside: readonly number[]; readonly open?: number }           // R16
+export function checkSign(inside: number, counted: number, waited: number, dt: number):           // Feedback "Exit", times in milliseconds
+    { readonly waited: number; readonly text?: string }
 
 // sight.ts
 export function isClear(from: Vector, to: Vector, tileSize: number, isWall: (column: number, row: number) => boolean): boolean

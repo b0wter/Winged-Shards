@@ -69,6 +69,21 @@ The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next t
 - Enemies keep thinking and turning once per frame. `Enemy.update` only stores the velocity it wants, and `step` applies it. Setting it directly would skip the contact rule for the first step of a frame.
 - `Phaser.Math.Angle.ShortestBetween` turns counter-clockwise when the aim is exactly opposite. R1 wants clockwise.
 
+## Three sizes instead of one (R8, R16, R17)
+
+One box of 64 px used to decide hits, walls and what enemies see. These are now three sizes, and none is calculated from another:
+
+| Size | Owner | Used by |
+| --- | --- | --- |
+| **Hit area:** length and width per type, turns with the hull | the template of the tank or enemy, every tank carries it as `hitArea` | only `RoomShots` ([F-03](F-03-barrier.md)) |
+| **Body of the players:** 44 x 44 px, the same for all, does not turn | `PlayerEntity`, a constant and not a value of the template | only Phaser, for walls |
+| **Size of the enemies:** 64 x 64 px | `Enemy` | its AI: seeing from all edges (F-02 R15), backing off, end of a search. Walls do not stop enemies, so it does nothing else |
+
+- **`PhysicalEntity` no longer knows a size of its own,** its two subclasses pass theirs in. The size has to be set before the body is created: Phaser cannot centre a body on a container afterwards.
+- **The contact distance (48 px) is not a size of a tank** but a constant in `movement.ts`. It works between centres, so no body takes part in it.
+- **The body of 44 px depends on the maps.** The walkable area ends 32 px from the walls, and routes reach 16 px beyond it (`Navigation`, [F-02](F-02-local-coop.md)). In a corner, a tank of 44 px stands 14.1 px outside. Below about 42 px, enemies would find no route to it. More than 32 px are needed so that gaps of one tile stay closed. A rule check over all rooms has to guard that, because neither the maps nor the constant show it.
+- The drawn sizes (shield circle, later the ring of F-04) belong to none of the three.
+
 ## State and rooms (R9)
 
 `PlayerEntity` owns speed and turret angle. The hull direction stays the angle of the Phaser object. Each room has its own player entity, so a first visit starts at rest by itself. On a return, `GameplayScene.resume()` tells its players to stand still: speed and velocity 0, turret forward. `resume()` runs exactly once per return, when the scene wakes up. `PlayerState` gets none of this.
@@ -78,7 +93,7 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 ## Hits
 
 - **Who decides the side.** The projectile knows its flight direction (the velocity of its body, not its angle), the target knows where its hull faces. So `takeDamage(damage, flightDirection)` works out the side and hands it to `takeHit`. `DamageDealt` carries the side for the feedback.
-- **F-04.** Everything that depends on the side is inside `takeHit`. Other multipliers per side change only that function. Separate points per side would also change `HitPoints` and what is stored, but no caller of `takeDamage`.
+- **F-04.** Everything that depends on the side is inside `takeHit`. [F-04](F-04-armour-per-side.md) removes the rear factor and gives every side its own points. That changes `HitPoints` and what is stored, but no caller of `takeDamage`. Until it is built, R11 stays as it is.
 - **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
 - **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
@@ -107,12 +122,13 @@ Two browser tests are known to break: aiming expects the turret on target after 
 | R7: the limit for a given share of the velocity, with and without pushing, and that the speed does not decay over many steps | R7: head-on, sliding along walls in both axes over several tiles without getting caught, at flat and steep angles, and past the end of a wall |
 | R8: one and two neighbours, same spot, moving away, movement that led closer | R8: against a standing and an approaching enemy, starting inside each other, in a passage and along a wall |
 | R10 to R12, including 180 / -180 degrees | R9: first visit and return; R13, R14 |
+| R16: edges of the hit area for every direction of the hull; R17: every place a tank can reach has a route | R16: hit areas drawn over the pictures; R17: stop at walls on all sides, corners, passages of 32, 64 and 96 px, enemies still see and back off as before |
 | Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
 
 ## Costs and risks
 
 - Driving code of a tank is split between `step` and `update`. The next person has to know which is which, so it needs a comment at `step`.
-- **Contact overshoot:** the block starts at the first step below 56 px, so tanks get up to one step closer. That is 4.4 px for the fastest regular pair (Wasp against a charging light fighter), within the 50 px of the acceptance criteria. Only the test tank against a charging fighter can reach 48.
+- **Contact overshoot:** the block starts at the first step below 48 px, so tanks get up to one step closer. That is 4.4 px for the fastest regular pair (Wasp against a charging light fighter), within the 42 px of the acceptance criteria. Only the test tank against a charging fighter can reach 40.
 - **Enemies at walls:** they do not collide with walls, they follow routes. Sliding along a player can push one into a wall. With two players it can get stuck there, which [F-02](F-02-local-coop.md) solves.
 
 ## What would change this design

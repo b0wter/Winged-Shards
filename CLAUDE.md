@@ -64,7 +64,7 @@ Escalate to the user instead of looping when a finding needs a design decision (
 ## Checks, commits and publishing
 
 - `npm run check` runs the type check, lint, the rule checks and a trial build outside the project. It must pass before every commit.
-- `npm run test:browser` plays the game in Firefox and Chromium (about a minute). It must pass before a commit that changes the behaviour of the game. A feature that the player can see or control adds or updates a test in `tests/browser/`.
+- `npm run test:browser` plays the game in Firefox and Chromium (about three minutes). It must pass before a commit that changes the behaviour of the game. A feature that the player can see or control adds or updates a test in `tests/browser/`.
 - Firefox on Linux is the main platform. Check rendering and input there first.
 - The main session keeps the development server on port 8000 for the user. Agents use it, but never stop it. The computer is old (16 GB): do not run more than a few browsers at once.
 - The main session commits to `master` when a step is finished: design documents, then code with its checks, then the QA report. Never commit files of the user that are unrelated to the feature.

@@ -105,7 +105,7 @@ All values are hypotheses.
 | Enemies into a wall, at most | 16 px | the route search still finds a way from there, further in it does not (`src/scenes/GameplayScene.ts:150`) |
 | Bars start at x | 32 / 662 / 1292 px | 630 px each. The widest plate (one ability, a weapon shown as destroyed) needs about 618 px |
 
-**Aiming.** An enemy is 64 px wide. At 350 px that is 5 degrees to each side, which a thumb can hold. So there is no aim assist yet.
+**Aiming.** The hit area of an enemy is a rectangle of about 40 x 36 px that turns with it (F-01 R16). With half a bolt added, that is about 4 degrees to each side at 350 px and 6 to 7 degrees at 200 px, a little more if the enemy stands diagonally. For a thumb that is tight, but should be possible. So there still is no aim assist, the playtest decides.
 
 **Why enemies keep their target.** If they always took the nearest player, whoever tries to get behind them would get their attention on the way. With "half the distance", a Bulwark fighting player 1 at 350 px ignores player 2 down to 175 px. That gives a clear role to both, and the reward is large (F-01, Bulwark):
 
@@ -166,7 +166,7 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 - [ ] R13: in all seven campaign rooms three tanks start at least 90 px apart, and each can drive away.
 - [ ] R14: with two players at different heights in room 3, the lit tiles are exactly the tiles each of them lights alone, added together.
 - [ ] R15: an enemy with player 1 at 350 px keeps facing player 1 while player 2 stands at 200 px, and turns to player 2 at 170 px. It then stays with player 2 at 200 px. When its target goes behind a wall, it turns to the other player.
-- [ ] R15, enemies next to a wall (QA-01-r3-1): room 5, Wasp at (1856, 526), light fighters at (1856, 470) and (1856, 580), the Wasp cannot be destroyed and does not fire. Driving to the left, it is at least 70 px away from its starting point within 5 s (calculated about 2 s, including half a turn; not measured).
+- [ ] R15, enemies next to a wall (QA-01-r3-1): room 5, Wasp at (1866, 526), light fighters at (1856, 480) and (1856, 572) (before F-01 R17: Wasp at (1856, 526), fighters at y = 470 and 580), the Wasp cannot be destroyed and does not fire. Driving to the left, it is at least 70 px away from its starting point within 5 s (calculated about 2 s, including half a turn; not measured).
 - [ ] R19: player 1's tank stands next to a long wall, and a light fighter on its way to player 2 slides along it towards the wall. In no frame is the fighter more than 16 px inside the wall (tolerance 1 px). When player 1 drives away, the fighter moves on towards player 2.
 - [ ] R16: one of two players in the exit for 3 s changes nothing and shows "1 / 2". With both in it, the room changes. If player 2 is destroyed or has no gamepad, player 1 alone is enough. With player 1 destroyed and player 2 without a gamepad in the exit, the room does not change and the run goes on. It changes once a gamepad has taken over the tank. Three tanks fit into every exit at the same time.
 - [ ] R16, entrance, in room 2: player 1 drives 100 px out of the entrance, players 2 and 3 stay in it. When player 1 is destroyed, the room has not changed 3 s later. The same when player 2 drives ahead and loses the gamepad while the others wait. If player 1 comes back into the entrance instead, the room changes. With one player: 40 px out (from the edge of the exit to the centre of the tank) and back in changes nothing, 80 px out and back in changes the room.
@@ -200,7 +200,7 @@ Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claym
 
 | Question | If not, turn first |
 | --- | --- |
-| Can you hit on the gamepad about as well as with the mouse? | nothing to turn yet: the next step would be a small aim assist, a few degrees |
+| Can you hit on the gamepad about as well as with the mouse? | nothing to turn yet: the next step would be a small aim assist of about 3 degrees, only for gamepads. Not larger hit areas, they would bring back hits that look like misses |
 | Did one of you keep the Bulwark busy while the other got behind it, and did you talk about it? | the switch distance: a third instead of half |
 | Did friendly fire make you mind the line of fire, without constantly getting in each other's way? | friendly fire factor, see F-01 |
 | Right after entering a room you stand in a row, one behind the other. Did nobody hit a teammate there? | the start direction: facing into the room (upwards in rooms 2 to 5), so that nobody stands in the line of fire |
