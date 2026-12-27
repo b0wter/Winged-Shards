@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 
 import Gamepads, { GamepadsKey } from './input/Gamepads';
+import TouchControls, { TouchControlsKey } from './input/TouchControls';
 import { DefeatScene } from './scenes/DefeatScene';
 import HudScene from './scenes/HudScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -13,6 +14,7 @@ import * as Defense01 from './scenes/defense_01/Defense_01';
 const forceCanvas = new URLSearchParams(window.location.search).get('renderer') === 'canvas'
 
 const config: Phaser.Types.Core.GameConfig = {
+	parent: 'game',
 	type: forceCanvas ? Phaser.CANVAS : Phaser.AUTO,
 	width: 1920,
 	height: 1080,
@@ -25,7 +27,9 @@ const config: Phaser.Types.Core.GameConfig = {
 	},
 	input: {
 		keyboard: true,
-		mouse: true
+		mouse: true,
+		// See TouchControls.
+		touch: false
 	},
 	/*
 	render: {
@@ -46,5 +50,6 @@ const config: Phaser.Types.Core.GameConfig = {
 
 const game = new Phaser.Game(config)
 game.registry.set(GamepadsKey, new Gamepads(game.events))
+game.registry.set(TouchControlsKey, new TouchControls(game.events, game.scale))
 
 export default game

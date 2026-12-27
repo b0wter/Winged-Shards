@@ -1,6 +1,6 @@
 # ADR-001 Game rules live apart from Phaser
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Status:** accepted, the user agreed on 27 Dec 2026
 - **Date:** 27 Dec 2026
 - **First used by:** [F-01](F-01-movement.md)
 

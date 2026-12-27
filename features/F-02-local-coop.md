@@ -2,7 +2,7 @@
 
 - **Lane:** normal
 - **Depends on:** F-01
-- **Status of the design:** draft. Buildable as it is, on the assumptions at the end of this file, which the user has not confirmed yet
+- **Status of the design:** agreed in the main points. The user has confirmed the numbers 3 (for now) and 9 at the end of this file, the smaller assumptions there are still open
 
 ## Goal
 
@@ -114,7 +114,7 @@ All values are hypotheses.
 | Heavy autocannon | 6.4 s | 0.5 s |
 | Multi Laser | 20 s | 6.9 s |
 
-**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. The rear arc begins at 135 degrees: there, 200 px from the enemy, player 2 is 141 px beside that line. So there is a safe spot, and it has to be driven to.
+**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. The rear arc begins at 135 degrees: there, 200 px from the enemy, player 2 is 141 px beside that line. So there is a safe spot, and it has to be driven to. With F-04 R1, it gets closer to that line: from 200 px, one salvo at the centre of a Bulwark is only enough within 31 degrees of straight behind, so at most 104 px beside the line.
 
 **Difficulty.** Two or three players meet the same enemies as one. The rooms get easier, which is accepted: rooms and enemies are test material.
 
@@ -193,6 +193,7 @@ Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claym
 | Does every control do what the table in R7 says? | note the name of the gamepad from the browser console. The layout depends on browser and model |
 | Does the tank stand still when you let go, and drive straight when you want it to? | dead zone of the left stick, 0.2 to 0.3 |
 | Can you steer finely enough, and drive and turn at the same time as well as on the keyboard? | full input of the left stick, from 0.7 to 0.85: finer, but slower on the diagonal |
+| Does it feel right that the left stick steers along the hull: up is forwards, down is reverse? | the user's idea: a bumper each for forwards and reverse, RB and LB, and the left stick only turns the hull. A bumper only knows full speed or nothing. Its trigger groups (2 and 3, not used by any tank today) would need other buttons |
 | Does the aim stay where it was when you let go? | threshold of the right stick, 0.5 to 0.7 |
 | Unplug it during a fight and plug it in again: is it clear what to do? | text and place of the message, then a pause instead of R11 |
 
@@ -218,16 +219,19 @@ Decided without the user, chosen so that they are easy to change.
 | --- | --- | --- |
 | 1 | Player 1 always has keyboard and mouse (R1) | everyone chooses a device: tank selection only |
 | 2 | Joining only in the tank selection (R1, R2). The run starts as soon as everybody who has joined has confirmed, even if somebody else still wanted to join (R6) | joining in every room: needs a tank choice during the run. Or a countdown of a few seconds in which A still joins: makes every start slower, also with one player |
-| 3 | The stick steers like the keyboard: up is forwards along the hull (R7) | up is up on the screen: easier to learn, but reversing would need a button, and run or reverse is the core of F-01 |
 | 4 | The turret keeps its direction in the room when the stick is let go (R9) | it returns to straight ahead |
 | 5 | A lost gamepad does not stop the game, and its tank does not hold up the team at the exit (R11, R16). In the corridor of room 5 (64 px wide) such a tank blocks the way to room 6. That is accepted: it is the only such place, any gamepad without a player can take the tank over, and the way back stays open | pause until a gamepad is back: fairer because dead is dead, but there is no pause yet. Or tanks that can be pushed (C6 in the backlog) |
 | 6 | A destroyed player watches until the run ends (R17) | depends on the ideas for recovery that the user will share |
 | 7 | Enemies keep their target until somebody is twice as close (R15) | always the nearest, or whoever does the most damage |
 | 8 | Every tank once per team (R3, as today) | the same tank twice |
-| 9 | The number of enemies does not depend on the number of players | more enemies per player: maps |
 | 10 | Enemies right next to a wall keep their distance instead of pushing, also with one player (R15). In an inner corner, one enemy can still lock in a tank that cannot fire. That is accepted for now | enemies make way for any tank they touch: also solves the corner, but needs a new behaviour, and enemies could be pushed around |
 | 11 | The gamepad of a destroyed player takes over a waiting tank only after it has been unplugged and plugged in again (R12) | the first press is enough: quicker, but a destroyed player can take a teammate's tank by accident while that teammate is reconnecting |
 | 12 | A trigger held during a room change has to be pressed again, also with one player (R20) | no friendly fire for some seconds after entering: also covers new presses, but softens the deadly friendly fire |
 | 13 | The team still starts in a row, one behind the other (R13). Who presses the trigger anew there is responsible for the shot | tanks start facing into the room: nobody stands in the line of fire, but the start changes for one player too |
 | 14 | The entrance leads back only when somebody drives back into it, after having been 64 px away (R16) | everybody has to have left it: a scout who comes back could not take along those who waited |
 | 15 | When somebody leaves the tank selection, everybody else confirms again (R5) | a lost gamepad keeps its place for a few seconds: no second press, but the others wait for somebody who may be gone |
+
+**Decided by the user on 27 Dec 2026:**
+
+- number 3, for now: the stick steers like the keyboard, up is forwards along the hull (R7). The user has to test it and might want the bumpers for forwards and reverse (Playtest questions);
+- number 9: the number of enemies does not depend on the number of players.

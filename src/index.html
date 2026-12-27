@@ -2,9 +2,20 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Winged Shards</title>
+		<style>
+			html { touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none }
+			body { margin: 0; background: #000 }
+			/* Phaser would take 100vh for the height of the page on iOS, which reaches below the bar of the browser. */
+			#game { position: fixed; inset: 0 }
+			#turn { display: none; position: fixed; top: 10%; width: 100%; color: #fff; font: 24px sans-serif; text-align: center; pointer-events: none }
+			@media (orientation: portrait) and (pointer: coarse) { #turn { display: block } }
+		</style>
 	</head>
-	<body style="margin: 0; background: #000">
+	<body>
+		<div id="game"></div>
+		<div id="turn">Please turn your phone</div>
 		<script type="module" src="./main.ts"></script>
 	</body>
 </html>

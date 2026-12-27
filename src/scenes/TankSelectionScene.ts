@@ -3,9 +3,10 @@ import InterfaceScene from './InterfaceScene';
 import * as Prefits from '~/entities/templates/PrefitTanks'
 import { UI_TEXT_DEPTH } from '~/utilities/Constants';
 import { manufacturerToString } from '~/utilities/Manufacturers';
-import { MenuInput, Slot, canJoin, readMenuPad, select } from '~/rules/selection';
+import { MenuInput, Slot, canJoin, readMenuPad, select, tap } from '~/rules/selection';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import Gamepads, { GamepadsKey } from '~/input/Gamepads';
+import TouchControls, { Tap, TouchControlsKey } from '~/input/TouchControls';
 import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player';
 import HudScene from './HudScene';
 import Campaign_01_Room_001 from './campaign_01/Campaign_01_Room_001';
@@ -82,6 +83,8 @@ export default class TankSelectionScene extends InterfaceScene
 {
     public static readonly SceneName = "TankSelectionScene"
 
+    private static readonly TouchHelp = "Tap a tank to choose it, tap it again to confirm"
+
     private readonly tankSelectorYOffset = 150
     private readonly tankSelectorXOffset = 40
     private readonly tankSelectorWidth = 220
@@ -94,6 +97,11 @@ export default class TankSelectionScene extends InterfaceScene
     private readonly selectors : SelectorBox[] = []
     private keyboardMouse!: KeyboardMouseInput
     private gamepads!: Gamepads
+    private touch!: TouchControls
+    /**
+     * Player number 0 plays with whatever confirmed the tank.
+     */
+    private isConfirmedByTouch = false
     private previousInputs: readonly MenuInput[] = []
     /**
      * The index is the player number. Player number 0 uses keyboard and mouse.
@@ -115,6 +123,7 @@ export default class TankSelectionScene extends InterfaceScene
         this.initGraphics()
         this.keyboardMouse = new KeyboardMouseInput(this)
         this.gamepads = this.registry.get(GamepadsKey)
+        this.touch = this.registry.get(TouchControlsKey)
     }    
 
     update()
@@ -129,8 +138,23 @@ export default class TankSelectionScene extends InterfaceScene
         const inputs = [this.readKeyboard(), ...this.gamepads.connected.map(pad => readMenuPad(pad, this.previousInputs.find(i => i.pad === pad.index)?.push))]
         this.slots = select(this.slots, this.previousInputs, inputs, this.selectors.length)
         this.previousInputs = inputs
+        if(!this.slots[0].confirmed)
+            this.isConfirmedByTouch = false
+        this.touch.taps.forEach(t => this.handleTap(t))
         if(this.slots.every(s => s.confirmed))
             this.startRun()
+    }
+
+    private handleTap({ from, to }: Tap)
+    {
+        const tank = this.selectors.findIndex(({ border }) => [from, to].every(p => border.getBounds().contains(p.x, p.y)))
+        if(tank === -1)
+            return
+        this.slots = tap(this.slots, tank)
+        this.isConfirmedByTouch = this.slots[0].confirmed
+        // Browsers only allow this right after a touch. Without it the game is just smaller.
+        if(this.isConfirmedByTouch)
+            document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
     }
 
     private readKeyboard() : MenuInput
@@ -151,7 +175,7 @@ export default class TankSelectionScene extends InterfaceScene
                 this.selectors[tank].setActiveFor(player)
         })
 
-        const texts = this.slots.length > 1 ? this.slots.map(TankSelectionScene.describe) : []
+        const texts = this.slots.length > 1 ? this.slots.map((slot, player) => this.describe(slot, player)) : this.touch.wasUsed ? [TankSelectionScene.TouchHelp] : []
         const invitation = canJoin(this.slots) && !this.hasStarted ? ["Gamepad: press the bottom button (A or cross) to join before the run starts"] : []
         this.lines.forEach((line, i) => {
             line.setText([...texts, ...invitation][i] ?? "")
@@ -159,10 +183,10 @@ export default class TankSelectionScene extends InterfaceScene
         })
     }
 
-    private static describe({ pad, confirmed }: Slot, player: number) : string
+    private describe({ pad, confirmed }: Slot, player: number) : string
     {
         const help = pad === undefined
-            ? "A and D to choose, Q, E, F or G to confirm"
+            ? this.touch.wasUsed ? TankSelectionScene.TouchHelp : "A and D to choose, Q, E, F or G to confirm"
             : "left stick to choose, A (cross) to confirm, B (circle) to leave"
         return `Player ${player + 1}: ${confirmed ? "ready" : help}`
     }
@@ -173,6 +197,8 @@ export default class TankSelectionScene extends InterfaceScene
         const team = this.slots.map(({ tank }) => new PlayerState(this.selectors[tank].template.instantiate()))
         this.registry.set(TeamKey, team)
         this.gamepads.startRun(this.slots.map(s => s.pad), team)
+        if(this.isConfirmedByTouch)
+            this.touch.startRun(team[0].tank)
         setTimeout(() => {
             this.cameras.main.fadeOut(500, 0, 0, 0, (_, progress) => {
                 if(progress >= 0.9999) {

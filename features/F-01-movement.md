@@ -2,7 +2,7 @@
 
 - **Lane:** foundation
 - **Depends on:** nothing
-- **Status of the design:** agreed, except for the revised R7 and the values of R17 (see Open questions)
+- **Status of the design:** agreed. The user keeps R7 (walls) and R17 (body) for now and will test them later
 
 ## Goal
 
@@ -70,7 +70,7 @@ Two consequences for this feature:
 
 ### Rear armour
 
-- **R10** Every hit is a rear, side or front hit. The angle between the projectile's direction of flight and the direction the hull faces decides:
+- **R10** (Replaced by F-04 R1 as soon as the first step of F-04 is built: then the edge of the hit area that a shot enters decides, not its direction.) Every hit is a rear, side or front hit. The angle between the projectile's direction of flight and the direction the hull faces decides:
 
   | Angle | Hit |
   | --- | --- |
@@ -90,10 +90,10 @@ Two consequences for this feature:
 - **R16** Every player tank and every enemy has a hit area: a rectangle around its centre that turns with the hull. It is separate from the body (R17). A shot hits when its centre gets into this rectangle, enlarged on every side by half the thickness of the shot.
   - Every type has its own length and width, measured at its picture. The yardstick is what the eye sees: never larger than the picture, rather too small than too large. Thin parts that stick out, like barrels and the tips of wings, do not count. Exactly at the edge is a miss.
   - The whole way of the shot counts, not only where it is at the end of a step.
-  - This applies to every shot at every tank, also between teammates. Which side is hit still depends on the direction of flight only (R10). The turret does not matter.
+  - This applies to every shot at every tank, also between teammates. Which side is hit depends on the direction of flight only (R10), with F-04 on the edge that the shot enters. The turret does not matter.
   - The shield has the same collision as the hull, as the user has decided: with or without a shield, the same shots hit. Its glow (see Feedback) does not count.
 
-  Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. Square areas for now: comparing the pictures pixel by pixel turned out to be affordable and stays an option, which the user has not decided on.
+  Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. The user keeps the rectangle for now, although comparing the pictures pixel by pixel would be affordable.
 
 ### Enemies
 
@@ -186,7 +186,7 @@ So one salvo from behind still destroys the Bulwark at every range if it is well
 | Rear arc | 90 degrees | matches the visible back side of the tank |
 | Rear factor on hull and structure | 2 | strong enough to notice; half the points |
 
-F-04 replaces the factor and the numbers for the rear in this section and the next one.
+F-04 replaces the arc, the factor and the numbers for the rear in this section and the next one.
 
 Time for one light fighter (20 energy every 0.67 s, all shots hit, no shield recharge) to destroy a tank. Raw damage needed = shield / 1.25 + hull / 0.66 + structure, with hull and structure halved from the rear:
 
@@ -278,7 +278,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R7 with R8: a Claymore driven at a standing tank, 10 px off its centre, slides around it and is beside it at most 3.5 s after the first contact (calculated 2.2 s, with 56 px it was 2.9 s).
 - [ ] R8: a regular tank (not the test tank) driven at an enemy for 3 s does not get closer than 42 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
-- [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
+- [ ] R10 (with F-04, the criteria for F-04 R1 replace this one): with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
 - [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front or the side leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
 - [ ] R12: a teammate's bullet (15 physical) takes 6.2 hull from an unshielded tank in the front and 12.4 in the rear. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
 - [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.
@@ -317,12 +317,12 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
 
-**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 27 px/s across the line of fire are enough at 350 px. In fights with scripted players, enemies hit with 31 % of their shots instead of 42 %, and the players last 13.0 s instead of 9.6 s on average. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, as the next feature, and not larger hit areas.
+**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 27 px/s across the line of fire are enough at 350 px. In fights with scripted players, enemies hit with 31 % of their shots instead of 42 %, and the players last 13.0 s instead of 9.6 s on average. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, and not larger hit areas. The user wants armour per side (F-04) first.
 
-## Open questions
+## Decided by the user on 27 Dec 2026
 
-The answers of 27 Dec 2026 are in the rules and in the decision log of `features/README.md`. Still to be confirmed by the user:
+No questions are open. The other answers are in the rules and in the decision log of `features/README.md`.
 
-1. **Pushing against a wall at a steep angle (R7, revised after QA-01-r1-1).** Assumed: the tank slides on, slowed to no less than half its top speed, and loses all its momentum only head-on, when the player lets go or reverses. Before, it stood still from 60 degrees on and got caught at the ends of walls. Suggestion: keep it and judge it in the playtest. The alternative is that walls cost no momentum at all, as before F-01. That slides even better, but driving into a wall is then hardly a mistake. This affects R7 and contact with tanks (R8).
-2. Closed: the shield has the collision of the hull, and a glow replaces the circle (R16, Feedback).
-3. **One body for all tanks (R17).** The user asked for square collision shapes. For hits they turn with the tank (R16). For driving, Phaser only offers squares that do not turn. Assumed: one square of 44 px for all, and the corners of a turned tank may reach over a wall. Suggestion: keep it and judge it in the playtest. A body that turns with the tank would need our own wall collisions, and tanks could get stuck while turning in a passage.
+- **Sliding along walls (R7) stays, to be tested later.** The alternative, if it does not feel right: walls cost no momentum at all, as before F-01. That slides even better, but driving into a wall is then hardly a mistake. It would affect R7 and contact with tanks (R8).
+- **One body of 44 px for all tanks (R17) stays, to be tested later.** A body that turns with the tank would need our own wall collisions, and tanks could get stuck while turning in a passage.
+- **The hit area stays a rectangle for now (R16),** and the shield has the same one.

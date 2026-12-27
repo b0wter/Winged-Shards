@@ -110,4 +110,4 @@ The two steps of the feature file stay. The first consists of two commits:
 
 - **A second held ability:** then `hold` and the generator show what the two have in common.
 - **Enemies with a barrier:** the state would need a home outside of `PlayerState`. `RoomShots` and the rules stay.
-- **F-04** is not affected: a stopped shot never reaches `takeDamage`, and `RoomShots` does not know sides.
+- **[F-04](F-04-armour-per-side.md)** extends the result of `contact` by the side that is hit, and `RoomShots` passes it on. The barrier is not affected: a stopped shot never reaches `takeDamage`.
