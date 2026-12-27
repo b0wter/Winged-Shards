@@ -21,12 +21,10 @@ import { WeaponTemplate } from '~/entities/Weapon';
 import { Equipment } from '~/entities/Equipment';
 import { DefeatScene } from './DefeatScene';
 import { EnemyMarker } from '~/entities/EnemyMarker';
-import { Mrpas } from 'mrpas'
-import { HeightLayer } from '~/utilities/HeightLayer';
 import { ScenePlayerProvider, SceneEnemyProvider, IEnemyProvider, IPlayerProvider, PlayerProviderCollection, EnemyProviderCollection, IProviderCollection } from '~/providers/EntityProvider';
 import { IInputProvider, SceneInputProvider } from '~/providers/InputProvider';
 import InitialPosition from '~/utilities/InitialPosition';
-import { ILineOfSightProvider, SceneLineOfSightProvider } from '~/providers/LineOfSightProdiver'
+import RoomVisibility from './RoomVisibility'
 import { DummySpawner, Spawner } from '~/entities/Spawner';
 
 export default abstract class GameplayScene extends BaseScene
@@ -72,11 +70,6 @@ export default abstract class GameplayScene extends BaseScene
     protected collisionLayer!: Phaser.Tilemaps.TilemapLayer
 
     /**
-     * Tilemap layer used to determine the height of the playing field.
-     */
-    protected heightsLayer!: HeightLayer
-
-    /**
      * Name of this map's ressource key.
      */
     protected abstract get mapName()
@@ -106,15 +99,9 @@ export default abstract class GameplayScene extends BaseScene
 
     public navigation!: Navigation
 
-    public fov!: Mrpas
-
-    private lastVisibilityCheck = 0
-    private readonly visibilityCheckInterval = 333
-
     private playerProvider : IPlayerProvider = new ScenePlayerProvider(() => this.players)
     private enemyProvider : IEnemyProvider = new SceneEnemyProvider(() => this.enemies)
-    private lineOfSightProvider : ILineOfSightProvider = new SceneLineOfSightProvider(this.computeLineOfSight.bind(this), this.computeTileVisibility.bind(this))
-    private tileVisiblity : boolean[][] = []
+    private visibility!: RoomVisibility
     private playerProviderCollection! : IProviderCollection
     private enemyProviderCollection! : IProviderCollection
 
@@ -131,10 +118,7 @@ export default abstract class GameplayScene extends BaseScene
             console.log("Initializing a scene.")
             this.events.on(Phaser.Scenes.Events.WAKE, this.resume, this)
             this.events.on("pause", () => console.log("paused"))
-            this.playerProviderCollection = new PlayerProviderCollection(this.playerProvider, this.enemyProvider, this.lineOfSightProvider)
-            this.enemyProviderCollection = new EnemyProviderCollection(this.playerProvider, this.enemyProvider, this.lineOfSightProvider)
             this.map = this.createMap(this.mapName)
-            this.initVisibilityMap()
             this.collisionLayer = this.createCollisionTilemapLayer(this.map, this.collisionTilemapDefinition)!
             this.colliders = new ColliderCollection(this, 
                                                     this.collisionLayer, 
@@ -142,13 +126,15 @@ export default abstract class GameplayScene extends BaseScene
                                                     this.playerBulletHitsEnemy.bind(this),
                                                     this.enemyBulletHitsPlayer.bind(this)
                                                     )
-            this.heightsLayer = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
+            const heights = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
             this.objectivesLayer = this.map.objects.find(l => l.name === GameplayScene.ObjectivesTag)
             this.navmeshLayer = this.map.getObjectLayer("navmesh")!
             this.navigation = new Navigation(this.navmeshLayer, 16)
             this.tilemapDefinitions.forEach(def => this.layers.push(this.createTilemapLayer(this.map, def)!))
+            this.visibility = new RoomVisibility(this.playerProvider, this.layers.find(l => l.layer.name === "terrain")!, this.collisionLayer, heights)
+            this.playerProviderCollection = new PlayerProviderCollection(this.playerProvider, this.enemyProvider, this.visibility)
+            this.enemyProviderCollection = new EnemyProviderCollection(this.playerProvider, this.enemyProvider, this.visibility)
             this.createEntities(this.map.objects)
-            this.fov = this.initFov(this.map)
             this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => {
                 this.players.forEach(p => p.step(seconds))
                 this.enemies.forEach(e => e.step())
@@ -178,39 +164,6 @@ export default abstract class GameplayScene extends BaseScene
     private get isMapLargerThanScreen()
     {
         return this.map.widthInPixels > this.scale.width || this.map.heightInPixels > this.scale.height
-    }
-
-    private initVisibilityMap()
-    {
-        for(let x = 0; x < this.map.width; x++)
-        {
-            const row : boolean[] = []
-            for(let y = 0; y < this.map.height; y++)
-            {
-                row.push(false)
-            }
-            this.tileVisiblity.push(row)
-        }
-    }
-
-    private initFov(map: Phaser.Tilemaps.Tilemap) : Mrpas
-    {
-        const fov = new Mrpas(map.width, map.height, (x, y) => {
-            const pHeights = this.players.map(p => this.heightsLayer.getHeightAtWorldXY(p.x, p.y))
-            const tHeight = this.heightsLayer.getHeight(x, y)
-            const isLowerHeight = pHeights.some(p => p > tHeight)
-            const isEqualHeight = pHeights.some(p => p === tHeight)
-            const tile = this.collisionLayer.getTileAt(x, y)
-            const isTransparent = tile === null || tile.index === -1
-
-            if(isLowerHeight)
-                return true
-            else if(isEqualHeight)
-                return isTransparent
-            else
-                return false
-        })
-        return fov
     }
 
     protected createEntities(layers: Phaser.Tilemaps.ObjectLayer[])
@@ -321,11 +274,7 @@ export default abstract class GameplayScene extends BaseScene
             spawnedEnemies.forEach(x => this.attachEnemy(x));
         }
 
-        this.updateProjectileVisibility(this.colliders.allProjectiles, this.players)
-
-        this.updateTileVisibility(t, this.fov, this.players, this.layers.find(l => l.layer.name === "terrain")!, this.map)
-
-        this.updateEnemyVisibility(this.layers.find(l => l.layer.name === "terrain")!, this.players, this.enemies)
+        this.visibility.update(t, this.enemies, this.colliders.allProjectiles)
 
         this.switchSceneIfOnObjective(this.players, this.objectivesLayer)
         this.sceneSpecificUpdate(t, dt)
@@ -371,104 +320,6 @@ export default abstract class GameplayScene extends BaseScene
         this.time.removeAllEvents()
         this.keyboardMouse?.deactivate()
         this.scene.switch(sceneName)
-    }
-
-    protected computeLineOfSight(from: Phaser.Math.Vector2, to: Phaser.Math.Vector2)
-    {
-        const ray = new Phaser.Geom.Line(from.x, from.y, to.x, to.y)
-        return this.computeWallIntersection(ray)
-    }
-
-    protected computeWallIntersection(ray: Phaser.Geom.Line)
-    {
-        const tiles = this.collisionLayer.getTilesWithinShape(ray)
-        return tiles.every(t => t.index === -1)
-    }
-
-    protected computeTileVisibility(point: Phaser.Math.Vector2)
-    {
-        const v = this.map.worldToTileXY(point.x, point.y)
-        return this.tileVisiblity[v!.x][v!.y]
-    }
-
-    private updateProjectileVisibility(projectiles: Phaser.GameObjects.GameObject[], players: PlayerEntity[])
-    {
-        function check(players: PlayerEntity[], projectile: Phaser.GameObjects.GameObject, scene: GameplayScene) : boolean
-        {
-            const body = projectile.body as Phaser.Physics.Arcade.Body
-            const projectileHeight = scene.heightsLayer.getHeightAtWorldXY(body.x, body.y)
-            const playerIsHigherThanProjectile = players.map(p => scene.heightsLayer.getHeightAtWorldXY(p.x, p.y)).some(h => h > projectileHeight)
-            if(playerIsHigherThanProjectile)
-                return true
-            const rays = players.map(p => new Phaser.Geom.Line(p.x, p.y, body.x, body.y))
-            for(let i = 0; i < rays.length; i++)
-                if(scene.computeWallIntersection(rays[i]))
-                    return true
-            return false
-        }
-
-        projectiles.forEach(p => (p as Projectile).visible = check(players, p, this))
-    }
-
-    private updateEnemyVisibility(layer: Phaser.Tilemaps.TilemapLayer, players: PlayerEntity[], enemies: Enemy[])
-    {
-        function check(enemy: Enemy, losCheck: (ray: Phaser.Geom.Line) => boolean) {
-            const tile = layer.getTileAtWorldXY(enemy.x, enemy.y)
-            if(tile !== null && tile !== undefined && tile.alpha === 1)
-                return true
-            const rays = players.map(p => new Phaser.Geom.Line(enemy.x, enemy.y, p.x, p.y))
-            for(let i = 0; i < rays.length; i++)
-                if(losCheck(rays[i]))
-                    return true
-            return false
-        }
-
-        const los = this.computeWallIntersection.bind(this)
-        enemies.forEach(e => {
-            const isVisible = check(e, los)
-            if(isVisible != e.visible)
-            {
-                const xx = e.setVisible(isVisible)
-            }
-        })
-    }
-
-    private updateTileVisibility(t: number, fov: Mrpas, players: PlayerEntity[], layer: Phaser.Tilemaps.TilemapLayer, map: Phaser.Tilemaps.Tilemap)
-    {
-        const timePassed = t - this.lastVisibilityCheck
-        if(timePassed < this.visibilityCheckInterval)
-            return
-        this.lastVisibilityCheck = t
-
-        this.tileVisiblity.forEach(row => row.fill(false))
-
-        for(let x = 0; x < map.width; x++) {
-            for(let y = 0; y < map.height; y++) {
-                const tile = layer.getTileAt(x, y)
-                if(tile)
-                    tile.alpha = 0.33
-            }
-        }
-        players.forEach(p => {
-            const tilePositon = this.map.worldToTileXY(p.x, p.y)
-            fov.compute(tilePositon!.x, tilePositon!.y, Infinity, 
-                (x, y) => {
-                    const tile = layer.getTileAt(x, y)
-                    if(tile)
-                        return tile.alpha > 0.5
-                    else
-                        return false
-                },
-                (x, y) => {
-                    const tile = layer.getTileAt(x, y)
-                    if(tile)
-                    {
-                        tile.alpha = 1
-                        this.tileVisiblity[x][y] = true
-                    }
-                }
-            )
-        })
     }
 
     private onPlayerKilled(p: PhysicalEntity)

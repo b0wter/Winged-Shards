@@ -86,18 +86,25 @@ R17 needs no function: the run ends when every `PlayerState` is destroyed.
 
 `RoomVisibility` takes over everything about seeing from `GameplayScene` and implements `ILineOfSightProvider` (A6). For the tiles it keeps one layer per player number and their sum.
 
-- **Clean sum:** each run uses only the height of its own player and its own layer. `Mrpas` can keep the layer itself when it gets a single callback. A tile is lit if any layer has it.
+- **Clean sum:** each run uses only the height of its own player and its own layer. A tile is lit if any layer has it. What lets a player look through depends only on the height, so there is one `Mrpas` per height, with its data calculated once.
 - **Spread:** at most one run per frame, for the player whose layer is oldest, once it is older than 333 ms. When a tank is destroyed, its layer is dropped at once.
-- For one player the lit tiles must stay exactly the same. Compare before and after.
+- For one player the lit tiles are exactly the same as before (compared at every free tile of all seven rooms). The only exception: when the last tank is destroyed, the room gets dark at once and not up to 333 ms later.
 
-**Cost per frame**, estimated from the measurements in the code review (C29, C31), to be measured again:
+**Measured** in room 3 with seven enemies, the whole frame without drawing, average:
+
+| | 1 player before | after | 3 players before | after |
+| --- | --- | --- | --- | --- |
+| Firefox | 0.32 ms | 0.07 ms | 0.79 ms | 0.15 ms |
+| Chromium | 0.18 ms | 0.05 ms | 0.36 ms | 0.09 ms |
+
+**Cost per frame**, as estimated before building from the measurements in the code review (C29, C31):
 
 | | Today, 1 player | Three players, unchanged code | This design |
 | --- | --- | --- | --- |
 | Tiles, worst frame | 4.9 ms | 15 ms and more, all in one frame | 5 ms at most, 9 runs per second |
 | Lines of sight of 7 enemies | 35 rays, 1.2 ms | 105 rays, 3.5 ms, every frame | 105 rays, far below 1 ms |
 
-The second row is the larger problem, because it comes every frame. Each ray looks at all tiles in its bounding box today. `isClear` walks along the ray over a wall grid that is built once per room. A tile owns its left and top border, not the right and bottom one, which matches today's results for tanks exactly at a wall. Rays that only graze a corner may differ.
+The second row is the larger problem, because it comes every frame. Each ray looks at all tiles in its bounding box today. `isClear` walks along the ray over a wall grid that is built once per room. A tile owns its left and top border, not the right and bottom one, which matches the old results for tanks exactly at a wall. Only rays that touch a wall without entering it differ: exactly along the top border of a wall, or over its corner. There the old search gave different answers for the two directions of the same ray, now both are blocked.
 
 ## Enemies (R15) and exits (R16)
 

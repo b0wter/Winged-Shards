@@ -1,32 +1,13 @@
-import Point = Phaser.Math.Vector2
+import { Vector } from '~/rules/movement'
 
 export interface ILineOfSightProvider
 {
-    seesPoint(from: Point, to: Point) : boolean
-    isVisiblePoint(p: Point) : boolean
-}
-
-export class SceneLineOfSightProvider implements ILineOfSightProvider
-{
-    constructor(private _los: (from: Point, to: Point) => boolean,
-                private _tileVisibility: (point: Point) => boolean)
-    {
-        //
-    }
-
     /**
      * Uses a line of sight test to check if a given point is visible from another point.
      */
-    public seesPoint(from: Point, to: Point)
-    {
-        return this._los(from, to)
-    }
-
+    seesPoint(from: Vector, to: Vector) : boolean
     /**
-     * Uses the players LOS map to see if the given point is on a visible tile.
+     * Whether the given point is on a tile that the team sees.
      */
-    public isVisiblePoint(p: Point)
-    {
-        return this._tileVisibility(p)
-    }
+    isVisiblePoint(p: Vector) : boolean
 }

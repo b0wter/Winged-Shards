@@ -12,10 +12,4 @@ export class HeightLayer
             return 0
         else return tile.index
     }
-    
-    public getHeightAtWorldXY(x: number, y: number)
-    {
-        const tileXY = this._layer.worldToTileXY(x, y)
-        return this.getHeight(tileXY.x, tileXY.y)
-    }
 }

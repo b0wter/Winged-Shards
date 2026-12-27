@@ -410,3 +410,60 @@ test('two players drive from the first room into the second', async ({ game }) =
     await game.run(1000)
     expect(Object.keys(await tanks(game))).toEqual(['0', '1'])
 })
+
+test('the team sees what each player would see alone, added together', rule, async ({ game }) => {
+    await game.startTeam('Broadsword', 'Claymore', 'Hornet')
+    await enter(game, thirdRoom)
+    const lit = () => game.page.evaluate(() => {
+        const tiles = room().layers.find(l => l.layer.name === 'terrain').layer.data.flat().filter(t => t.index !== -1)
+        const isLit = t => t.alpha === 1
+        // What is shown is also what missiles go by.
+        const differs = tiles.filter(t => isLit(t) !== room().visibility.isVisiblePoint({ x: t.pixelX + 16, y: t.pixelY + 16 })).length
+        return { lit: tiles.map(isLit), differs }
+    })
+    // One stands on high ground, the others behind walls on both sides of the room.
+    const places = await game.page.evaluate(() => {
+        const { heights, walls, columns } = room().visibility, highest = heights.findIndex((h, i) => h === Math.max(...heights) && !walls[i])
+        return [[highest % columns * 32 + 16, Math.floor(highest / columns) * 32 + 16], [832, 940], [200, 200]]
+    })
+    // Everybody else goes: a view of a destroyed tank is dropped at once.
+    const alone = []
+    for(const player of [0, 1, 2]) {
+        await game.page.evaluate(([player, places]) => {
+            window.everybody ??= room().players.slice()
+            room().players.splice(0, 3, everybody[player])
+            place(everybody[player], ...places[player])
+        }, [player, places])
+        await game.run(400)
+        const { lit: tiles, differs } = await lit()
+        expect(differs).toBe(0)
+        alone.push(tiles)
+    }
+    expect(new Set(alone.map(a => a.join())).size, 'each has an own view').toBe(3)
+    const lower = await game.page.evaluate(() => {
+        const { heights, floor } = room().visibility
+        return heights.filter((_, i) => floor[i]).map(h => h < Math.max(...heights))
+    })
+    expect(alone[0].filter((_, i) => lower[i]), 'from the high ground everything lower is visible').not.toContain(false)
+    const sum = views => alone[0].map((_, i) => views.some(v => v[i]))
+
+    // At most one view is calculated per frame, and each three times per second.
+    await game.page.evaluate(() => {
+        room().players.splice(0, 1, ...everybody)
+        const { visibility } = room(), { computeView } = visibility
+        window.runs = []
+        room().events.on('postupdate', () => runs.push(0))
+        visibility.computeView = player => { runs[runs.length - 1]++; return computeView.call(visibility, player) }
+    })
+    await game.run(1000)
+    const runs = await game.page.evaluate(() => window.runs)
+    expect(Math.max(...runs)).toBe(1)
+    expect(runs.filter(r => r === 1).length).toBeGreaterThanOrEqual(8)
+    expect(runs.filter(r => r === 1).length).toBeLessThanOrEqual(10)
+    expect((await lit()).lit).toEqual(sum(alone))
+
+    // Without waiting for the next calculation.
+    await game.page.evaluate(() => everybody[0].kill())
+    await game.run(20)
+    expect((await lit()).lit).toEqual(sum(alone.slice(1)))
+})

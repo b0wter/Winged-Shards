@@ -29,7 +29,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Stays that way until there are supply stops, see "Ideas for later".
 - **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user has to say whether that is meant as a shortcut.
-- C17 to C27, C29 to C34 and C36 to C39, lower severity.
+- C17 to C21, C23 to C25, C27, C32 to C34 and C36 to C39, lower severity.
 
 ## Ideas for later
 

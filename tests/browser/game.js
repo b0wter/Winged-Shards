@@ -37,8 +37,10 @@ class Pads {
 }
 
 class Game {
-    constructor(page) {
+    /** Drawing takes most of the time, so only one of `framesPerDrawing` frames is drawn. */
+    constructor(page, framesPerDrawing) {
         this.page = page
+        this.framesPerDrawing = framesPerDrawing
         this.pads = new Pads(page)
     }
 
@@ -90,15 +92,14 @@ class Game {
     /** Continues from a freshly loaded page to the tank selection. */
     async openSelection() {
         await this.page.waitForFunction(() => document.querySelector('canvas'))
-        await this.page.evaluate(async () => {
+        await this.page.evaluate(async framesPerDrawing => {
             window.game = (await import(document.querySelector('script[src*="main.ts"]').src)).default
-            // Drawing takes most of the time, so only every tenth frame is drawn.
             const { events, renderer, scene } = window.game
             let frame = 0
             events.on('prestep', () => frame++)
             for(const [object, name] of [[renderer, 'preRender'], [scene, 'render'], [renderer, 'postRender']]) {
                 const draw = object[name]
-                object[name] = function(...args) { if(frame % 10 === 0) draw.apply(this, args) }
+                object[name] = function(...args) { if(frame % framesPerDrawing === 0) draw.apply(this, args) }
             }
             window.room = () => window.game.scene.getScenes(true)[0]
             window.place = (entity, x, y) => { entity.setPosition(x, y); entity.body.reset(x, y) }
@@ -129,7 +130,7 @@ class Game {
                 group.add = function(...args) { counter.shots++; return add.apply(this, args) }
                 return counter
             }
-        })
+        }, this.framesPerDrawing)
         await this.runUntilActive('TankSelectionScene')
     }
 
@@ -214,7 +215,7 @@ class Game {
 }
 
 const test = base.extend({
-    game: async ({ page }, use) => {
+    game: async ({ page }, use, { tags }) => {
         const errors = []
         page.on('pageerror', e => errors.push(e.stack || String(e)))
         page.on('console', m => { if(m.type() === 'error') errors.push(m.text()) })
@@ -222,7 +223,8 @@ const test = base.extend({
         page.on('response', r => { if(r.status() >= 400) errors.push(`${r.status()}: ${r.url()}`) })
         // The server keeps a reload for a saved file until the next page connects. It would cancel requests of the test.
         await page.routeWebSocket(/./, () => {})
-        await use(new Game(page))
+        // The tests of rules look at pictures only when they fail.
+        await use(new Game(page, tags.includes(rule.tag) ? 100 : 20))
         expect(errors, 'errors in the browser').toEqual([])
     }
 })

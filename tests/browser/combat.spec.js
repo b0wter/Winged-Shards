@@ -1,6 +1,6 @@
-const { test, expect } = require('./game')
+const { test, expect, rule } = require('./game')
 
-test('shots hit at any distance and angle with full damage', async ({ game }) => {
+test('shots hit at any distance and angle with full damage', rule, async ({ game }) => {
     await game.start('Wasp')
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(), takeDamage = enemy.takeDamage
@@ -27,7 +27,7 @@ test('shots hit at any distance and angle with full damage', async ({ game }) =>
     }
 })
 
-test('friendly fire does a third of the damage and stops the shot', async ({ game }) => {
+test('friendly fire does a third of the damage and stops the shot', rule, async ({ game }) => {
     await game.start('Wasp')
     const lost = await game.page.evaluate(() => {
         const [player] = room().players
@@ -61,7 +61,7 @@ test('friendly fire does a third of the damage and stops the shot', async ({ gam
     expect(blocked.mate / free.enemy).toBeCloseTo(0.33, 5)
 })
 
-test('enemies shoot through each other', async ({ game }) => {
+test('enemies shoot through each other', rule, async ({ game }) => {
     await game.start('Broadsword')
     const { other, player } = await game.page.evaluate(() => {
         const [shooter, other, ...rest] = room().enemies
@@ -81,7 +81,7 @@ test('enemies shoot through each other', async ({ game }) => {
     expect(await game.page.evaluate(() => room().players[0].hull)).toBeLessThan(player)
 })
 
-test('enemies back off without getting into walls', async ({ game }) => {
+test('enemies back off without getting into walls', rule, async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(true)
@@ -110,7 +110,7 @@ test('enemies back off without getting into walls', async ({ game }) => {
     expect(await game.page.evaluate(() => framesInWall)).toBe(0)
 })
 
-test('enemies stop firing once they have lost the player', async ({ game }) => {
+test('enemies stop firing once they have lost the player', rule, async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(true), [player] = room().players
@@ -134,7 +134,7 @@ test('enemies stop firing once they have lost the player', async ({ game }) => {
 })
 
 for(const side of ['player', 'enemy'])
-    test(`a burst stops when the ${side} that fires it is destroyed`, async ({ game }) => {
+    test(`a burst stops when the ${side} that fires it is destroyed`, rule, async ({ game }) => {
         await game.start('Broadsword')
         const burst = await game.page.evaluate(side => {
             const [player] = room().players, enemy = keepOneEnemy()
@@ -158,19 +158,19 @@ for(const side of ['player', 'enemy'])
         expect(await game.page.evaluate(() => counter.shots)).toBe(shots)
     })
 
-test('places out of sight no longer count as visible', async ({ game }) => {
+test('places out of sight no longer count as visible', rule, async ({ game }) => {
     await game.start('Broadsword')
     const isVisible = async (x, y) => {
         await game.page.evaluate(([x, y]) => place(room().players[0], x, y), [x, y])
         await game.run(700)
-        return game.page.evaluate(() => room().lineOfSightProvider.isVisiblePoint({ x: 1200, y: 300 }))
+        return game.page.evaluate(() => room().visibility.isVisiblePoint({ x: 1200, y: 300 }))
     }
     await game.page.evaluate(() => { keepOneEnemy(); room().objectivesLayer = undefined })
     expect(await isVisible(900, 300)).toBe(true)
     expect(await isVisible(200, 850)).toBe(false)
 })
 
-test('shots leave nothing behind', async ({ game }) => {
+test('shots leave nothing behind', rule, async ({ game }) => {
     await game.start('Wasp')
     const colliders = () => game.page.evaluate(() => room().physics.world.colliders.getActive().length)
     await game.page.evaluate(() => {
@@ -190,7 +190,7 @@ test('shots leave nothing behind', async ({ game }) => {
     expect(await colliders()).toBe(before)
 })
 
-test('shields recharge at the rate of the equipment', async ({ game }) => {
+test('shields recharge at the rate of the equipment', rule, async ({ game }) => {
     await game.start('Wasp')
     const start = await game.page.evaluate(() => {
         room().enemies.slice().forEach(e => e.kill())

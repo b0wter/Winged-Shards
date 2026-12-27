@@ -13,8 +13,8 @@ module.exports = defineConfig({
     projects: [
         // Without a window Firefox has no WebGL on Linux and uses Canvas. Add `--headed` for WebGL.
         { name: 'firefox', use: { browserName: 'firefox' } },
-        // Covers WebGL. The rules of combat and those tagged with @rule do not depend on the renderer.
-        { name: 'chromium', testIgnore: '**/combat.spec.js', grepInvert: /@rule/, use: { browserName: 'chromium', launchOptions: { args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'] } } }
+        // Covers WebGL. The tests tagged with @rule do not depend on the renderer.
+        { name: 'chromium', grepInvert: /@rule/, use: { browserName: 'chromium', launchOptions: { args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'] } } }
     ],
     webServer: { command: 'npm start', url: 'http://localhost:8000', reuseExistingServer: true }
 })
