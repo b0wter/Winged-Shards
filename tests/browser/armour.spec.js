@@ -57,6 +57,7 @@ test('straight hits of every kind of projectile do the same damage on every side
     }
     // The image of the fusion shot spins, only its flight counts: here it has turned by more than 30 degrees.
     expectOnly(await sidesLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'rear', front.FusionGun * Math.cos(40 * Math.PI / 180), 'spinning image')
+    expect(await game.page.evaluate(() => Math.abs(room().colliders.allProjectiles.at(-1).angle - 40)), 'spinning image').toBeGreaterThan(30)
     // Fired towards the side, the missile curves into the rear. Its last step decides the angle, not the direction it was fired in.
     await game.page.evaluate(() => {
         place(bulwark, 1100, 650)

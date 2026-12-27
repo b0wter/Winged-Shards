@@ -132,7 +132,7 @@ export default abstract class GameplayScene extends BaseScene
             this.enemyProviderCollection = new EnemyProviderCollection(this.playerProvider, this.enemyProvider, this.visibility)
             this.createEntities(this.map.objects)
             this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => {
-                shots.step()
+                shots.step(seconds)
                 this.players.forEach(p => p.step(seconds))
                 this.enemies.forEach(e => e.step(seconds))
             })

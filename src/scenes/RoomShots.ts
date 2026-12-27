@@ -23,7 +23,7 @@ interface Meeting
 }
 
 /**
- * Decides what the shots in a room meet first. Phaser only sees where a shot ends up, and reports tanks in the order of its lists.
+ * Decides what the shots in a room meet first, and lets them fly on. Phaser only sees where a shot ends up, and reports tanks in the order of its lists.
  */
 export default class RoomShots
 {
@@ -33,7 +33,7 @@ export default class RoomShots
     /**
      * Has to run in every step of the physics, after the bodies have moved and before the tanks plan their next step.
      */
-    public step()
+    public step(seconds: number)
     {
         // Also without shots, because the barriers have to follow every step.
         const barriers = this.players.all().flatMap(tank => tank.barrier?.isUp ? [{ tank, barrier: tank.barrier, ...tank.barrier.nextStep() }] : [])
@@ -82,6 +82,8 @@ export default class RoomShots
             else if(shot.canHit(tank))
                 shot.hit(tank, met, damageFactor)
         }
+
+        shots.filter(shot => shot.active).forEach(shot => shot.step(seconds))
     }
 }
 

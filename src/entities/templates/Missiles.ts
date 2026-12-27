@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { MissileTemplate } from '../Missile';
+import { Homing, ProjectileTemplate } from '../Projectile';
 import { Damage } from '~/rules/damage';
 import { Manufacturers } from '~/utilities/Manufacturers';
 import Vector2 = Phaser.Math.Vector2
 
-export class SmallMissileTemplate extends MissileTemplate
+export class SmallMissileTemplate extends ProjectileTemplate
 {
     public friendlyFire = true
     public pierceHitsContinuously = false
@@ -15,19 +15,18 @@ export class SmallMissileTemplate extends MissileTemplate
     public ignoresShields = false
     public innerRotationSpeed = 0
     public size = new Vector2(24, 12)
-    public angularSpeed = 80
-    public acquisitionRange = 1000
     public velocity = 450
+    public stages = [ { from: 0.35, turnRate: 80 } ]
+    public homing?: Homing = { acquisitionRange: 1000 }
+    public explodes = true
     public spriteKey = "small-missile"
     public damage = new Damage(5, 0, 20, 5)
     public range = 1200
-    public homing = true
-    public activationDelay = 350
 }
 export const SmallMissile = new SmallMissileTemplate()
 
 export class SmallDummyMissileTemplate extends SmallMissileTemplate
 {
-    homing = false
+    homing = undefined
 }
 export const SmallDummyMissile = new SmallDummyMissileTemplate()

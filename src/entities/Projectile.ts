@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Damage, angleFactor, glancesOff } from '~/rules/damage'
+import { Flight, Stage, fly, hasEnded, stageAt } from '~/rules/flight'
 import { Vector } from '~/rules/movement'
 import { Contact } from '~/rules/shots'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
@@ -27,44 +28,76 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     get team() { return this._launch.owner.team }
 
     private piercedEnemyIds: string[] = []
-    private _maxLifetimeInMs: number
-    protected readonly _createdAt: number
+    private _flight: Flight
+    private _target?: PhysicalEntity
 
-    constructor(scene: Phaser.Scene, protected readonly _template: ProjectileTemplate, protected readonly _launch: Launch)
+    constructor(scene: Phaser.Scene, private readonly _template: ProjectileTemplate, private readonly _launch: Launch)
     {
         super(scene, _launch.position.x, _launch.position.y, _template.spriteKey)
-        const { velocity, range, size } = _template
         scene.add.existing(this)
         scene.physics.add.existing(this)
         _launch.colliderFunc(this)
-        this.setAngle(_launch.direction)
         this.setImmovable(true)
-        this._maxLifetimeInMs = range / velocity * 1000 * 2 // give some extra leeway; this is mainly to prevent infinitely running projectiles
-        const vX = velocity * Math.cos(this.angle * Phaser.Math.DEG_TO_RAD)
-        const vY = velocity * Math.sin(this.angle * Phaser.Math.DEG_TO_RAD)
-        this.setVelocity(vX, vY)
         this.setCollideWorldBounds(false)
-        this.body!.setSize(size.x, size.y)
-        this._createdAt = scene.time.now
+        this.body!.setSize(_template.size.x, _template.size.y)
+        this._flight = { speed: _template.velocity, direction: _launch.direction, age: 0, way: 0 }
+        this.follow(this._flight)
     }
 
-    public update(t: number, dt: number)
+    /**
+     * Has to run after every step of the physics, once the hits on the way that it has covered are decided.
+     */
+    public step(seconds: number)
     {
-        const distance = Phaser.Math.Distance.BetweenPoints(this, this._launch.position)
-        if(distance >= this._template.range)
+        const { stages, homing, range } = this._template
+        const place = this.place
+        const isTurning = stageAt(stages, this._flight.age + seconds)?.turnRate !== undefined
+        const towards = homing && isTurning ? this.directionToTarget(place, homing) : undefined
+        this._flight = fly(this._flight, stages, towards, seconds)
+        if(hasEnded(this._flight, Phaser.Math.Distance.BetweenPoints(place, this._launch.position), range))
             this.kill()
-
-        if(t - this._createdAt > this._maxLifetimeInMs)
-            this.kill()
-
-        this.angle += dt * this._template.innerRotationSpeed / 1000
-
-        this.internalUpdate(t, dt, this._launch.providers)
+        else
+            this.follow(this._flight)
     }
 
-    public internalUpdate(t: number, dt: number, providerCollection: IProviderCollection)
+    private follow({ speed, direction, age }: Flight)
     {
-        // This is here to be overwritten if necessary.
+        const radians = direction * Phaser.Math.DEG_TO_RAD
+        this.setVelocity(speed * Math.cos(radians), speed * Math.sin(radians))
+        this.setAngle(direction + this._template.innerRotationSpeed * age)
+    }
+
+    /**
+     * The position of the picture follows the body only after the last step of a frame.
+     */
+    private get place()
+    {
+        const { position, width, height } = this.body as Phaser.Physics.Arcade.Body
+        return new Phaser.Math.Vector2(position.x + width / 2, position.y + height / 2)
+    }
+
+    private directionToTarget(place: Phaser.Math.Vector2, homing: Homing) : number | undefined
+    {
+        if(!this.keepsTarget())
+            this._target = this.findTarget(place, homing)
+        return this._target && Phaser.Math.Angle.BetweenPoints(place, this._target) * Phaser.Math.RAD_TO_DEG
+    }
+
+    /**
+     * It is enough that the team sees the target.
+     */
+    private keepsTarget() : boolean
+    {
+        return this._target?.active === true && this._launch.providers.los.isVisiblePoint(this._target.point)
+    }
+
+    private findTarget(place: Phaser.Math.Vector2, { acquisitionRange }: Homing) : PhysicalEntity | undefined
+    {
+        const { foes, los } = this._launch.providers
+        const distanceTo = (e: PhysicalEntity) => Phaser.Math.Distance.BetweenPoints(place, e)
+        return foes.all()
+            .filter(e => distanceTo(e) <= acquisitionRange && los.seesPoint(e.point, place))
+            .sort((a, b) => distanceTo(a) - distanceTo(b))[0]
     }
 
     /**
@@ -110,14 +143,16 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
 
     public kill()
     {
-        this.killEffect()
+        if(this._template.explodes && this.visible)
+            ParticleHelpers.explosionRegular(this.scene, this.x, this.y)
         this.destroy()
     }
+}
 
-    protected killEffect()
-    {
-        //
-    }
+export interface Homing
+{
+    /** How far away a target can be when it is chosen. */
+    readonly acquisitionRange: number
 }
 
 export abstract class ProjectileTemplate
@@ -127,6 +162,15 @@ export abstract class ProjectileTemplate
      * At the launch.
      */
     public abstract velocity: number
+    /**
+     * How the flight goes on after the launch. Without any it is straight.
+     */
+    public stages: readonly Stage[] = []
+    /**
+     * Without it, it never has a target.
+     */
+    public homing?: Homing
+    public explodes = false
     public abstract damage: Damage
     public abstract friendlyFire: boolean
     public abstract ignoresShields: boolean
@@ -134,6 +178,9 @@ export abstract class ProjectileTemplate
     public abstract range: number
     public abstract pierces: boolean
     public abstract pierceHitsContinuously: boolean
+    /**
+     * Only the picture spins, in degrees per second.
+     */
     public abstract innerRotationSpeed: number
     public abstract size: Phaser.Math.Vector2
 

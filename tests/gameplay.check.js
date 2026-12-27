@@ -15,7 +15,6 @@ const { PlayerEntity, PlayerState } = require('../src/entities/Player.ts')
 const DefaultEnemyAi = require('../src/ai/DefaultEnemyAi.ts').default
 const { Navigation } = require('../src/utilities/Navigation.ts')
 const { Projectile } = require('../src/entities/Projectile.ts')
-const { Missile } = require('../src/entities/Missile.ts')
 const { Damage } = require('../src/rules/damage.ts')
 
 // A tank without shield has 0 % shield, not NaN.
@@ -145,14 +144,18 @@ const enemyAt = (x, y) => ({ active: true, x, y, point: new Point(x, y) })
 const [hidden, near, far] = [enemyAt(100, 0), enemyAt(0, 300), enemyAt(0, -500)]
 const [unseenByMissile, unseenByTeam] = [new Set([hidden]), new Set()]
 const seen = (set, point) => ![...set].some(e => e.point.equals(point))
-const missile = Object.assign(Object.create(Missile.prototype), { x: 0, y: 0, angle: 0, rotation: 0, _createdAt: 0, _template: { homing: true, activationDelay: 0, acquisitionRange: 1000, angularSpeed: 80 }, setVelocityX() {}, setVelocityY() {} })
 const foes = [far, hidden, near]
+const providers = { foes: { all: () => foes }, los: { seesPoint: from => seen(unseenByMissile, from), isVisiblePoint: point => seen(unseenByTeam, point) } }
+const missile = Object.assign(Object.create(Projectile.prototype), {
+    _template: { stages: [{ from: 0, turnRate: 80 }], homing: { acquisitionRange: 1000 }, range: 1200, innerRotationSpeed: 0 }, _launch: { position: new Point(0, 0), providers },
+    _flight: { speed: 450, direction: 0, age: 0, way: 0 }, body: { position: new Point(0, 0), width: 0, height: 0 }, setAngle() {}, setVelocity() {}
+})
 const targetOfMissile = () => {
-    missile.internalUpdate(1000, 16, { foes: { all: () => foes }, los: { seesPoint: from => seen(unseenByMissile, from), isVisiblePoint: point => seen(unseenByTeam, point) } })
-    return missile._lastTarget
+    missile.step(1 / 60)
+    return missile._target
 }
 assert.strictEqual(targetOfMissile(), near)
-assert(missile.angle > 0)
+assert(missile._flight.direction > 0)
 unseenByMissile.add(near)
 assert.strictEqual(targetOfMissile(), near)
 unseenByTeam.add(near)

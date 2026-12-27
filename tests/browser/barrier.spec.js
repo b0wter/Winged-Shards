@@ -157,7 +157,9 @@ test('the barrier stops shots that it is driven or turned into', rule, async ({ 
             carrier._speed = 0
             place(carrier, 1000, 500)
             window.shot = bolt({ x, y }, 0, { distance: 0 })
+            // It hangs in the air.
             shot.setVelocity(0, 0)
+            shot._flight = { ...shot._flight, speed: 0 }
         }, [x, y])
         await game.run(50)
         expect(await game.page.evaluate(() => outcome(shot)), key).toBe('nothing')
