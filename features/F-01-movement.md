@@ -2,7 +2,7 @@
 
 - **Lane:** foundation
 - **Depends on:** nothing
-- **Status of the design:** agreed
+- **Status of the design:** agreed, except for the revised R7, which is an assumption (see Open questions)
 
 ## Goal
 
@@ -53,7 +53,12 @@ Two consequences for this feature:
   - Input in the opposite direction: the tank slows at braking rate plus acceleration, then accelerates the other way.
   - The speed never overshoots its target.
 - **R6** The tank always moves along its hull, without drifting sideways. The hull turns at its full rate at any speed, also on the spot, and starts and stops turning at once so that hull weapons can be aimed precisely. Right always turns clockwise, also in reverse (as today).
-- **R7** Walls: at a flat angle the tank slides along and keeps its speed, as today. If the wall takes more than half of the speed (heading more than 60 degrees away from the direction of the wall), the speed drops to 0 and has to be built up again.
+- **R7** Walls: the part of the movement that leads into the wall is dropped, the rest remains, so the tank slides along. At a steep angle the wall also limits the speed along the hull: **limit = top speed x 2 x share left**. The share left is the remaining velocity divided by the speed, which is the cosine of the angle between the hull and the wall.
+  - The limit is never above the top speed. So up to 60 degrees to the wall the tank keeps its speed.
+  - While the input points in the direction of travel, the limit is never below half the top speed. So a tank that is pushed at an angle always slides on. Only exactly head-on does it stand still.
+  - When the player lets go or gives the opposite input, this lower bound does not apply. Head-on the limit is then 0, so reversing after a head-on hit starts at speed 0.
+  - The limit is a fixed value, not a share that is taken again with every step. A lower speed stays as it is, and the acceleration of one step may come on top.
+  - When the tank is free again, the limit ends and the lost speed has to be built up again (R4). In reverse, the top speed is that of reversing.
 - **R8** Contact: when the centres of a player tank and another tank are closer than 56 px, neither can move closer. The part of the movement towards the other tank is dropped, the rest remains. R7 applies to the player's speed as if the other tank were a wall. Moving away is always possible, also when two tanks already overlap. Nobody is pushed and nobody takes damage. Enemies still pass through each other.
 - **R9** A tank enters a room, for the first time or again, standing still and with the turret pointing forward. Motion is not part of the state that tanks keep between rooms.
 
@@ -119,6 +124,22 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 - **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
 - **Dodging:** a bolt from 350 px arrives after about 0.77 s, and 37 to 44 px to the side avoid it. From a standstill a Wasp covers 46 px in that time, a Claymore 12 px. The heavy tank has to be moving already.
 - **Run or reverse:** damage taken per distance under steady fire is rear factor / speed. Without a shield, running costs 2 / 1 = 2.0 and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
+
+### Walls and contact
+
+| Value | Start | Reason |
+| --- | --- | --- |
+| Factor on the share left | 2 | the speed is limited from 60 degrees on, flat angles cost nothing |
+| Lower bound while pushing | half the top speed | no tank slides at less than half the pace it would have without a limit |
+
+Steady state while the player keeps pushing, speed along the hull / movement along the wall in px/s:
+
+| Angle to the wall | 30 | 45 | 60 | 75 | 90 (head-on) |
+| --- | --- | --- | --- | --- | --- |
+| Claymore | 60 / 52 | 60 / 42 | 60 / 30 | 31 / 8 | 30 / 0 |
+| Wasp | 90 / 78 | 90 / 64 | 90 / 45 | 47 / 12 | 45 / 0 |
+
+After a head-on hit, a Claymore that lets go or reverses has lost its whole momentum (1.5 s to full speed), one that keeps pushing and turns away half of it (0.75 s). For the Wasp it is 0.5 and 0.25 s.
 
 ### Rear armour
 
@@ -201,7 +222,17 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R4: from a standstill the Claymore reaches 60 px/s after 1.5 s and 45 px, the Wasp 90 px/s after 0.5 s and 23 px. Reverse ends at 36 and 54 px/s.
 - [ ] R5: from full speed, letting go stops the Claymore after 0.6 s and 18 px and the Wasp after 1.0 s and 45 px. Opposite input stops them after 0.43 s and 0.33 s.
 - [ ] R6: every tank turns on the spot at its hull rate, and its movement always points along the hull.
-- [ ] R7: driving head-on into a wall and then reversing starts from speed 0. At 30 degrees to a wall the tank slides along it.
+- [ ] R7, momentum: driving head-on into a wall and then reversing starts from speed 0. Letting go and then driving on does too.
+- [ ] R7, long wall: with the input held, the tanks slide at the speeds of the table "Walls and contact" (10 % tolerance, with steps of 1/60 s). There is no jump at 60 degrees: the Claymore slides at 30.9 px/s at 59 degrees and at 28.2 px/s at 61.
+- [ ] R7, end of a wall: a tank that arrives at full speed with the input held gets past. Counted from the first contact, with the heading measured from the straight way past the wall:
+
+  | Overlap, heading | Claymore, calculated / at most | Wasp, calculated / at most |
+  | --- | --- | --- |
+  | 8 px, 30 degrees | 0.27 / 0.4 s | 0.18 / 0.3 s |
+  | 1 px, 12 degrees | 0.16 / 0.3 s | 0.11 / 0.2 s |
+  | 4 px, 5 degrees | 1.5 / 1.8 s | 1.0 / 1.2 s |
+
+- [ ] R7 with R8: a Claymore driven at a standing tank, 10 px off its centre, slides around it and is beside it at most 4 s after the first contact (calculated 2.9 s).
 - [ ] R8: a regular tank (not the test tank) driven at an enemy for 3 s does not get closer than 50 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
 - [ ] R10: with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
@@ -223,10 +254,13 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Did you choose between running and reversing, and did it matter? | reverse factor 0.6: up if you never reverse, down if you always do |
 | Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
+| Is hitting a wall a mistake that you notice, without the tank getting caught on corners? | caught: lower bound while pushing, from half to three quarters. Not noticed: factor on the share left, from 2 to 1.5 (limits from 48 degrees on) |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
 
 Also watch whether driving sideways at a distance avoids nearly every shot, because enemies aim at the current position. If it does, facing hardly matters against them, and enemies that lead their aim would be the next feature to consider, not a change of these values.
 
 ## Open questions
 
-None. The answers of 27 Dec 2026 are in the rules and in the decision log of `features/README.md`.
+The answers of 27 Dec 2026 are in the rules and in the decision log of `features/README.md`. One assumption is still to be confirmed by the user:
+
+1. **Pushing against a wall at a steep angle (R7, revised after QA-01-r1-1).** Assumed: the tank slides on, slowed to no less than half its top speed, and loses all its momentum only head-on, when the player lets go or reverses. Before, it stood still from 60 degrees on and got caught at the ends of walls. Suggestion: keep it and judge it in the playtest. The alternative is that walls cost no momentum at all, as before F-01. That slides even better, but driving into a wall is then hardly a mistake. This affects R7 and contact with tanks (R8).
