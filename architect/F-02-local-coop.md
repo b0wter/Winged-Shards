@@ -12,8 +12,9 @@ The player number (0 to 2) is the key for everything that belongs to a player: s
 | --- | --- | --- |
 | Team: `PlayerState[]`, the index is the player number. Fixed length once the run starts | registry, key `team` | created by the tank selection, once per run |
 | Tank, hit points, `isDestroyed` | `PlayerState` | the `PlayerEntity` of the active room. `isDestroyed` is set when the tank is killed and never taken back |
-| Which gamepad belongs to which player, buttons that wait for their release | `Gamepads`, one per game, created in `main.ts` | itself, once per frame |
-| Speed, turret, **last aim** | `PlayerEntity` | itself, reset by `enterRoom()` |
+| Which gamepad belongs to which player | `Gamepads`, one per game, created in `main.ts` | itself, once per frame |
+| Speed, turret, **last aim**, **silent triggers** | `PlayerEntity` | itself, reset by `enterRoom()` |
+| Who has been away from which exit | `RoomExits`, one per room | itself, reset when the team enters the room |
 | Current target | the AI of the enemy | itself |
 | Tiles each player sees | `RoomVisibility`, one per room | itself |
 
@@ -27,14 +28,15 @@ export interface PlayerInput {
     readonly throttle: number                                                   // 1 forwards, -1 backwards
     readonly steering: number                                                   // 1 right, -1 left
     readonly aim?: { readonly direction: number; readonly distance: number }    // none: the last aim stays
-    readonly triggers: readonly boolean[]                                       // index is the trigger group
+    readonly triggers: readonly boolean[]                                       // held, index is the trigger group
 }
 export interface Pad {                                                          // the browser's Gamepad fits this
     readonly index: number
     readonly axes: readonly number[]
     readonly buttons: readonly { readonly value: number }[]
 }
-export function readPad(pad: Pad, silent?: readonly number[]): PlayerInput      // R7 to R10, silent buttons for R12
+export function readPad(pad: Pad): PlayerInput                                  // R7 to R10
+export function stillSilent(silent: readonly boolean[], held: readonly boolean[] | undefined): readonly boolean[]    // R12, R20, no input: all silent
 export function reassign(padOf: readonly (number | undefined)[], playersLeft: readonly number[],
     connected: readonly number[], pressed: readonly number[]): readonly (number | undefined)[]    // R11, R12
 
@@ -48,8 +50,10 @@ export function chooseTarget<T extends { readonly distance: number }>(seen: read
 
 // exits.ts
 export interface Area { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
-export function checkExits(exits: readonly Area[], counted: readonly Vector[], isArmed: boolean):
-    { readonly isArmed: boolean; readonly inside: readonly number[]; readonly open?: number }     // R16
+export interface CountedPlayer extends Vector { readonly playerNumber: number }
+export type Away = readonly (readonly number[])[]                               // per exit: the player numbers that have been 64 px away
+export function checkExits(exits: readonly Area[], counted: readonly CountedPlayer[], away: Away):
+    { readonly away: Away; readonly inside: readonly number[]; readonly open?: number }           // R16
 
 // sight.ts
 export function isClear(from: Vector, to: Vector, tileSize: number, isWall: (column: number, row: number) => boolean): boolean
@@ -62,15 +66,19 @@ R17 needs no function: the run ends when every `PlayerState` is destroyed.
 - `Gamepads` reads the browser once per frame on the game's `PRE_STEP` event, before any scene and before the physics. So a gamepad that is gone counts from that frame on (R11), and a room change does not matter.
 - A room asks for the input by player number: number 0 is its own `KeyboardMouseInput`, the others come from `Gamepads.inputOf(number)`. `undefined` means no device. `IInputProvider` stays. `KeyboardMouseInput` stays per room, because Phaser's keys belong to a scene. It gets the tank of player number 0, not `players[0]`.
 - `request()` runs several times per frame (physics steps), so reading an input must not change anything. "Pressed just now" exists only in `select` and `Gamepads`, which compare with the frame before.
+- **Devices report what is held, the tank decides what counts (R12, R20).** `PlayerEntity` keeps one flag per trigger group. All groups are silent when the tank enters a room, for the first time or again, and for as long as it has no input. A group becomes free in the first frame in which it is not held. This happens once per frame in `update`, never in `request()`.
+  - One mechanism covers mouse, keys, gamepad, the start of the run and taking over a tank. Per group is the same as per control, because every device has exactly one control per group. `Gamepads` no longer knows silent buttons.
+  - During a run, buttons only feed trigger groups, so silent groups are enough for R12, also for A. In the tank selection, `select` handles the joining press by itself (R2).
+  - In the frame in which a gamepad takes over a tank, `inputOf` still returns `undefined`. So the tank always sees at least one frame without input, also when the old gamepad disappears in that very frame.
+  - Everything that uses a trigger, also equipment that is held, gets the groups without the silent ones and never `PlayerInput.triggers` directly.
+- **The repeat of a held key is not a press.** Each room creates its keys anew, so they start as released, and Phaser would set them to held with the next repeated `keydown`. `KeyboardMouseInput` therefore ignores events with `event.repeat` for the four trigger keys. The driving keys keep Phaser's behaviour. The tank cannot do this: it has already seen the key as released.
 - A gamepad that was not there in the last frame counts as "nothing was pressed". Firefox shows a gamepad only after its first press, and that press has to join (R2) or take over (R12).
-- Buttons that are down when a gamepad takes over a tank stay silent until each has been released (R12).
 - Destroyed tanks do not wait for a gamepad. A gamepad whose player is destroyed still belongs to that player until it is unplugged. `reassign` then releases it like any other, so after it has been plugged in again it can take over a waiting tank.
-- Buttons that are held when the run starts stay silent as well, so confirming a tank does not fire.
 - The tank keeps the last aim, not the device. That gives R9 and "keeps its aim" (R11) in one place. Without an aim the turret is "straight ahead", so `DriveInput.aim` becomes optional. Ring and cross are drawn from the aim of the tank, also without a device. Today the ring stays behind when there is no input (`Player.ts:166-169`).
 
 ## Tank selection
 
-`select` holds all rules, the scene only draws the slots and builds `MenuInput` from keyboard and gamepads. Joining is a press of A from a gamepad without a slot, leaving is a slot whose gamepad is missing or presses B. Removing a slot moves the others up. The endless loop and C28 disappear with the old code. The step with W and S goes too: all tanks are in one row.
+`select` holds all rules, the scene only draws the slots and builds `MenuInput` from keyboard and gamepads. Joining is a press of A from a gamepad without a slot, leaving is a slot whose gamepad is missing or presses B. Removing a slot moves the others up and takes back all confirmations, after those of the same frame have been handled (R5). The gap between 0.5 and 0.3 (R3) needs the push of the frame before, so it is an argument when the stick is read, not a state of the device. The endless loop and C28 disappear with the old code. The step with W and S goes too: all tanks are in one row.
 
 ## Bars: a scene of their own
 
@@ -104,14 +112,17 @@ R17 needs no function: the run ends when every `PlayerState` is destroyed.
 | Tiles, worst frame | 4.9 ms | 15 ms and more, all in one frame | 5 ms at most, 9 runs per second |
 | Lines of sight of 7 enemies | 35 rays, 1.2 ms | 105 rays, 3.5 ms, every frame | 105 rays, far below 1 ms |
 
-The second row is the larger problem, because it comes every frame. Each ray looks at all tiles in its bounding box today. `isClear` walks along the ray over a wall grid that is built once per room. A tile owns its left and top border, not the right and bottom one, which matches the old results for tanks exactly at a wall. Only rays that touch a wall without entering it differ: exactly along the top border of a wall, or over its corner. There the old search gave different answers for the two directions of the same ray, now both are blocked.
+The second row is the larger problem, because it comes every frame. Each ray looks at all tiles in its bounding box today. `isClear` walks along the ray over a wall grid that is built once per room. A tile owns its left and top border, not the right and bottom one, which matches the old results for tanks exactly at a wall. Results differ from the old search only for rays close to the border of a wall: along it, over a corner, or a fraction of a pixel inside. The old search let some of them pass, in one measured case through 11 tiles of wall (QA-02-r1-7), and could give different answers for the two directions of the same ray. Now every wall that the ray enters or touches on its way blocks it, in both directions. R18 names this difference.
 
 ## Enemies (R15) and exits (R16)
 
 - `DefaultEnemyAi` measures who is seen, `chooseTarget` decides, the AI remembers the target. Who is seen only partly never becomes the target, the enemy only drives there.
 - **Edges inside a wall do not count for seeing** (QA-01-r3-1). An enemy a fraction of a pixel too close to a wall takes everybody for hidden and pushes. Now it sees the player and backs off. The centre always counts. Letting enemies back off only while in contact would not help: 1 px further away they would push again.
 - **An enemy never takes a step to a place from which it finds no route** (backlog, enemies at walls). The route search accepts 16 px outside the walkable area, sliding along a tank led 20 px out, and from there nothing brought it back. The check belongs in `Enemy.step`, applies to every step and uses the same 16 px. The enemy then stands still until the way is free. So the walkable area itself must not reach into walls: `gameplay.check.js` checks that, and the narrow passage in room 5 got a corrected area (routes there led up to 22 px into the wall). Real wall collisions for enemies would change all their routes.
-- `checkExits` gets only the players that count. An exit is armed only when somebody who counts is outside. If nobody counts, nothing changes. Borders belong to the exit: in rooms 2 to 7 start points lie exactly on them.
+- `checkExits` gets only the players that count, with their numbers. It notes for each exit who has been 64 px away, and opens an exit when everybody who counts is in it and at least one of them is noted there. Notes of players who no longer count stay but open nothing, so losing the one who drove ahead does not throw the others back (QA-02-r1-2). If nobody counts, nothing changes. Borders belong to the exit: in rooms 2 to 7 start points lie exactly on them.
+- No exit is marked as the entrance. The other exits are further away than 64 px on entry, so they are usable from the first frame.
+- `RoomExits` keeps the notes and forgets them when the team enters the room (`GameplayScene.resume()`), not when it leaves. So it does not matter how the room was left.
+- **Running salvos (R20)** end in `GameplayScene.switchScene`, which drops all timers of the room it leaves, active and pending. It must run after all tanks have fired in that frame. Weapons know nothing about rooms, and nothing that has to survive a room change may use a timer of the scene.
 - `GameplayScene.resume()` runs when a room wakes up, not when the old room is left, so it also sees a tank that was destroyed in between. It removes tanks that were destroyed elsewhere, on the same way as a kill but without effects. `createEntities` counts start points, not tanks, and skips destroyed players. The wall collider of a tank has to go with it, because the game now continues after a tank is destroyed.
 
 ## Steps
@@ -130,7 +141,8 @@ Tests that break because they reach into the code, not because the game changes:
 | --- | --- |
 | Dead zone, thresholds, layout, reassigning, all of `select` | joining, playing, unplugging and taking over with simulated gamepads, also without `navigator.getGamepads` |
 | `chooseTarget` at just above and below half the distance, target lost | R15 with walls, QA-01-r3-1 in room 5, sliding along a tank next to a wall |
-| `checkExits`: partly inside, nobody counts, entrance | R16 and R17 over several rooms, player 1 destroyed first |
+| `checkExits`: partly inside, nobody counts, just below and at 64 px, the only one who was away no longer counts | R16 and R17 over several rooms, player 1 destroyed first |
+| `stillSilent`: held, released, pressed again, no input | R20 for mouse, keys with repeat and gamepad, on the first visit and on return; a gamepad that takes over in the frame in which the old one disappears |
 | `isClear`: along walls, corners, start inside a wall | `isClear` against today's result for random rays in all rooms; R14 as an exact sum |
 
 ## Costs and risks

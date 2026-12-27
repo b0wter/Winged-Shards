@@ -15,7 +15,8 @@ F-02 needs gamepads that keep their player across rooms, and every room is a sce
 1. **What a player wants is a plain value:** throttle, steering, aim, one flag per trigger group. Devices produce it, tanks consume it, addressed by player number. The classes `PlayerInput`, `GamePadInput`, `AxisInput`, `TriggerAxisInput` and `ButtonInput` go away.
 2. **Gamepads are read with `navigator.getGamepads()`,** once per frame, by one object per game outside the scenes. Phaser's plugin is switched off in `main.ts`.
 3. Only `index`, `id`, `mapping`, `connected`, `axes` and `buttons[].value` are used. The browser's `pressed` has its own threshold, so F-02 R10 decides from the value.
-4. If the function is missing, returns nothing or throws, there are no gamepads. That is not an error.
+4. **The value says what is held, not what counts.** Whether a held trigger may fire depends on the tank (it has just entered a room, or got a new gamepad), so the tank decides that, the same way for every device. The one thing a device sorts out itself is the automatic repeat of a held key, because only the browser event tells it apart from a press.
+5. If the function is missing, returns nothing or throws, there are no gamepads. That is not an error.
 
 ## Why not Phaser's plugin
 
