@@ -15,9 +15,9 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: is the sine rule (R12) too strong? Merged into `master` |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
-| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | design | user: may new weapons replace old ones? Before it, the developer builds steps 1 and 2 of ADR-003 (branch `projectile-flight`) |
-| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04 | design | user: may recoil cost hits? |
-| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | the answer for F-07 |
+| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | design | developer: step 2 of ADR-003 first (branch `projectile-flight`), then the rocket, then the swarm |
+| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04 | design | designer: what a shot to the side does. Built after F-07 |
+| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | built after F-08 |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -49,6 +49,8 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, shots to the side**: big guns should make the tank a little unstable, also when they fire sideways, and it may be funny. How is still open. (F-08)
+- **27 Dec 2026, new weapons**: agreed as designed. They replace the old weapons of their tanks: rocket (Broadsword), swarm (Bumblebee), charge laser (Wasp). Recoil may cost hits, so that distance matters. Order: rocket, swarm, recoil, charge laser. (F-07, F-08, F-09)
 - **27 Dec 2026, recoil**: two kinds. Horizontal recoil is random and turns the turret, weapons mounted on the hull are not affected by it. Vertical recoil pushes the tank along its hull. (no feature yet)
 - **27 Dec 2026, weapons and projectiles**: a weapon only launches a projectile, and how it flies belongs to the projectile itself (speed, engine, steering). This has to be a proper abstraction and no special case for one weapon. The design in [ADR-003](../architect/ADR-003-projectile-flight.md) is accepted, it may grow later. It comes before the planned new weapons: a swarm of missiles, a rocket that ignites later, a weapon that charges, and recoil. (no feature yet)
 - **27 Dec 2026, bars after playing**: the diamonds can be read, but the shield has to be bigger in the turning drawing. (F-04)
