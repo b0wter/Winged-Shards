@@ -2,7 +2,7 @@
 
 - **Lane:** foundation
 - **Depends on:** nothing
-- **Status of the design:** agreed, except for the revised R7, the shield circle and the values of R17 (see Open questions)
+- **Status of the design:** agreed, except for the revised R7 and the values of R17 (see Open questions)
 
 ## Goal
 
@@ -91,7 +91,7 @@ Two consequences for this feature:
   - Every type has its own length and width, measured at its picture. The yardstick is what the eye sees: never larger than the picture, rather too small than too large. Thin parts that stick out, like barrels and the tips of wings, do not count. Exactly at the edge is a miss.
   - The whole way of the shot counts, not only where it is at the end of a step.
   - This applies to every shot at every tank, also between teammates. Which side is hit still depends on the direction of flight only (R10). The turret does not matter.
-  - The shield does not enlarge the hit area (see open question 2).
+  - The shield has the same collision as the hull, as the user has decided: with or without a shield, the same shots hit. Its glow (see Feedback) does not count.
 
   Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. Square areas for now: comparing the pictures pixel by pixel turned out to be affordable and stays an option, which the user has not decided on.
 
@@ -236,6 +236,7 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 - **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour with a thin dark outline, so that it stands out on an enemy of the same colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
 - **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. There is no burst on an enemy that the player cannot see. Front and side hits get no sign of their own.
+- **Shield:** while a tank has shield points, it glows slightly in blue along the outline of its picture, only a few px wide. The strength follows the share of the shield, at 0 there is no glow. This applies to players and visible enemies and replaces the circle.
 - Speed needs no display: the tank's movement shows it.
 
 ## Out of scope
@@ -295,6 +296,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R17, passages: no tank fits through a gap of 32 px. In 64 px nobody gets past a standing tank. In 96 px a player tank gets past another one that stands at the wall, but not past an enemy in the middle. Every tank can always drive back out.
 - [ ] R17, routes, rule check: in all rooms, every place that a body of 44 px can reach is at most 16 px away from a place that one of 64 px can reach. The walkable area itself is no measure, because it has gaps in rooms 1 to 5 (backlog).
 - [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
+- [ ] Shield: Wasp, Hornet, Bumblebee and light fighter glow with a full shield, visibly less at half and not at all at 0. The glow follows the outline when the hull turns. Broadsword, Claymore and Bulwark never glow. No tank has a circle any more, and the distances of R16 are the same with a full shield and without one.
 - [ ] Room 1 can be played with all five regular tanks without errors.
 
 ## Playtest questions
@@ -309,7 +311,8 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
 | Is hitting a wall a mistake that you notice, without the tank getting caught on corners? | caught: lower bound while pushing, from half to three quarters. Not noticed: factor on the share left, from 2 to 1.5 (limits from 48 degrees on) |
-| Do shots hit when they look like hits, and miss when they look like misses? Also with a shield, whose circle (about 35 px) is larger than the hit area? | length and width of that tank, by 4 px. Shots that go through the picture are most likely at the Bulwark. If only the shield irritates: open question 2 |
+| Do shots hit when they look like hits, and miss when they look like misses, with and without a shield? | length and width of that tank, by 4 px. Shots that go through the picture are most likely at the Bulwark |
+| Can you see at a glance whether a shield is online, at your tank and at an enemy? | the strength of the glow, then its width |
 | Does driving along walls and past each other look right, also when the corners of a tank reach over a wall? | the body, from 44 to 48 px |
 | Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
@@ -321,5 +324,5 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 The answers of 27 Dec 2026 are in the rules and in the decision log of `features/README.md`. Still to be confirmed by the user:
 
 1. **Pushing against a wall at a steep angle (R7, revised after QA-01-r1-1).** Assumed: the tank slides on, slowed to no less than half its top speed, and loses all its momentum only head-on, when the player lets go or reverses. Before, it stood still from 60 degrees on and got caught at the ends of walls. Suggestion: keep it and judge it in the playtest. The alternative is that walls cost no momentum at all, as before F-01. That slides even better, but driving into a wall is then hardly a mistake. This affects R7 and contact with tanks (R8).
-2. **The circle of the shield.** It is drawn with a radius of about 35 px, but a shot only hits at the rectangle of the tank (R16). So shots can cross the edge of the circle and miss. Assumed: it stays like that. Suggestion: if it irritates, draw the shield closer to the tank. The alternative is that a full shield stops shots at its circle: that looks right too, but brings back hits on shots that would miss the tank. This affects R16 and the picture of the shield.
+2. Closed: the shield has the collision of the hull, and a glow replaces the circle (R16, Feedback).
 3. **One body for all tanks (R17).** The user asked for square collision shapes. For hits they turn with the tank (R16). For driving, Phaser only offers squares that do not turn. Assumed: one square of 44 px for all, and the corners of a turned tank may reach over a wall. Suggestion: keep it and judge it in the playtest. A body that turns with the tank would need our own wall collisions, and tanks could get stuck while turning in a passage.
