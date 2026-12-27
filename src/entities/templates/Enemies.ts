@@ -8,6 +8,7 @@ import { TripleLaserTemplate, TripleLaser, LightLaser, LightLaserTemplate } from
 import InitialPosition from '~/utilities/InitialPosition'
 import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
+import { HitArea } from '~/rules/shots'
 
 export abstract class EnemyTemplate
 {
@@ -16,6 +17,10 @@ export abstract class EnemyTemplate
     public readonly abstract shield
     public readonly abstract hull
     public readonly abstract structure
+    /**
+     * What shots have to touch. Smaller than the picture, so that hardly any shot hits without touching it.
+     */
+    public readonly abstract hitArea: HitArea
     public readonly abstract maxVelocity
     public readonly abstract angularSpeed
     /**
@@ -36,6 +41,7 @@ export abstract class EnemyTemplate
                          new ClampedNumber(this.hull), 
                          new ClampedNumber(this.structure), 
                          new ClampedNumber(this.maxHeat, 0, 0), 
+                         this.hitArea, 
                          this.heatDissipation, 
                          this.maxVelocity, 
                          this.angularSpeed, 
@@ -54,6 +60,7 @@ export class LightFighter extends EnemyTemplate {
     shield = 40
     hull = 20
     structure = 10
+    hitArea = { length: 22, width: 36 }
     maxVelocity = 175
     angularSpeed = 120
     minimalDistance = 300
@@ -71,6 +78,7 @@ export class Bulwark extends EnemyTemplate {
     shield = 0
     hull = 450
     structure = 100
+    hitArea = { length: 30, width: 30 }
     maxVelocity = 60
     angularSpeed = 30
     minimalDistance = 0

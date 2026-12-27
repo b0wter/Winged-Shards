@@ -6,12 +6,11 @@ const { contact, crossing } = require('../src/rules/shots.ts')
 
 const at = (x, y) => ({ x, y })
 const still = p => ({ from: p, to: p })
-const reach = at(40, 35)
 const tank = still(at(100, 100))
-/** Contact of a shot that flies from one point to another in one step. */
-const hit = (from, to, target = tank) => contact({ from: at(...from), to: at(...to) }, target, reach)
+/** Contact of a shot that flies from one point to another in one step. With its thickness the area reaches 40 px forward and 35 px sideways. */
+const hit = (from, to, target = tank, angle = 0) => contact({ from: at(...from), to: at(...to) }, target, angle, { length: 71, width: 61 }, 9)
 
-// Contact begins where the bodies begin to overlap.
+// Contact begins where the shot gets into the area.
 assert.strictEqual(hit([0, 100], [100, 100]), 0.6)
 assert.strictEqual(hit([100, 0], [100, 130]), 0.5)
 assert.strictEqual(hit([200, 100], [120, 100]), 0.75)
@@ -31,21 +30,31 @@ assert.strictEqual(hit([0, 0], [0, 0]), undefined)
 assert.strictEqual(hit([0, 100], [0, 100], { from: at(100, 100), to: at(0, 100) }), 0.6, 'driven into a shot')
 assert.strictEqual(hit([0, 100], [50, 100], { from: at(100, 100), to: at(150, 100) }), undefined, 'drives away as fast as the shot')
 
-// A shot that cuts 5 px of a corner hits with every length and phase of a step (R9, R14).
 const speeds = [200, 400, 600], rates = [30, 60, 144]
-for(const speed of speeds)
-    for(const rate of rates)
-        for(let phase = 0; phase < 1; phase += 0.05) {
-            const step = speed / rate / Math.SQRT2
-            // The lower left corner of the box is at 60, 135. The shot enters it this far above the corner.
-            const above = 5 / Math.SQRT2
-            let hits = 0
-            for(let i = -40; i < 40; i++) {
-                const [a, b] = [(i + phase) * step, (i + 1 + phase) * step]
-                if(hit([60 + a, 135 - above + a], [60 + b, 135 - above + b]) !== undefined) hits++
+for(const angle of [0, 30, 45, 90, 170, -100]) {
+    const [cos, sin] = [Math.cos(angle * Math.PI / 180), Math.sin(angle * Math.PI / 180)]
+    /** A point as seen from the hull. */
+    const point = (ahead, beside) => [100 + ahead * cos - beside * sin, 100 + ahead * sin + beside * cos]
+    // The area turns with the hull.
+    for(const side of [1, -1]) {
+        assert(hit(point(-100, 34.9 * side), point(100, 34.9 * side), tank, angle) > 0, `along the hull at ${angle}`)
+        assert.strictEqual(hit(point(-100, 35.1 * side), point(100, 35.1 * side), tank, angle), undefined, `past the hull at ${angle}`)
+        assert(hit(point(39.9 * side, -100), point(39.9 * side, 100), tank, angle) > 0, `across the hull at ${angle}`)
+        assert.strictEqual(hit(point(40.1 * side, -100), point(40.1 * side, 100), tank, angle), undefined, `ahead of the hull at ${angle}`)
+    }
+    // A shot that cuts 5 px of a corner hits with every length and phase of a step (R9, R14).
+    for(const speed of speeds)
+        for(const rate of rates)
+            for(let phase = 0; phase < 1; phase += 0.05) {
+                const step = speed / rate / Math.SQRT2, above = 5 / Math.SQRT2
+                let hits = 0
+                for(let i = -40; i < 40; i++) {
+                    const [a, b] = [(i + phase) * step, (i + 1 + phase) * step]
+                    if(hit(point(-40 + a, 35 - above + a), point(-40 + b, 35 - above + b), tank, angle) !== undefined) hits++
+                }
+                assert(hits > 0, `hull at ${angle}, ${speed} px/s, ${rate} steps, phase ${phase}`)
             }
-            assert(hits > 0, `${speed} px/s, ${rate} steps, phase ${phase}`)
-        }
+}
 
 // The barrier is 60 px in front of the carrier and reaches 80 px to both sides (R6).
 const pose = (x, y, angle = 0) => ({ x, y, angle })
@@ -86,7 +95,7 @@ for(const speed of speeds)
                     for(let i = -Math.ceil(rate / 2); i < rate / 4; i++) {
                         const path = { from: shotAt(i), to: shotAt(i + 1) }
                         const line = crossing(path, carrierAt(i), carrierAt(i + 1))
-                        const body = centre === undefined ? undefined : contact(path, still(at(centre, 0)), at(43.5, 36.5))
+                        const body = centre === undefined ? undefined : contact(path, still(at(centre, 0)), 0, { length: 38, width: 34 }, 9)
                         if(line !== undefined) events.push([i + line, 'line'])
                         if(body !== undefined) events.push([i + body, 'tank'])
                     }

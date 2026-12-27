@@ -85,7 +85,7 @@ export class PlayerEntity extends PhysicalEntity
                 private _providerCollection: IProviderCollection
                 )
     {
-        super(scene, position, _state.tank.spriteKey, Teams.Players, _state.shield, _state.hull, _state.structure, _state.heat, colliderGroupFunc)
+        super(scene, position, _state.tank.spriteKey, Teams.Players, _state.shield, _state.hull, _state.structure, _state.heat, _state.tank.hitArea, colliderGroupFunc)
         const _tank = _state.tank
         this._turretSprite = scene.add.image(_tank.turretOffset.x, _tank.turretOffset.y, _tank.turretSpriteKey) 
         this.add(this._turretSprite)

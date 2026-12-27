@@ -98,19 +98,27 @@ const setUpTargets = game => game.page.evaluate(async () => {
     window.lost = () => targets.map(e => { const lost = 1e6 - e.hull; e.hull = 1e6; return Math.round(lost) })
 })
 
-test('a shot that cuts 5 px of the corner of a tank always hits', rule, async ({ game }) => {
+test('the hit area turns with the hull, and only the thickness of the shot is added', rule, async ({ game }) => {
     await game.start('Wasp')
     await setUpTargets(game)
-    // The bodies of tank and bolt touch when the centres are 43.5 px apart in x and 36.5 px in y.
-    for(let phase = 0; phase < 7; phase++) {
-        await game.page.evaluate(back => {
-            place(targets[0], 1000, 400)
-            place(targets[1], 1500, 850)
-            shoot(1000 - 43.5 - back, 400 + 36.5 - 5 / Math.SQRT2 - back, 45)
-        }, 60 + phase / Math.SQRT2)
-        await game.run(600)
-        expect((await game.page.evaluate(() => lost()))[0], `starts ${phase} px further away`).toBeGreaterThan(0)
-    }
+    // One bolt flies 0.3 px inside of the edge, one 0.3 px outside, along the hull and across it.
+    for(const hull of [0, 30, 45, -110])
+        for(const flight of [hull, hull + 90])
+            for(const inside of [0, 1]) {
+                await game.page.evaluate(([hull, flight, inside]) => {
+                    const [cos, sin] = [Math.cos(flight * Math.PI / 180), Math.sin(flight * Math.PI / 180)]
+                    targets.forEach((target, i) => {
+                        place(target, 800 + 400 * i, 400)
+                        target.setAngle(hull)
+                        target._ai.compute = () => ({ desiredAngle: hull, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
+                        const beside = ((flight === hull ? target.hitArea.width : target.hitArea.length) + 9) / 2 + (i === inside ? -0.3 : 0.3)
+                        shoot(target.x - 100 * cos - beside * sin, target.y - 100 * sin + beside * cos, flight)
+                    })
+                }, [hull, flight, inside])
+                await game.run(400)
+                const lost = await game.page.evaluate(() => { room().colliders.allProjectiles.forEach(s => s.kill()); return window.lost() })
+                expect(lost.map(l => l > 0), `hull at ${hull}, bolt at ${flight}`).toEqual([inside === 0, inside === 1])
+            }
 })
 
 test('a shot hits the first of two tanks that it reaches in the same step', rule, async ({ game }) => {

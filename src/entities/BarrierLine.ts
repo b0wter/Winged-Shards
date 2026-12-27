@@ -24,7 +24,6 @@ export default class BarrierLine
 {
     private static readonly Thickness = 5
     private static readonly EndLength = 16
-    private static readonly CollapsedColor = 0xff8800
     /**
      * Above the tanks and below the ring of the turret.
      */
@@ -37,6 +36,10 @@ export default class BarrierLine
      * The line and its two ends. Not a child of the tank, because enemies would cover it.
      */
     private readonly sign: Phaser.GameObjects.Container
+    /**
+     * Shows that there is no cover after a collapse. Apart from the line, because it does not turn: at 45 degrees an X would be a plus.
+     */
+    private readonly cross: Phaser.GameObjects.Container
     private readonly line: Phaser.GameObjects.Rectangle
     private readonly ends: Phaser.GameObjects.Rectangle[]
     /**
@@ -65,6 +68,9 @@ export default class BarrierLine
         this.line = scene.add.rectangle(0, 0, Thickness, BarrierLength, color)
         this.ends = [-1, 1].map(side => scene.add.rectangle((Thickness - EndLength) / 2, side * (BarrierLength - Thickness) / 2, EndLength, Thickness, color))
         this.sign = scene.add.container(0, 0, [this.line, ...this.ends]).setDepth(BarrierLine.Depth)
+        // Both outlines first, so that they do not cut through the other stroke.
+        const strokes = [[30, 7, 0x202020], [28, 5, color]].flatMap(([width, height, fill]) => [-45, 45].map(angle => scene.add.rectangle(0, 0, width, height, fill).setAngle(angle)))
+        this.cross = scene.add.container(0, 0, strokes).setDepth(BarrierLine.Depth)
         this.lastPose = this.pose
         // It can still be up in the room that the team comes from.
         this.lower()
@@ -83,6 +89,7 @@ export default class BarrierLine
         const { x, y, angle } = this.pose
         const direction = angle * Phaser.Math.DEG_TO_RAD
         this.sign.setPosition(x + Math.cos(direction) * BarrierDistance, y + Math.sin(direction) * BarrierDistance).setAngle(angle)
+        this.cross.setPosition(this.sign.x, this.sign.y)
         this.playEffects(seconds * 1000)
         this.showCondition()
         this.flashLeft -= seconds * 1000
@@ -97,9 +104,10 @@ export default class BarrierLine
 
         const isFlashing = this.flashLeft > 0
         const isDim = !isFlashing && isCloseToCollapse(this.carrier.heatValue) && this.scene.time.now % BarrierLine.BlinkTime >= BarrierLine.BlinkTime / 2
-        const color = isCollapsed ? BarrierLine.CollapsedColor : isFlashing ? 0xffffff : this.color
-        this.sign.setVisible(this.isUp || isCollapsed).setAlpha(this.isUp && isDim ? 0.2 : 1)
-        this.line.setVisible(this.isUp).setFillStyle(color)
+        const color = isFlashing ? 0xffffff : this.color
+        this.cross.setVisible(isCollapsed)
+        this.sign.setVisible(this.isUp).setAlpha(isDim ? 0.2 : 1)
+        this.line.setFillStyle(color)
         this.ends.forEach(end => end.setFillStyle(color))
     }
 
@@ -169,6 +177,7 @@ export default class BarrierLine
     {
         this.generator.lower()
         this.sign.setVisible(false)
+        this.cross.setVisible(false)
         this.clearEffects()
         this.wasCollapsed = this.generator.isCollapsed
     }
@@ -184,5 +193,6 @@ export default class BarrierLine
     {
         this.lower()
         this.sign.destroy()
+        this.cross.destroy()
     }
 }

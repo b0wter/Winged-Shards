@@ -7,6 +7,7 @@ import GameplayScene from '~/scenes/GameplayScene'
 import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
 import { Damage, hitSide, takeHit } from '~/rules/damage'
+import { HitArea } from '~/rules/shots'
 import { Vector, movedCloser, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
@@ -95,6 +96,10 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
                 hull: ClampedNumber,
                 structure: ClampedNumber,
                 heat: ClampedNumber,
+                /**
+                 * Only for shots. The body is larger and does not turn, it is for driving and contact.
+                 */
+                public readonly hitArea: HitArea,
                 colliderGroupFunc: AddEntityFunc
                )
     {

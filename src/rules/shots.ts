@@ -11,6 +11,13 @@ export interface Path
     readonly to: Vector
 }
 
+/** What shots have to touch: a rectangle around the centre of a tank that turns with its hull. */
+export interface HitArea
+{
+    readonly length: number
+    readonly width: number
+}
+
 /** Position and direction of the hull in degrees. */
 export interface Pose extends Vector
 {
@@ -37,25 +44,32 @@ export function crossing(shot: Path, before: Pose, after: Pose) : number | undef
 /** x: how far in front of the line a point is, y: how far beside its middle. */
 function seenFrom({ x, y, angle }: Pose, point: Vector) : Vector
 {
+    const seen = alongHull({ x: point.x - x, y: point.y - y }, angle)
+    return { x: seen.x - BarrierDistance, y: seen.y }
+}
+
+/** Turns a vector into the coordinates of a hull: x is forward, y is sideways. */
+function alongHull({ x, y }: Vector, angle: number) : Vector
+{
     const [cos, sin] = [Math.cos(angle * Math.PI / 180), Math.sin(angle * Math.PI / 180)]
-    const [dx, dy] = [point.x - x, point.y - y]
-    return { x: dx * cos + dy * sin - BarrierDistance, y: dy * cos - dx * sin }
+    return { x: x * cos + y * sin, y: y * cos - x * sin }
 }
 
 /**
- * When a shot touches a tank for the first time, also if it only cuts a corner between two steps (F-03 R9).
- * @param reach Half of the sizes of both bodies, added.
+ * When a shot gets into the hit area of a tank, also if it only cuts a corner between two steps (F-03 R9).
+ * @param angle Of the hull in degrees. Its turning within a step does not count, that is 2 px at a corner at most.
+ * @param thickness Of the shot. Its length does not count.
  * @returns The share of the step, 0 for a shot that starts inside, or undefined. Touching at an edge does not count.
  */
-export function contact(shot: Path, tank: Path, reach: Vector) : number | undefined
+export function contact(shot: Path, tank: Path, angle: number, { length, width }: HitArea, thickness: number) : number | undefined
 {
-    const x = shot.from.x - tank.from.x
-    const y = shot.from.y - tank.from.y
-    const dx = shot.to.x - tank.to.x - x
-    const dy = shot.to.y - tank.to.y - y
+    const from = alongHull({ x: shot.from.x - tank.from.x, y: shot.from.y - tank.from.y }, angle)
+    const to = alongHull({ x: shot.to.x - tank.to.x, y: shot.to.y - tank.to.y }, angle)
+    const [dx, dy] = [to.x - from.x, to.y - from.y]
+    const [x, y] = [(length + thickness) / 2, (width + thickness) / 2]
     // Without movement along an axis these are infinite, or NaN exactly at an edge. Both compare as they should.
-    const [left, right, top, bottom] = [(-reach.x - x) / dx, (reach.x - x) / dx, (-reach.y - y) / dy, (reach.y - y) / dy]
-    const start = Math.max(0, Math.min(left, right), Math.min(top, bottom))
-    const end = Math.min(1, Math.max(left, right), Math.max(top, bottom))
+    const [back, front, left, right] = [(-x - from.x) / dx, (x - from.x) / dx, (-y - from.y) / dy, (y - from.y) / dy]
+    const start = Math.max(0, Math.min(back, front), Math.min(left, right))
+    const end = Math.min(1, Math.max(back, front), Math.max(left, right))
     return start < end ? start : undefined
 }

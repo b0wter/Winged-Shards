@@ -180,7 +180,8 @@ test('the barrier covers a teammate behind it, unless the tank reaches through',
     expect(await shootAtMate(900, 500, [0, 20, -20, 35, -35])).toEqual(['stopped', 'stopped', 'stopped', 'mate', 'mate'])
     // The line is at x = 1060.
     expect(await shootAtMate(1010, 560, [0])).toEqual(['stopped'])
-    expect(await shootAtMate(1030, 560, [0])).toEqual(['mate'])
+    expect(await shootAtMate(1030, 560, [0])).toEqual(['stopped'])
+    expect(await shootAtMate(1040, 560, [0])).toEqual(['mate'])
 })
 
 test('the team shoots out through the barrier', rule, async ({ game }) => {
@@ -209,6 +210,40 @@ test('the team shoots out through the barrier', rule, async ({ game }) => {
     await game.run(900)
     expect(await result()).toEqual({ passed: 1, all: 1, outcomes: ['nothing'], stops: 0 })
 })
+
+/** Places around a shooter: direction as seen from its line of fire, and distance. */
+const around = (...directions) => directions.flatMap(direction => [56.5, 60, 66].map(distance => [direction, distance]))
+for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -120, -150)], ['Bumblebee', 1, around(100, 140, 180, 220, 260)]])
+    test(`a ${tank} that fires away from a teammate in contact does not hurt it`, rule, async ({ game }) => {
+        await game.start('Bumblebee')
+        await setUp(game)
+        await game.page.evaluate(tank => {
+            window.mate = addTeammate(tank, 1000, 700, 45)
+            const { playerProjectiles } = room().colliders, { add } = playerProjectiles
+            window.shots = []
+            playerProjectiles.add = function(shot, ...args) { shots.push(watch(shot)); return add.call(this, shot, ...args) }
+        }, tank)
+        // Its ammunition is loaded a moment later.
+        await game.run(50)
+        const fireNextTo = async ([direction, distance]) => {
+            await game.page.evaluate(([direction, distance]) => {
+                const radians = (45 + direction) * Math.PI / 180, group = mate.tank.triggeredEquipmentGroup(0)
+                shots.length = 0
+                place(mate, 1000, 700)
+                mate.setAngle(45)
+                mate.heat = 0
+                place(carrier, 1000 + Math.cos(radians) * distance, 700 + Math.sin(radians) * distance)
+                group.forEach(([weapon]) => { weapon.lastUsedAt = -1e6 })
+                mate.triggerEquipmentGroup(group, room().time.now)
+            }, [direction, distance])
+            await game.run(600)
+            return game.page.evaluate(() => shots.map(outcome))
+        }
+        for(const place of away)
+            expect(await fireNextTo(place), `teammate at ${place}`).toEqual(Array(shots).fill('nothing'))
+        // Whoever is in front is hit as before.
+        expect(await fireNextTo([0, 56.5])).toEqual(Array(shots).fill('carrier'))
+    })
 
 test('a salvo of a teammate from the front costs a third of the heat', rule, async ({ game }) => {
     await game.start('Bumblebee')
@@ -486,10 +521,10 @@ test('a destroyed generator holds no barrier', rule, async ({ game }) => {
 
 /** What the line shows. `parts` counts what is seen for a moment: circles of stopped shots and pieces of the line. */
 const look = game => game.page.evaluate(() => {
-    const { sign, line, ends } = carrier.barrier, colorOf = shape => shape.fillColor.toString(16).padStart(6, '0')
-    const parts = room().children.list.filter(c => c.visible && c.depth === sign.depth && c !== sign)
+    const { sign, cross, line, ends } = carrier.barrier, colorOf = shape => shape.fillColor.toString(16).padStart(6, '0')
+    const parts = room().children.list.filter(c => c.visible && c.depth === sign.depth && c !== sign && c !== cross)
     return {
-        line: sign.visible && line.visible && colorOf(line), ends: sign.visible && ends.every(e => e.visible) && colorOf(ends[0]), alpha: sign.alpha,
+        line: sign.visible && colorOf(line), ends: sign.visible && colorOf(ends[0]), cross: cross.visible && colorOf(cross.list[3]), alpha: sign.alpha,
         circles: parts.filter(p => p.type === 'Arc').length, pieces: parts.filter(p => p.type === 'Rectangle').length
     }
 })
@@ -500,13 +535,13 @@ const plate = (game, player = 0) => game.page.evaluate(player => {
 }, player)
 const red = 'ff0700', dimmed = '606060'
 
-test('the line flashes, blinks and breaks, and its ends stay until it is ready', async ({ game }) => {
+test('the line flashes, blinks and breaks, and an X stays until it is ready', async ({ game }) => {
     await game.start('Bumblebee')
     await setUp(game)
-    const nothing = { line: false, ends: false, circles: 0, pieces: 0 }
+    const nothing = { line: false, ends: false, cross: false, circles: 0, pieces: 0 }
     expect(await look(game)).toMatchObject(nothing)
     await raise(game)
-    expect(await look(game)).toEqual({ line: red, ends: red, alpha: 1, circles: 0, pieces: 0 })
+    expect(await look(game)).toEqual({ line: red, ends: red, cross: false, alpha: 1, circles: 0, pieces: 0 })
 
     // Notes frame by frame what is to be seen.
     await game.page.evaluate(() => {
@@ -541,11 +576,18 @@ test('the line flashes, blinks and breaks, and its ends stay until it is ready',
 
     await setHeat(game, 120)
     await game.run(50)
-    expect(await look(game)).toEqual({ line: false, ends: 'ff8800', alpha: 1, circles: 0, pieces: 5 })
+    expect(await look(game)).toMatchObject({ line: false, ends: false, cross: red, circles: 0, pieces: 5 })
     await game.run(300)
     expect((await look(game)).pieces).toBe(5)
     await game.run(100)
-    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+    expect(await look(game)).toMatchObject({ line: false, ends: false, cross: red, pieces: 0 })
+    // It stands where the middle of the line was, and stays an X when the hull turns.
+    const crossAt = () => game.page.evaluate(() => { const { cross } = carrier.barrier; return [cross.x, cross.y, cross.angle, ...cross.list.map(s => [s.width, s.height, Math.round(s.angle)])] })
+    const strokes = [[30, 7, -45], [30, 7, 45], [28, 5, -45], [28, 5, 45]]
+    expect(await crossAt()).toEqual([1060, 500, 0, ...strokes])
+    await game.page.evaluate(() => carrier.setAngle(45))
+    await game.run(20)
+    expect((await crossAt()).slice(2)).toEqual([0, ...strokes])
     await setHeat(game, 60)
     await game.run(50)
     expect(await look(game)).toMatchObject(nothing)
@@ -563,7 +605,7 @@ test('everything seen of the barrier ends with a room change and with the tank, 
             carrier = room().players.find(p => p.playerNumber === 1)
         })
     }
-    const nothing = { line: false, ends: false, circles: 0, pieces: 0 }
+    const nothing = { line: false, ends: false, cross: false, circles: 0, pieces: 0 }
     await game.pads.button(0, 'LT', 1)
     await game.run(50)
     // Leaves with a circle, then with the pieces of the line, and comes back both times.
@@ -580,12 +622,12 @@ test('everything seen of the barrier ends with a room change and with the tank, 
     await game.run(50)
     await setHeat(game, 120)
     await game.run(50)
-    expect(await look(game)).toMatchObject({ ends: 'ff8800', pieces: 5 })
+    expect(await look(game)).toMatchObject({ ends: false, cross: '02f4ff', pieces: 5 })
     await enter(secondRoom)
-    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+    expect(await look(game)).toMatchObject({ line: false, ends: false, cross: '02f4ff', pieces: 0 })
     await setHeat(game, 120)
     await enter(firstRoom)
-    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+    expect(await look(game)).toMatchObject({ line: false, ends: false, cross: '02f4ff', pieces: 0 })
 
     // Destroyed while circle and pieces are to be seen.
     await setHeat(game, 0)
