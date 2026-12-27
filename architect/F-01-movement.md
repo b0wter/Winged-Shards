@@ -1,6 +1,6 @@
 # F-01 Movement: architecture
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Status:** accepted, the user agreed on 27 Dec 2026
 - **Feature:** [F-01](../features/F-01-movement.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (where rules live, fixed steps, who owns state)
 
@@ -94,7 +94,7 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 ## Hits
 
 - **Who decides the side.** The projectile knows its flight direction (the velocity of its body, not its angle), the target knows where its hull faces. So `takeDamage(damage, flightDirection)` works out the side and hands it to `takeHit`. `DamageDealt` carries the side for the feedback.
-- **F-04.** Everything that depends on the side is inside `takeHit`. [F-04](F-04-armour-per-side.md) removes the rear factor and gives every side its own points. That changes `HitPoints` and what is stored, but no caller of `takeDamage`. Until it is built, R11 stays as it is.
+- **F-04** changes this part. [Its design](F-04-armour-per-side.md) replaces `hitSide` and the point above: the edge that a shot enters decides, and `takeDamage` gets the side. It also removes the rear factor and gives every side its own points, which changes `HitPoints`, `takeHit` and what is stored. Until it is built, R10 and R11 stay as described here.
 - **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
 - **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes. It does not depend on the frame of [F-04](F-04-armour-per-side.md), nor the frame on it.

@@ -1,6 +1,6 @@
 # F-02 Local co-op: architecture
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Status:** accepted, the user agreed on 27 Dec 2026
 - **Feature:** [F-02](../features/F-02-local-coop.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [ADR-002](ADR-002-input.md) (input as values, gamepads read directly)
 

@@ -1,6 +1,6 @@
 # ADR-002 Input is plain values per player, gamepads are read directly from the browser
 
-- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Status:** accepted, the user agreed on 27 Dec 2026
 - **Date:** 27 Dec 2026
 - **First used by:** [F-02](F-02-local-coop.md)
 

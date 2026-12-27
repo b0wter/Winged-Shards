@@ -1,9 +1,9 @@
 # F-04 Armour per side: architecture
 
-- **Status:** draft. The user has decided the rules about points and damage (27 Dec 2026), but not yet agreed to this architecture. In the foundation lane that comes before code is written
+- **Status:** accepted. The user agreed on 27 Dec 2026 and decided that the edge a shot enters is the side it hits
 - **Feature:** [F-04](../features/F-04-armour-per-side.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-01](F-01-movement.md) (sides of a hit), [F-02](F-02-local-coop.md) (bars as a scene of their own)
-- **Starting point:** `master` with the barrier of [F-03](F-03-barrier.md). The two hardly touch: `RoomShots` calls `shot.hit(tank, factor)` and knows no sides, and the plate of the barrier stands next to the block that changes here
+- **Starting point:** `master` with the hit detection of [F-03](F-03-barrier.md) and the hit area of F-01 R16, whose edges are the sides. The barrier itself is not affected
 
 ## Overview
 
@@ -16,14 +16,18 @@ One type carries the whole feature: `Sides<T>`, one value for each of the four s
 | Maximum per side | the pools, calculated from template and equipment | a change of equipment |
 | Strokes and their flash | `HullFrame`, one per tank and room | itself, listens to the four pools |
 
-## Rules in `src/rules/damage.ts`
+## Rules in `src/rules/`
 
 ```ts
+// shots.ts
+export interface Contact { readonly at: number; readonly side: HitSide }
+export function contact(shot: Path, tank: Path, angle: number, area: HitArea, thickness: number): Contact | undefined    // R1
+
+// damage.ts
 export type HitSide = 'front' | 'left' | 'right' | 'rear'
 export type Sides<T> = { readonly [side in HitSide]: T }
 export interface HitPoints { readonly shield: number; readonly hull: Sides<number>; readonly structure: number }
 
-export function hitSide(flightDirection: number, hullDirection: number): HitSide                    // R1
 export function takeHit(points: HitPoints, damage: Damage, side: HitSide): HitPoints                // R2, R3, R5
 export function hullPoints(hull: Sides<number>, bonus: number): Sides<number>                       // R8, the maximum of each side
 export function condition(points: number, max: number): 'good' | 'worn' | 'weak' | 'broken'         // Feedback, for bars and frame
@@ -33,6 +37,16 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 - **The whole hull goes into `takeHit`,** not only the points of the side that is hit. That is one more object per hit, but then R2 is a rule with a check, and a server could call it with the complete state.
 - **The rear factor goes completely.** In `takeHit`, the side only selects the points that are hit. The doubled chance to lose equipment disappears by itself, because it follows from the structure damage.
 - `condition` decides colour and hole in one place, so that bars and frame cannot disagree. Rounding errors can leave a side at 1e-14: that counts as broken. It looks at the points before the share, because a side may have a maximum of 0 (the feature file allows that for the rear), and then there is no share.
+
+## Which side is hit (R1)
+
+**`contact` decides it, and everybody after it only passes it on:** `RoomShots` keeps it with the meeting, then `shot.hit(tank, side, factor)`, `takeDamage(damage, side)`, `takeHit`. The shot no longer tells its direction of flight, and the tank no longer works out a side. `hitSide` is removed, also as a fallback: two rules for one question would drift apart.
+
+- **The edge is the one of the later entry.** A shot is inside when it is inside along both axes of the hull, so the axis it enters last names the edge, and the direction along that axis tells which of the two. `contact` calculates both entries already.
+- **Shots that start inside need no case of their own.** The edge has to be chosen before the share is limited to 0: then both entries are negative, and the later one is the edge that the line of flight, extended backwards, came through. This also covers a piercing shot that hits again in the next step, and a hull that turns onto a shot.
+- **Exactly at a corner, front or rear counts,** with a small margin for rounding errors. Without it, the direction of the hull would decide by chance. A shot that does not move relative to the tank has no edge: it counts as front.
+- **What counts is the movement relative to the tank,** as for the contact itself. A tank that drives faster than a shot and catches up with it is hit in the front.
+- The edges are those of the enlarged rectangle (F-01 R16), so side and contact can never contradict each other.
 
 ## State
 
@@ -72,12 +86,24 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 
 ## Steps
 
-1. a. **The new shape, the same game.** `Sides` everywhere, but all four sides point to **the same pool**, with the points of today, and the rear factor still applies. All tests keep what they expect of the game and only change their access.
+0. **The edge decides,** a commit of its own. Still three sides (`contact` says "side" for left and right), one pool and the rear factor. So the only thing that changes in the game is which hits count as rear, and the comparison before and after can judge that alone.
+1. a. **The new shape, the same game as after step 0.** `contact` tells left and right apart, `Sides` everywhere, but all four sides point to **the same pool**, with the points of today, and the rear factor still applies. All tests keep what they expect of the game and only change their access.
    b. **Points of their own:** templates with four values, four pools, and the rear factor goes, all in one commit: without the factor but with the old points, the rear would be as strong as the front. Only here do the expectations about damage change. The hull bar shows the side with the lowest share.
 2. The bars.
 3. The frame, flash and burst, and the orange bar moves inwards. Until then, bar and burst react to hits in the rear as today, so no step is without a sign.
 
 ## Tests
+
+**Step 0, the edge:**
+
+| Test | Change |
+| --- | --- |
+| `shots.check.js` | `contact` returns an object, so its exact expectations change. New: all edges for every direction of the hull, just beside and exactly at a corner, starts inside, a tank that drives into a shot, the same edge with every length of a step |
+| `damage.check.js` | the loop over all angles goes away with `hitSide`, hits name their side instead of a direction |
+| `gameplay.check.js` | calls of `hit` name a side |
+| `armour.spec.js` | the direction of the hull, the spinning image and the curved missile should keep their expectations, but the last one has to be looked at: its edge counts now, not its last direction |
+
+**The browser tests cannot tell the two rules apart today.** They shoot at the centre of the Bulwark, whose hit area is a square, and there edge and direction of flight agree. At least one new test in the running game has to hit off the centre: a shot from behind at an angle that enters through the side.
 
 **Access:** two helpers in `tests/browser/game.js`, next to `toughen`: the sum of all sides, and setting all sides at once. Most tests only ask how much a tank has lost, and with separate pools the sum gives the same answer for one hit. In step 1a, where all sides share a pool, the helper reads one side, and with step 1b it adds up. The sum belongs in the tests, not in the game.
 
@@ -87,7 +113,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 | --- | --- |
 | `combat.spec.js`, `team.spec.js`, `campaign.spec.js`, `barrier.spec.js`, `hud.spec.js`, `toughen` | `armour.spec.js`, damage: a hit in the rear takes as much as in the front, but from the rear. 20 energy at 5 shield leave 89.44 of 100 instead of 78.88, a teammate's first bullet takes 6.19 instead of 12.38 |
 | `armour.spec.js`: finding Bulwark and fighter by their points. It still works in 1b, by the front | `armour.spec.js`, bullets to destroy a tank: front and rear stay (Broadsword 27 and 14, Bulwark 31 and 16), the sides are new (23 for both) |
-| `damage.check.js`: "side" becomes left and right | `coop.spec.js`, bullets of the second player: rear / front is 1 instead of 2 |
+| `shots.check.js`, `damage.check.js`: "side" becomes left and right | `coop.spec.js`, bullets of the second player: rear / front is 1 instead of 2 |
 | | `damage.check.js`: the section on the rear factor is replaced by "the same from every side". 100 physical into a rear with 25 points leave 120 of 200 structure instead of 20. New are the tables of the feature file |
 
 In step 3, the two tests in `armour.spec.js` about flash and burst change: every side flashes at its stroke, the burst needs a hit on the structure, and the orange bar no longer changes. New is that shield and frame do not influence each other: a hit that the shield absorbs changes no stroke, a broken side does not change the glow.
@@ -98,16 +124,13 @@ Without Phaser: all rules above, including the tables of the feature file. In th
 
 ## What is hard to undo
 
-**The shape of `HitPoints` and of the hull in `PlayerState`: four sides with these names.** Network, storage and equipment per side will build on it. The user has decided on exactly these four sides. Everything else (values, bars, frame) can be changed later in one place each, also a factor per side if it is wanted again: `takeHit` knows the side.
+**The shape of `HitPoints` and of the hull in `PlayerState`: four sides with these names.** Network, storage and equipment per side will build on it. The user has decided on exactly these four sides. Everything else (which side is hit, values, bars, frame) can be changed later in one place each, also a factor per side if it is wanted again: `takeHit` knows the side.
 
-Assumptions 1 to 4 of the feature file are decided and built in above. Still open:
+The structure stays one pool for good, one shield is right for F-04 but not for good (see below). Two assumptions of the feature file are still open:
 
 | Assumption | If the user decides otherwise |
 | --- | --- |
-| 5 (a broken side has no effect) | slower: one value for `drive`. Costs equipment: **structure**, equipment needs a side |
-| 6 (shield and structure one pool each) | the structure is decided: one pool, for good. One shield is right for F-04, but not for good: the user wants directions for it later, see below |
 | 7 (enemies do not react) | the AI, nothing here |
-| 8 (frame) | only `HullFrame` in step 3. A ring would need prepared pictures, because Phaser draws an arc as a square over the whole circle. One outline for shield and sides would tie frame and glow together. Only in the bars: no frame, but flash and burst still need a decision |
 | 9 (front at the top) | only the bars, but noticeably: `HudScene` knows no direction of the hull today, and the fields would be redrawn all the time |
 
 ## What comes later
@@ -115,7 +138,7 @@ Assumptions 1 to 4 of the feature file are decided and built in above. Still ope
 The user wants both, without a date. **F-04 does nothing differently for them.**
 
 - **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), a place for four more values in the bars, and a glow in four parts next to the frame.
-- **Glancing hits:** `contact` can tell the edge and so the angle, and a rule between `contact` and `takeHit` turns angle and a random number into a factor for the damage. `takeHit` stays without chance. The number is an argument (ADR-001, point 3) and is drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result.
+- **Glancing hits** (hits at a flat angle bounce off or do less): `contact` knows the edge from F-04 on and can then also return the angle to it. A rule between `contact` and `takeHit` turns the angle into a factor for the damage. If chance plays a part, the random number is an argument (ADR-001, point 3), drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result. The angle is not returned before a rule needs it.
 
 ## What would change this design
 

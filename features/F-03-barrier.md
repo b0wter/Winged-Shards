@@ -2,7 +2,7 @@
 
 - **Lane:** normal
 - **Depends on:** F-01, F-02
-- **Status of the design:** draft. Buildable as it is, on the assumptions at the end of this file, of which the user has confirmed 2 and 3 for now
+- **Status of the design:** agreed for testing. Only the assumptions 5 to 7 at the end of this file are still open
 
 ## Goal
 
@@ -187,15 +187,15 @@ Decided without the user, chosen so that they are easy to change.
 
 | # | Assumption | Alternative and what it affects |
 | --- | --- | --- |
-| 1 | The barrier is fixed to the hull (R6, listed as a proposal in the vision) | it follows the turret: easier to aim, but then the direction of the hull hardly matters |
-| 4 | The carrier is slower meanwhile, 60 % (R11) | full speed: easier to keep the team together, but no commitment |
 | 5 | A straight line that stops only shots (R6, R10) | an arc that also covers the sides, or a wall that tanks cannot pass: needs collisions |
 | 6 | Shots of teammates from the front are stopped too and cost a third of the heat (R4, R7) | they pass and hurt whoever is behind: more dangerous, but it contradicts "everything from the front is stopped" |
 | 7 | After a collapse it comes back at half the heat, with a new press (R5) | after a fixed time: easier to learn, but the heat exchangers would not matter |
-| 8 | Enemies ignore it (R13) | they get around it: a feature of its own, probably the next one worth doing |
 
 **Confirmed by the user:**
 
+- number 1, for testing: the barrier is fixed to the hull (R6). If it followed the turret, it would be easier to aim, but the direction of the hull would hardly matter;
+- number 4, for testing: the carrier is slower meanwhile, 60 % (R11). Full speed would keep the team together more easily, but ask for no commitment;
+- number 8, for testing: enemies ignore it (R13). Enemies that get around it would be a feature of their own;
 - number 2, "for now": the Bumblebee carries the barrier and gives up a shield generator for it (R1). If that changes, the Claymore would be next, instead of its two medium autocannons;
 - number 3, "for now": the carrier can fire while the barrier is up (R12);
 - number 9: the game decides itself what a shot hits, along its whole way (R9, R14). The hit area that goes with it is F-01 R16.

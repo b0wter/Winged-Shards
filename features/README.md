@@ -9,10 +9,10 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it with the new hit areas (R16), the smaller body (R17) and the glow of the shield, confirm the architecture and the open questions 1 and 3 in the feature file |
-| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, confirm the architecture and the assumptions in the feature file |
-| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the remaining assumptions in the feature file |
-| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | user: decide which side a shot hits (open question 1: the edge it enters, or its direction as today), agree to the architecture before code is written, confirm the assumptions 5 and 7 to 9 in the feature file |
+| [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it with the new hit areas (R16), the smaller body (R17) and the glow of the shield |
+| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, best with a gamepad (stick along the hull, or bumpers for forwards and reverse?), confirm the smaller assumptions in the feature file |
+| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | user: play it, confirm the smaller assumptions in the feature file |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | implementation | developer: build it in the steps of the architecture (branch `f-04-armour`) |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -34,8 +34,8 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 - **Supply stops**: places where tanks can rearm.
 - **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date.
-- **Glancing hits**: the angle between shot and hull decides whether a hit glances off. Wanted by the user, no date.
-- **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Suggested by the designer as the next feature, before F-04, because armour per side only matters if enemies hit. To be seen in the playtest.
+- **Glancing hits**: a shot that meets the hull at a flat angle bounces off or does less damage, because sloped armour is more effective. Wanted by the user, no date.
+- **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Armour per side only matters if enemies hit, so this is the first candidate after F-04 (the user wants F-04 first).
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
@@ -44,6 +44,15 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, side of a hit**: the side that is actually hit takes the damage, so the edge of the hit area that a shot enters decides, not its direction. (F-04 R1, F-01 R10)
+- **27 Dec 2026, glancing hits, more precise**: hits at a flat angle might bounce off without damage or do less, because sloped armour is more effective. Still not part of F-04. (no feature yet)
+- **27 Dec 2026, armour per side**: build it as planned, before enemies that aim ahead: four strokes around every tank, a plan of the tank with four numbers in the bars, a broken side only exposes the structure. (F-04)
+- **27 Dec 2026, driving**: sliding along walls and the 44 px body stay, the user will test them later. (F-01 R7, R17)
+- **27 Dec 2026, hit areas**: they stay rectangles for now, no pixel perfect hits. (F-01 R16)
+- **27 Dec 2026, barrier**: fixed to the hull, 60 % speed and ignored by enemies, kept for testing. (F-03)
+- **27 Dec 2026, gamepad**: the stick steers along the hull for now. The user has to test it and might want the bumper buttons for forwards and reverse. (F-02)
+- **27 Dec 2026, number of enemies**: the same for one, two and three players. (F-02)
+- **27 Dec 2026, architecture**: agreed for movement, co-op and armour per side. (F-01, F-02, F-04)
 - **27 Dec 2026, structure**: the structure has no directions, a tank has one pool for all sides. (F-04)
 - **27 Dec 2026, shields per side**: shields will get directions as well, "eventually". Not part of F-04. (F-04, no feature yet)
 - **27 Dec 2026, glancing hits**: later, the angle at which a shot meets the hull will count, for a chance of glancing hits. Not part of F-04. (F-01 R10 and R16, no feature yet)
