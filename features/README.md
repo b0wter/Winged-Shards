@@ -11,12 +11,12 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | --- | --- | --- | --- | --- | --- |
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it, confirm the architecture and the revised R7 |
 | [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | user: play it, confirm the architecture and the assumptions in the feature file |
-| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | designer: QA-03-r1-1 and r1-2 (minor); user: decide whether hits on tanks move from Phaser into our own code (built on the branch `f-03-barrier` until then), confirm the assumptions in the feature file, first 2 (the Bumblebee carries it) and 3 (it can fire meanwhile) |
-| F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | design | designer |
+| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | playtest | developer: QA-03-r1-1 and r1-2 (minor); user: decide whether hits on tanks move from Phaser into our own code (built on the branch `f-03-barrier` until then), confirm the assumptions in the feature file, first 2 (the Bumblebee carries it) and 3 (it can fire meanwhile) |
+| [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | architecture | architect; user: confirm the assumptions in the feature file, first 1 (more points in total), 2 (left and right separate) and 3 (double damage in the rear only for the structure) |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
-F-04 comes last for now: it keeps the agreed order and can use what playing F-01 to F-03 shows about facing. Each side gets its own hull points (decided on 27 Dec 2026). That changes the state kept between rooms, hence the foundation lane, and the interface, which has to show the points of every side for up to three players. Still open for its feature file: whether left and right are separate, and whether the doubled damage in the rear (F-01 R11) stays once the rear has its own points.
+F-04 comes last for now: it keeps the agreed order and can use what playing F-01 to F-03 shows about facing. Each side gets its own hull points (decided on 27 Dec 2026). That changes the state kept between rooms, hence the foundation lane, and the interface, which has to show the points of every side for up to three players.
 
 ## Backlog
 
