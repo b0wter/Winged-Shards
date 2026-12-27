@@ -321,6 +321,8 @@ test('nothing is held after a room change, a cancelled touch, a hidden page or a
         expect((await overlay(game)).right[0].isLit, 'does not look as if it fired').toBe(false)
         await fingers.move(2, 1510, 800)
         await game.run(50)
+        // The swarm takes 6 s until it is ready again.
+        await game.page.evaluate(() => { const [p] = room().players; p.heat = 0; p.tank.triggeredEquipmentGroup(0)[0][0].lastUsedAt = -1e6 })
         await fingers.move(2, 1700, 800)
         await game.run(500)
         expect(await shots(game), 'fires again').toBeGreaterThan(0)

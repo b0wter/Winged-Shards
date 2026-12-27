@@ -18,7 +18,8 @@ async function setUp(game) {
             return projectiles[name].instantiate(r, {
                 position: { x, y }, direction: flight, owner: { team: isPlayer ? r.players[0].team : bulwark.team, name: 'somebody' },
                 providers: isPlayer ? r.playerProviderCollection : r.enemyProviderCollection,
-                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc
+                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc,
+                salvo: []
             })
         }
         // Counts the bursts of hits on the structure.

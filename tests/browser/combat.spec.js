@@ -97,7 +97,7 @@ const setUpTargets = game => game.page.evaluate(async () => {
         e.shields = 0
         toughen(e)
     })
-    window.shoot = (x, y, angle) => LightLaser.instantiate(r, { position: { x, y }, direction: angle, owner: player, providers: r.playerProviderCollection, colliderFunc: r.colliders.addPlayerProjectileFunc })
+    window.shoot = (x, y, angle) => LightLaser.instantiate(r, { position: { x, y }, direction: angle, owner: player, providers: r.playerProviderCollection, colliderFunc: r.colliders.addPlayerProjectileFunc, salvo: [] })
     window.lost = () => targets.map(e => { const lost = hullLost(e); setHull(e); return Math.round(lost) })
 })
 
@@ -279,7 +279,7 @@ test('a bolt ends at its range, and a missile that circles after twice of it', r
         const launch = (template, y, foes) => {
             const flight = { steps: 0, distance: 0 }, from = { x: 850, y }
             const providers = { foes: { all: () => foes }, los: { seesPoint: () => true, isVisiblePoint: () => true } }
-            flight.shot = template.instantiate(r, { position: from, direction: 0, owner: player, providers, colliderFunc: r.colliders.addPlayerProjectileFunc })
+            flight.shot = template.instantiate(r, { position: from, direction: 0, owner: player, providers, colliderFunc: r.colliders.addPlayerProjectileFunc, salvo: [] })
             r.physics.world.on('worldstep', () => {
                 if(!flight.shot.active) {
                     flight.explosions ??= r.children.list.filter(c => c.type === 'ParticleEmitter').length

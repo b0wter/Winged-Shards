@@ -20,6 +20,8 @@ export interface Launch
     /** What the side of the owner may see. */
     readonly providers: IProviderCollection
     readonly colliderFunc: AddProjectileFunc
+    /** Everything that the same trigger has launched. Projectiles put themselves in and stay in after their end. */
+    readonly salvo: Projectile[]
 }
 
 export class Projectile extends Phaser.Physics.Arcade.Sprite
@@ -29,17 +31,24 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
 
     private piercedEnemyIds: string[] = []
     private _flight: Flight
+    /**
+     * Kept after the end, because the rest of the salvo still counts it.
+     */
     private _target?: PhysicalEntity
+    private _flame?: Phaser.GameObjects.Particles.ParticleEmitter
 
     constructor(scene: Phaser.Scene, private readonly _template: ProjectileTemplate, private readonly _launch: Launch)
     {
         super(scene, _launch.position.x, _launch.position.y, _template.spriteKey)
+        this.setScale(_template.pictureScale)
         scene.add.existing(this)
         scene.physics.add.existing(this)
         _launch.colliderFunc(this)
+        _launch.salvo.push(this)
         this.setImmovable(true)
         this.setCollideWorldBounds(false)
-        this.body!.setSize(_template.size.x, _template.size.y)
+        // Phaser scales the body together with the picture.
+        this.body!.setSize(_template.size.x / _template.pictureScale, _template.size.y / _template.pictureScale)
         this._flight = { speed: _template.velocity, direction: _launch.direction, age: 0, way: 0 }
         this.follow(this._flight)
     }
@@ -65,12 +74,27 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         const radians = direction * Phaser.Math.DEG_TO_RAD
         this.setVelocity(speed * Math.cos(radians), speed * Math.sin(radians))
         this.setAngle(direction + this._template.innerRotationSpeed * age)
+        if(stageAt(this._template.stages, age)?.engine) {
+            this._flame ??= ParticleHelpers.flame(this.scene, this)
+            this._flame.followOffset.setToPolar(radians, -this.displayWidth / 2)
+        }
+        else
+            this.removeFlame()
+    }
+
+    private removeFlame()
+    {
+        this._flame?.destroy()
+        this._flame = undefined
     }
 
     private directionToTarget(place: Phaser.Math.Vector2, homing: Homing) : number | undefined
     {
-        if(!this.keepsTarget())
+        if(!this.keepsTarget()) {
+            // Otherwise it counts itself.
+            this._target = undefined
             this._target = this.findTarget(place, homing)
+        }
         return this._target && Phaser.Math.Angle.BetweenPoints(place, placeOf(this._target)) * Phaser.Math.RAD_TO_DEG
     }
 
@@ -82,13 +106,14 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         return this._target?.active === true && this._launch.providers.los.isVisiblePoint(placeOf(this._target))
     }
 
-    private findTarget(place: Phaser.Math.Vector2, { acquisitionRange }: Homing) : PhysicalEntity | undefined
+    private findTarget(place: Phaser.Math.Vector2, { acquisitionRange, spread }: Homing) : PhysicalEntity | undefined
     {
         const { foes, los } = this._launch.providers
         const distanceTo = (e: PhysicalEntity) => Phaser.Math.Distance.BetweenPoints(place, placeOf(e))
+        const timesChosen = (e: PhysicalEntity) => spread ? this._launch.salvo.filter(shot => shot._target === e).length : 0
         return foes.all()
             .filter(e => distanceTo(e) <= acquisitionRange && los.seesPoint(placeOf(e), place))
-            .sort((a, b) => distanceTo(a) - distanceTo(b))[0]
+            .sort((a, b) => timesChosen(a) - timesChosen(b) || distanceTo(a) - distanceTo(b))[0]
     }
 
     /**
@@ -134,9 +159,15 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
 
     public kill()
     {
-        if(this._template.explodes && this.visible)
-            ParticleHelpers.explosionRegular(this.scene, this.x, this.y)
+        if(this._template.explosion && this.visible)
+            ParticleHelpers[this._template.explosion](this.scene, this.x, this.y)
         this.destroy()
+    }
+
+    public destroy(fromScene?: boolean)
+    {
+        this.removeFlame()
+        super.destroy(fromScene)
     }
 }
 
@@ -153,6 +184,10 @@ export interface Homing
 {
     /** How far away a target can be when it is chosen. */
     readonly acquisitionRange: number
+    /**
+     * Prefers the target that the fewest projectiles of its salvo have chosen. Without it, only the distance counts.
+     */
+    readonly spread?: boolean
 }
 
 export abstract class ProjectileTemplate
@@ -170,7 +205,7 @@ export abstract class ProjectileTemplate
      * Without it, it never has a target.
      */
     public homing?: Homing
-    public explodes = false
+    public explosion?: 'explosionRegular' | 'explosionSmall'
     public abstract damage: Damage
     public abstract friendlyFire: boolean
     public abstract ignoresShields: boolean
@@ -182,7 +217,11 @@ export abstract class ProjectileTemplate
      * Only the picture spins, in degrees per second.
      */
     public abstract innerRotationSpeed: number
+    /**
+     * What tanks and walls meet, whatever the size of the picture.
+     */
     public abstract size: Phaser.Math.Vector2
+    public pictureScale = 1
 
     public instantiate(scene: Phaser.Scene, launch: Launch) : Projectile
     {

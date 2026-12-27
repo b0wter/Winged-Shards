@@ -38,7 +38,8 @@ async function setUp(game, playerNumber = 0) {
             return watch(projectiles.LightLaser.instantiate(r, {
                 position: { x: x + Math.cos(radians) * distance, y: y + Math.sin(radians) * distance + beside }, direction: from + 180, owner: { team: isPlayer ? 1 : 3, name: 'somebody' },
                 providers: isPlayer ? r.playerProviderCollection : r.enemyProviderCollection,
-                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc
+                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc,
+                salvo: []
             }))
         }
         window.outcome = ({ outcome = 'nothing' }) => outcome === carrier ? 'carrier' : outcome === window.mate ? 'mate' : outcome
@@ -212,13 +213,13 @@ test('the team shoots out through the barrier', rule, async ({ game }) => {
     await game.page.mouse.down()
     await game.run(100)
     await game.page.mouse.up()
-    await game.run(900)
-    expect(await result()).toEqual({ passed: 1, all: 1, outcomes: ['nothing'], stops: 0 })
+    await game.run(2900)
+    expect(await result()).toEqual({ passed: 12, all: 12, outcomes: ['nothing'], stops: 0 })
 })
 
 /** Places around a shooter: direction as seen from its line of fire, and distance. */
 const around = (...directions) => directions.flatMap(direction => [46, 48.5, 56.5, 66].map(distance => [direction, distance]))
-for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -120, -150)], ['Bumblebee', 1, around(100, 140, 180, 220, 260)]])
+for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -120, -150)], ['Bumblebee', 12, around(100, 140, 180, 220, 260)]])
     test(`a ${tank} that fires away from a teammate in contact does not hurt it`, rule, async ({ game }) => {
         await game.start('Bumblebee')
         await setUp(game)
@@ -241,7 +242,8 @@ for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -12
                 group.forEach(([weapon]) => { weapon.lastUsedAt = -1e6 })
                 mate.triggerEquipmentGroup(group, room().time.now)
             }, [direction, distance])
-            await game.run(600)
+            // The salvo of a Bumblebee takes 0.7 s.
+            await game.run(1200)
             return game.page.evaluate(() => shots.map(outcome))
         }
         for(const place of away)

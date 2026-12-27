@@ -16,7 +16,7 @@ Two weapons that ask for a position instead of a quick aim. The rocket brings a 
 
 | Now | Source |
 | --- | --- |
-| Only missiles turn, nothing changes its speed. Stages with an engine and `spread` are designed, not built | `src/entities/Missile.ts`, ADR-003 |
+| Only missiles turn, nothing changes its speed. Stages with an engine and `spread` are designed, not built | `src/entities/Projectile.ts`, ADR-003 |
 | No tank hits anything beyond 500 px, except the Bumblebee with its missile. Autocannons reach 400 px, lasers 300 or 500 | `src/entities/templates/Projectiles.ts` |
 | On neither of the two tracked tanks (Broadsword, Claymore) does heat ever matter | `src/entities/templates/PrefitTanks.ts` |
 | A yellow tracked tank and its turret are loaded, but not used | `yellow_tank` in `src/scenes/PreloadRessourcePair.ts` |

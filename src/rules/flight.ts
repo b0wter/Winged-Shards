@@ -6,12 +6,15 @@ export interface Stage
 {
     /** Seconds after the launch. */
     readonly from: number
+    /** Pixels per second squared, up to a top speed. Without it the projectile keeps its speed. */
+    readonly engine?: { readonly acceleration: number, readonly topSpeed: number }
     /** Degrees per second towards the target. Without it the projectile flies straight on. */
     readonly turnRate?: number
 }
 
 export interface Flight
 {
+    /** In the middle of the step, so that the way of an accelerated step is exact at any step rate. */
     readonly speed: number
     /** In the room. */
     readonly direction: number
@@ -35,14 +38,23 @@ export function stageAt(stages: readonly Stage[], age: number) : Stage | undefin
 export function fly(flight: Flight, stages: readonly Stage[], towards: number | undefined, seconds: number) : Flight
 {
     const age = flight.age + seconds
-    const maxTurn = (stageAt(stages, age)?.turnRate ?? 0) * seconds
+    const stage = stageAt(stages, age)
+    const maxTurn = (stage?.turnRate ?? 0) * seconds
     const turn = towards === undefined ? 0 : shortestTurn(flight.direction, towards)
     return {
-        speed: flight.speed,
+        speed: stage?.engine ? accelerated(flight, stage, stage.engine, stages, seconds) : flight.speed,
         direction: flight.direction + Math.max(-maxTurn, Math.min(maxTurn, turn)),
         age,
         way: flight.way + flight.speed * seconds
     }
+}
+
+function accelerated({ speed, age }: Flight, stage: Stage, { acceleration, topSpeed }: NonNullable<Stage['engine']>, stages: readonly Stage[], seconds: number) : number
+{
+    // A stage begins up to one step late. Its first step makes up for that.
+    const isFirstStep = stageAt(stages, age) !== stage
+    const time = isFirstStep ? age + seconds * 1.5 - stage.from : seconds
+    return Math.min(topSpeed, speed + acceleration * time)
 }
 
 /**
