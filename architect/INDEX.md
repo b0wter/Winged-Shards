@@ -9,12 +9,14 @@ The state of the code before this workflow is described in [the architecture rev
 | Feature | Document | Status | ADRs |
 | --- | --- | --- | --- |
 | [F-01](../features/F-01-movement.md) Movement | [F-01-movement.md](F-01-movement.md) | accepted, to be confirmed by the user | [ADR-001](ADR-001-game-rules.md) |
+| [F-02](../features/F-02-local-coop.md) Local co-op | [F-02-local-coop.md](F-02-local-coop.md) | accepted, to be confirmed by the user | [ADR-001](ADR-001-game-rules.md), [ADR-002](ADR-002-input.md) |
 
 ## Decisions
 
 | ADR | Title | Status |
 | --- | --- | --- |
 | [ADR-001](ADR-001-game-rules.md) | Game rules live apart from Phaser | accepted, to be confirmed by the user |
+| [ADR-002](ADR-002-input.md) | Input is plain values per player, gamepads are read directly from the browser | accepted, to be confirmed by the user |
 
 ## Open technical questions
 

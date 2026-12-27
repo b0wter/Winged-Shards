@@ -113,7 +113,7 @@ Two browser tests are known to break: aiming expects the turret on target after 
 
 - Driving code of a tank is split between `step` and `update`. The next person has to know which is which, so it needs a comment at `step`.
 - **Contact overshoot:** the block starts at the first step below 56 px, so tanks get up to one step closer. That is 4.4 px for the fastest regular pair (Wasp against a charging light fighter), within the 50 px of the acceptance criteria. Only the test tank against a charging fighter can reach 48.
-- **Enemies at walls:** they do not collide with walls, they follow routes. Sliding along a player could push one a few pixels into a wall. The route search tolerates small distances. To be watched in QA, no code in advance.
+- **Enemies at walls:** they do not collide with walls, they follow routes. Sliding along a player can push one into a wall. With two players it can get stuck there, which [F-02](F-02-local-coop.md) solves.
 
 ## What would change this design
 

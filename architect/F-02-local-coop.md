@@ -1,0 +1,138 @@
+# F-02 Local co-op: architecture
+
+- **Status:** accepted for building on 27 Dec 2026, the user confirms it afterwards
+- **Feature:** [F-02](../features/F-02-local-coop.md)
+- **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [ADR-002](ADR-002-input.md) (input as values, gamepads read directly)
+
+## Overview
+
+The player number (0 to 2) is the key for everything that belongs to a player: state, input, start point, colour, bars, view. The list `players` of a room stays what it is today, the tanks that are left in this room. Its order means nothing any more.
+
+| State | Lives in | Changed by |
+| --- | --- | --- |
+| Team: `PlayerState[]`, the index is the player number. Fixed length once the run starts | registry, key `team` | created by the tank selection, once per run |
+| Tank, hit points, `isDestroyed` | `PlayerState` | the `PlayerEntity` of the active room. `isDestroyed` is set when the tank is killed and never taken back |
+| Which gamepad belongs to which player, buttons that wait for their release | `Gamepads`, one per game, created in `main.ts` | itself, once per frame |
+| Speed, turret, **last aim** | `PlayerEntity` | itself, reset by `enterRoom()` |
+| Current target | the AI of the enemy | itself |
+| Tiles each player sees | `RoomVisibility`, one per room | itself |
+
+Nothing has to be reset between runs: the defeat screen reloads the page. `numberOfPlayers` in `BaseScene` goes away.
+
+## Rules in `src/rules/`
+
+```ts
+// input.ts
+export interface PlayerInput {
+    readonly throttle: number                                                   // 1 forwards, -1 backwards
+    readonly steering: number                                                   // 1 right, -1 left
+    readonly aim?: { readonly direction: number; readonly distance: number }    // none: the last aim stays
+    readonly triggers: readonly boolean[]                                       // index is the trigger group
+}
+export interface Pad {                                                          // the browser's Gamepad fits this
+    readonly index: number
+    readonly axes: readonly number[]
+    readonly buttons: readonly { readonly value: number }[]
+}
+export function readPad(pad: Pad): PlayerInput                                  // R7 to R10
+export function reassign(padOf: readonly (number | undefined)[], waiting: readonly number[],
+    connected: readonly number[], pressed: readonly number[]): readonly (number | undefined)[]    // R11, R12
+
+// selection.ts, the index of a slot is the player number, no pad means keyboard
+export interface Slot { readonly pad?: number; readonly tank: number; readonly confirmed: boolean }
+export interface MenuInput { readonly pad?: number; readonly push: -1 | 0 | 1; readonly confirm: boolean; readonly leave: boolean }
+export function select(slots: readonly Slot[], before: readonly MenuInput[], now: readonly MenuInput[], tanks: number): readonly Slot[]    // R2 to R5
+
+// targeting.ts
+export function chooseTarget<T extends { readonly distance: number }>(seen: readonly T[], current: T | undefined): T | undefined    // R15
+
+// exits.ts
+export interface Area { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+export function checkExits(exits: readonly Area[], counted: readonly Vector[], isArmed: boolean):
+    { readonly isArmed: boolean; readonly inside: readonly number[]; readonly open?: number }     // R16
+
+// sight.ts
+export function isClear(from: Vector, to: Vector, tileSize: number, isWall: (column: number, row: number) => boolean): boolean
+```
+
+R17 needs no function: the run ends when every `PlayerState` is destroyed.
+
+## Input
+
+- `Gamepads` reads the browser once per frame on the game's `PRE_STEP` event, before any scene and before the physics. So a gamepad that is gone counts from that frame on (R11), and a room change does not matter.
+- A room asks for the input by player number: number 0 is its own `KeyboardMouseInput`, the others come from `Gamepads.inputOf(number)`. `undefined` means no device. `IInputProvider` stays. `KeyboardMouseInput` stays per room, because Phaser's keys belong to a scene. It gets the tank of player number 0, not `players[0]`.
+- `request()` runs several times per frame (physics steps), so reading an input must not change anything. "Pressed just now" exists only in `select` and `Gamepads`, which compare with the frame before.
+- A gamepad that was not there in the last frame counts as "nothing was pressed". Firefox shows a gamepad only after its first press, and that press has to join (R2) or take over (R12).
+- Buttons that are down when a gamepad takes over a tank stay silent until each has been released (R12).
+- Destroyed tanks do not wait for a gamepad. A gamepad whose player is destroyed still belongs to that player.
+- The tank keeps the last aim, not the device. That gives R9 and "keeps its aim" (R11) in one place. Without an aim the turret is "straight ahead", so `DriveInput.aim` becomes optional. Ring and cross are drawn from the aim of the tank, also without a device. Today the ring stays behind when there is no input (`Player.ts:166-169`).
+
+## Tank selection
+
+`select` holds all rules, the scene only draws the slots and builds `MenuInput` from keyboard and gamepads. Joining is a press of A from a gamepad without a slot, leaving is a slot whose gamepad is missing or presses B. Removing a slot moves the others up. The endless loop and C28 disappear with the old code. The step with W and S goes too: all tanks are in one row.
+
+## Bars: a scene of their own
+
+`HudScene` runs on top of all rooms, from the start of the run until the defeat screen. It draws one plate per player number from `PlayerState` and asks `Gamepads` who has lost a device. Rooms know nothing about bars. This is A4 of the architecture review.
+
+- Today every visited room has its own bars, all listening to the same state. With three players and seven rooms, up to 21 plates would redraw for every change, most of them invisible.
+- Each value redraws only its own bar (C30).
+- Register the scene last in `main.ts`: it is drawn on top, and the first active scene is still the room (the browser tests rely on that).
+- Visible change: the bars no longer fade with the room.
+- The number at an exit and the aim cross belong to the room.
+
+## View (R14)
+
+`RoomVisibility` takes over everything about seeing from `GameplayScene` and implements `ILineOfSightProvider` (A6). For the tiles it keeps one layer per player number and their sum.
+
+- **Clean sum:** each run uses only the height of its own player and its own layer. `Mrpas` can keep the layer itself when it gets a single callback. A tile is lit if any layer has it.
+- **Spread:** at most one run per frame, for the player whose layer is oldest, once it is older than 333 ms. When a tank is destroyed, its layer is dropped at once.
+- For one player the lit tiles must stay exactly the same. Compare before and after.
+
+**Cost per frame**, estimated from the measurements in the code review (C29, C31), to be measured again:
+
+| | Today, 1 player | Three players, unchanged code | This design |
+| --- | --- | --- | --- |
+| Tiles, worst frame | 4.9 ms | 15 ms and more, all in one frame | 5 ms at most, 9 runs per second |
+| Lines of sight of 7 enemies | 35 rays, 1.2 ms | 105 rays, 3.5 ms, every frame | 105 rays, far below 1 ms |
+
+The second row is the larger problem, because it comes every frame. Each ray looks at all tiles in its bounding box today. `isClear` walks along the ray over a wall grid that is built once per room. A tile owns its left and top border, not the right and bottom one, which matches today's results for tanks exactly at a wall. Rays that only graze a corner may differ.
+
+## Enemies (R15) and exits (R16)
+
+- `DefaultEnemyAi` measures who is seen, `chooseTarget` decides, the AI remembers the target. Who is seen only partly never becomes the target, the enemy only drives there.
+- **Edges inside a wall do not count for seeing** (QA-01-r3-1). An enemy a fraction of a pixel too close to a wall takes everybody for hidden and pushes. Now it sees the player and backs off. The centre always counts. Letting enemies back off only while in contact would not help: 1 px further away they would push again.
+- **An enemy never takes a step to a place from which it finds no route** (backlog, enemies at walls). The route search accepts 16 px outside the walkable area, sliding along a tank led 20 px out, and from there nothing brought it back. The check belongs in `Enemy.step`, applies to every step and uses the same 16 px. The enemy then stands still until the way is free. Real wall collisions for enemies would change all their routes.
+- `checkExits` gets only the players that count. An exit is armed only when somebody who counts is outside. If nobody counts, nothing changes. Borders belong to the exit: in rooms 2 to 7 start points lie exactly on them.
+- `GameplayScene.resume()` removes tanks that were destroyed elsewhere, on the same way as a kill but without effects. `createEntities` counts start points, not tanks, and skips destroyed players. The wall collider of a tank has to go with it, because the game now continues after a tank is destroyed.
+
+## Steps
+
+Three instead of two. The first changes nothing in the game, so the existing tests can judge it alone.
+
+1. **Foundation:** team in the registry, input as values, `HudScene`. One player, same game.
+2. **Joining:** R1 to R13 and R17. R11 and R12 are part of `Gamepads` anyway, and without R17 destroyed tanks would come back.
+3. **Between the players:** R14 to R16, `RoomVisibility`, enemies at walls. First move the code, then change the rules, in separate commits.
+
+Tests that break because they reach into the code, not because the game changes: `addTeammate` in `game.js:58` (registry and plate), `userInputs` in `movement.spec.js:189`, and the bars in `campaign.spec.js:8` and `view.spec.js:58`, which move to `HudScene`. In step 3 the enemy in `gameplay.check.js:37` may need more fields. What the tests expect stays the same.
+
+## What is checked where
+
+| Without Phaser | In the running game |
+| --- | --- |
+| Dead zone, thresholds, layout, reassigning, all of `select` | joining, playing, unplugging and taking over with simulated gamepads, also without `navigator.getGamepads` |
+| `chooseTarget` at just above and below half the distance, target lost | R15 with walls, QA-01-r3-1 in room 5, sliding along a tank next to a wall |
+| `checkExits`: partly inside, nobody counts, entrance | R16 and R17 over several rooms, player 1 destroyed first |
+| `isClear`: along walls, corners, start inside a wall | `isClear` against today's result for random rays in all rooms; R14 as an exact sum |
+
+## Costs and risks
+
+- Moving the bars and the input touches code that works. Step 1 is the price for not building both a second time in F-03 and F-04.
+- Enemies next to walls keep their distance more often. That also changes the game for one player, slightly.
+- **Real gamepads:** Firefox offers them only on `https` or `localhost`. Opened as `http://<server>:8000` from another computer, there are none. On gamepads without the standard layout, axis 2 can be a trigger that rests at -1: the tank would then always aim to the left.
+
+## What would change this design
+
+- **Network co-op:** `inputOf(number)` gets a second source, the state is already apart from scenes, and the layers per player allow a view per player.
+- Bars per side (F-04) only change `HudScene` and `PlayerState`.
+- If overlapping a wall by up to 16 px looks wrong, enemies need the wall collision after all.
