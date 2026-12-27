@@ -83,7 +83,7 @@ One box of 64 px used to decide hits, walls and what enemies see. These are now 
 - **The contact distance (48 px) is not a size of a tank** but a constant in `movement.ts`. It works between centres, so no body takes part in it.
 - **The body of 44 px depends on the maps.** The walkable area ends 32 px from the walls, and routes reach 16 px beyond it (`Navigation`, [F-02](F-02-local-coop.md)). In a corner of a complete area, a tank of 44 px stands 14.1 px outside. Below about 42 px, enemies would find no route to it. More than 32 px are needed so that gaps of one tile stay closed.
 - **Not every place has a route, before and after R17.** In rooms 1 to 5, some corners have no walkable area at all. Enemies find no route to 0.3 to 1.7 % of the places that a tank can reach there (with 64 px: 0.2 to 1.6 %). That is a gap in the maps, not in the size of the body. So `gameplay.check.js` compares with the old body instead: 44 px may get at most 16 px beyond the places that 64 px reach. It guards the constant, but does not prove that every place has a route.
-- The drawn sizes (shield circle, later the ring of F-04) belong to none of the three.
+- What is drawn around a tank (glow of the shield, later the frame of F-04) follows its picture and belongs to none of the three. The shield has no size of its own: with or without it, the hit area counts.
 
 ## State and rooms (R9)
 
@@ -97,6 +97,7 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 - **F-04.** Everything that depends on the side is inside `takeHit`. [F-04](F-04-armour-per-side.md) removes the rear factor and gives every side its own points. That changes `HitPoints` and what is stored, but no caller of `takeDamage`. Until it is built, R11 stays as it is.
 - **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
+- **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes. It does not depend on the frame of [F-04](F-04-armour-per-side.md), nor the frame on it.
 - **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
 
 ## Values
