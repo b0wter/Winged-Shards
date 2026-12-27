@@ -21,7 +21,8 @@ One type carries the whole feature: `Sides<T>`, one value for each of the four s
 
 ```ts
 // shots.ts
-export interface Contact { readonly at: number; readonly side: HitSide; readonly angle: number }    // angle to the edge, 90 is straight
+export interface Contact { readonly at: number; readonly side: HitSide; readonly angle: number; readonly along: number }
+                                                 // angle to the edge, 90 is straight. along: direction in the room along the edge
 export function contact(shot: Path, tank: Path, angle: number, area: HitArea, thickness: number): Contact | undefined    // R1
 
 // damage.ts
@@ -31,6 +32,7 @@ export interface HitPoints { readonly shield: number; readonly hull: Sides<numbe
 
 export function takeHit(points: HitPoints, damage: Damage, side: HitSide): HitPoints                // R2, R3, R5
 export function angleFactor(angle: number): number                                                  // R12, the sine
+export function glancesOff(angle: number): boolean                                                  // R13, less than half of the damage
 export function hullPoints(hull: Sides<number>, bonus: number): Sides<number>                       // R8, the maximum of each side
 export function condition(points: number, max: number): 'good' | 'worn' | 'weak' | 'broken'         // Feedback
 ```
@@ -42,7 +44,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 
 ## Which side is hit (R1)
 
-**`contact` decides it, and everybody after it only passes it on:** `RoomShots` keeps it with the meeting, then `shot.hit(tank, side, factor)`, `takeDamage(damage, side)`, `takeHit`. The shot no longer tells its direction of flight, and the tank no longer works out a side. `hitSide` is removed, also as a fallback: two rules for one question would drift apart.
+**`contact` decides it, and everybody after it only passes it on:** `RoomShots` keeps it with the meeting, then `shot.hit(tank, contact, factor)`, `takeDamage(damage, side)`, `takeHit`. The shot no longer tells its direction of flight, and the tank no longer works out a side. `hitSide` is removed, also as a fallback: two rules for one question would drift apart.
 
 - **The edge is the one of the later entry.** A shot is inside when it is inside along both axes of the hull, so the axis it enters last names the edge, and the direction along that axis tells which of the two. `contact` calculates both entries already.
 - **Shots that start inside need no case of their own.** The edge has to be chosen before the share is limited to 0: then both entries are negative, and the later one is the edge that the line of flight, extended backwards, came through. This also covers a piercing shot that hits again in the next step, and a hull that turns onto a shot.
@@ -50,7 +52,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 - **What counts is the movement relative to the tank,** as for the contact itself. A tank that drives faster than a shot and catches up with it is hit in the front.
 - The edges are those of the enlarged rectangle (F-01 R16), so side and contact can never contradict each other.
 
-**Flat hits (R12) are an experiment and can be taken out in one place.** `contact` only measures the angle between the way of the shot and the edge, `angleFactor` turns it into a part of the damage, and `RoomShots` multiplies it with the factor for friendly fire. Nobody else knows about it, so without that one multiplication the game is the one of step 1b. The factor applies before `takeHit`, so the shield takes less too. A shot that does not move relative to the tank has an angle of 90 degrees. A barrier stops a shot before any tank has an edge, so its heat does not change.
+**Flat hits (R12) are an experiment and can be taken out in one place.** `contact` only measures the angle between the way of the shot and the edge, and `Projectile.hit` makes everything of it: the damage (`angleFactor`) and the spark (`glancesOff`, R13). `RoomShots` only passes on the factor for friendly fire. Without the multiplication in `hit`, the damage is the one of step 1b. The spark has to go with it, otherwise it reports lost damage that was not lost. The factor applies before `takeHit`, so the shield takes less too. A shot that does not move relative to the tank has an angle of 90 degrees. A barrier stops a shot before any tank has an edge, so its heat does not change.
 
 ## State
 
@@ -97,7 +99,7 @@ This is a switch for this one tool, not a place for later ones.
 | Every frame | the container gets the angle of the hull |
 | The points of a side change | scale and colour of its filling, and its number |
 | A side breaks | no filling, red frame, blinks for 1 s |
-| The shield changes | thickness and size of one rectangle, and its number if the rounded value is another one |
+| The shield changes | thickness and size of one rectangle, and its four numbers if the rounded value is another one |
 
 **The direction comes through `PlayerState`.** The tank writes its angle there once per frame, the bars read it. They know `PlayerState` already, and neither room nor tank has to know the bars.
 
@@ -109,7 +111,9 @@ This is a switch for this one tool, not a place for later ones.
 
 **Shield:** two rectangles without a filling, only with an outline: a dark blue one that never changes, and the blue one on top. Phaser centres an outline on its path, so the size of the blue one has to change together with its thickness. Only then does the inner edge stay in place. Whether a tank has a box at all is decided once: the maximum does not change when a generator is destroyed.
 
-**The recharge needs no steps and no limit.** Phaser draws every shape anew in every frame anyway, with WebGL and with Canvas, so a new thickness adds only a few assignments. What costs is a text: it is drawn into a picture of its own, which WebGL then uploads again. The number is rounded up, so the recharge changes it only a few times per second (a generator gives 2 to 6 points). Measured with three players in Firefox with Canvas, the new bars together cost about 1 ms more per drawn frame than the old ones (11 instead of 10).
+**The recharge needs no steps and no limit.** Phaser draws every shape anew in every frame anyway, with WebGL and with Canvas, so a new thickness adds only a few assignments. What costs is a text: it is drawn into a picture of its own, which WebGL then uploads again. The number is rounded up, so the recharge changes it only a few times per second (a generator gives 2 to 6 points). Measured in step 2 with three players in Firefox with Canvas, the new bars together cost about 1 ms more per drawn frame than the old ones (11 instead of 10). The four numbers of the shield from step 4 make no measurable difference to that (10.8 against 10.7).
+
+**Numbers:** they are centred in their places, but by whole pixels. Centring by half would put a text with an odd width between two pixels and blur it.
 
 **The flash when the shield is gone (step 3) hangs on the listener of the shield,** not on a look once per frame: the tank recharges in the same frame, so the bars would hardly ever see the 0. The drawing remembers whether the shield has been above 10 % since the last flash. It lives as long as the run, so a room change cannot trigger or allow a flash. Both rectangles turn white, because the blue one is back with 1 px in the same frame.
 
@@ -127,6 +131,7 @@ This is a switch for this one tool, not a place for later ones.
    c. **Flat hits do less damage** (R12), a commit of its own, so that it can be reverted alone.
 2. The bars: the drawing with the box of the shield, and `condition`. `ShieldBar`, `HullBar` and "the side with the lowest share" go away.
 3. The signs: the burst for structure damage, the flash of the shield in the bars, and the strokes for testing. These three do not depend on each other.
+4. After the first look: the numbers as two diamonds, armour inside and shield outside, and the spark (R13). The two do not depend on each other.
 
 ## Tests
 
@@ -169,13 +174,13 @@ Without Phaser: all rules above, including the tables of the feature file. In th
 
 **The shape of `HitPoints` and of the hull in `PlayerState`: four sides with these names.** Network, storage and equipment per side will build on it. The user has decided on exactly these four sides. Everything else (which side is hit, values, bars, signs) can be changed later in one place each, also a factor per side if it is wanted again: `takeHit` knows the side.
 
-The structure stays one pool for good, one shield is right for F-04 but not for good (see below). Of the assumptions that are still open in the feature file, 7 (enemies do not act on their sides) would only change the AI, 12 and 13 only the drawing in the bars.
+The structure stays one pool for good, one shield is right for F-04 but not for good (see below). Of the assumptions that are still open in the feature file, 7 (enemies do not act on their sides) would only change the AI, 12 to 15 only the bars and the spark.
 
 ## What comes later
 
 The user wants shields per side, without a date. **F-04 does nothing differently for what is listed here.**
 
-- **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), and a glow in four parts. In the bars, the user has decided on a box in four pieces, open at the corners: four shapes, each listening to its own pool, take the place of the one rectangle. Direction, container and hull stay as they are, only three more numbers need a place.
+- **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), and a glow in four parts. In the bars, the user has decided on a box in four pieces, open at the corners: four shapes, each listening to its own pool, take the place of the one rectangle. Direction, container and hull stay as they are, and the four numbers of the shield already have their places.
 - **Glancing hits that depend on chance** (a shot bounces off or not): not wanted now, R12 has no chance in it. If it comes, the random number is an argument (ADR-001, point 3), drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result.
 
 ## What would change this design

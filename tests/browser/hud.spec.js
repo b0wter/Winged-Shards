@@ -13,7 +13,7 @@ const tankOf = (game, player = 0) => game.page.evaluate(player => {
     })
     return {
         angle: drawing.angle, alpha: drawing.alpha,
-        sides: { front: side('front', 23), left: side('left', 20), right: side('right', 20), rear: side('rear', 23) },
+        sides: { front: side('front', 20), left: side('left', 17), right: side('right', 17), rear: side('rear', 20) },
         // One text, because all four places show the same.
         shield: box && { text: [...new Set(Object.values(shieldNumbers).map(n => n.text))].join(' and '), px: box.visible ? box.lineWidth : 0, inner: [box.width - box.lineWidth, box.height - box.lineWidth] }
     }
@@ -54,7 +54,7 @@ test('one set of bars serves all rooms, redraws only what changes and ends with 
 test('every side is filled by its own share, in the colour of its state', rule, async ({ game }) => {
     await game.start('Broadsword')
     await pacify(game)
-    const max = { front: 100, left: 75, right: 75, rear: 20 }, reach = { front: 23, left: 20, right: 20, rear: 23 }
+    const max = { front: 100, left: 75, right: 75, rear: 20 }, reach = { front: 20, left: 17, right: 17, rear: 20 }
     for(const [share, color] of [[1, green], [0.51, green], [0.5, yellow], [0.26, yellow], [0.25, red], [0.2, red], [0.01, red]]) {
         await setPoints(game, Object.fromEntries(Object.entries(max).map(([side, points]) => [side, points * share])))
         const { sides } = await tankOf(game)
@@ -118,10 +118,10 @@ test('the box around the tank shows the shield, and only tanks with a shield hav
     await pacify(game)
     const at = share => game.page.evaluate(share => { const { shieldValue } = room().players[0]; shieldValue.current = shieldValue.max * share }, share)
     const max = await game.page.evaluate(() => room().players[0].shieldValue.max)
-    for(const [share, px] of [[1, 6], [0.5, 3], [0.01, 1], [0.4 / max, 1], [0, 0]]) {
+    for(const [share, px] of [[1, 10], [0.5, 5], [0.25, 2.5], [0.01, 1], [0.4 / max, 1], [0, 0]]) {
         await at(share)
         const { shield } = await tankOf(game)
-        expect(shield, `${share} of the shield`).toEqual({ text: String(Math.ceil(max * share)), px: expect.closeTo(px, 5), inner: [expect.closeTo(52, 5), expect.closeTo(46, 5)] })
+        expect(shield, `${share} of the shield`).toEqual({ text: String(Math.ceil(max * share)), px: expect.closeTo(px, 5), inner: [expect.closeTo(44, 5), expect.closeTo(38, 5)] })
     }
     await game.run(3000)
     const { shield } = await tankOf(game)
@@ -391,10 +391,10 @@ test.describe('on the screen', () => {
         expect(rows.length, 'arrow of the diamond').toBeGreaterThan(4)
         expect(rows, 'it points up').toEqual([...rows].sort((a, b) => a - b))
         expect(rows.at(-1)).toBeGreaterThan(rows[0] + 4)
-        expect(Math.abs(front - 11.5), `front ${front}`).toBeLessThanOrEqual(1)
-        expect(Math.abs(left - 10), `left ${left}`).toBeLessThanOrEqual(1)
-        expect(Math.abs(right - 20), `right ${right}`).toBeLessThanOrEqual(1)
-        box.forEach(px => expect(Math.abs(px - 3), `box ${box}`).toBeLessThanOrEqual(1))
+        expect(Math.abs(front - 10), `front ${front}`).toBeLessThanOrEqual(1)
+        expect(Math.abs(left - 8.5), `left ${left}`).toBeLessThanOrEqual(1)
+        expect(Math.abs(right - 17), `right ${right}`).toBeLessThanOrEqual(1)
+        box.forEach(px => expect(Math.abs(px - 5), `box ${box}`).toBeLessThanOrEqual(1))
         expect(farthest).toBeLessThanOrEqual(44)
     })
 })

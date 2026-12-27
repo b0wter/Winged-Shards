@@ -13,10 +13,10 @@ const toNumber = (color: string) => Phaser.Display.Color.HexStringToColor(color)
 export default class TankPlate
 {
     // Half of the hull, along and across the direction of the tank.
-    private static readonly Length = 23
-    private static readonly Width = 20
-    private static readonly ShieldDistance = 3
-    private static readonly ShieldThickness = 6
+    private static readonly Length = 20
+    private static readonly Width = 17
+    private static readonly ShieldDistance = 2
+    private static readonly ShieldThickness = 10
     private static readonly MinShield = 1
     private static readonly MinFilling = 3
     private static readonly LineWidth = 0.7
