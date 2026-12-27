@@ -8,6 +8,7 @@ import DamageDealt from './DamageDealt'
 import InitialPosition from '~/utilities/InitialPosition'
 import { Damage, hitSide, takeHit } from '~/rules/damage'
 import { HitArea } from '~/rules/shots'
+import { glowOf } from '~/helpers/Glow'
 import { Vector, movedCloser, velocityInContact } from '~/rules/movement'
 
 type PhysicalEntityCallbacks = (_: PhysicalEntity) => void
@@ -74,7 +75,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     public get vector() { return new Phaser.Math.Vector2(this.x, this.y) }
 
     public readonly mainSprite: Phaser.Physics.Arcade.Sprite
-    public readonly shieldSprite: Phaser.Physics.Arcade.Sprite
+    private readonly _shieldGlow: Phaser.GameObjects.Image
 
     private static readonly RearBarColor = 0xff8800
     private static readonly RearBarAlpha = 0.6
@@ -120,17 +121,16 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         scene.physics.world.enable(this)
         this.team = team
 
+        this._shieldGlow = scene.add.image(0, 0, glowOf(scene, spriteKey)).setAlpha(this._shields.percentage)
+        this._shields.addChangeListener(v => this._shieldGlow.setAlpha(v.percentage))
+        this.add(this._shieldGlow)
+
         this.mainSprite = new Phaser.Physics.Arcade.Sprite(scene, 0, 0, spriteKey)
         this.add(this.mainSprite)
 
         this._rearBar = scene.add.rectangle(-this.mainSprite.width / 2, 0, 4, 32)
         this.showRearBar(PhysicalEntity.RearBarColor, PhysicalEntity.RearBarAlpha)
         this.add(this._rearBar)
-
-        this.shieldSprite = new Phaser.Physics.Arcade.Sprite(scene, 0, 0, 'shield_circular')
-        this.shieldSprite.alpha = this._shields.percentage
-        this._shields.addChangeListener((v) => this.shieldSprite.alpha = v.percentage)
-        this.add(this.shieldSprite)
 
         colliderGroupFunc(this, team)
         scene.add.existing(this)
