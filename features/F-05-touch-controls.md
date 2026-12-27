@@ -36,7 +36,7 @@ In pixels of the 1920 x 1080 picture. On a phone 100 px are about 6 mm.
 | Dead zone and full speed of the left stick | 0.2 and 0.7 of that, in any direction | the numbers of F-02 R8. There they count per axis |
 | Turns slower | in the last 10 degrees | neither swings past the direction nor trembles |
 | Backs off from, until | 135, 90 degrees off the hull | far apart, so that it does not change its mind at a limit |
-| Aims from | 0.05 of that | 7.5 px, just enough to land without aiming. From the user's playtest on 27 Dec 2026: with the 0.5 of a gamepad the turret only reacted to a strong push, and 0.15 was still too much. A gamepad needs that because its stick springs back, a thumb does not |
+| Aims from | 0.05 of that | 7.5 px, just enough to land without aiming. From the user's playtest on 27 Dec 2026: with the 0.5 of a gamepad the turret only reacted to a strong push. A gamepad needs that because its stick springs back, a thumb does not |
 | Fires from | 0.9 of that | leaves about 130 px for aiming only |
 | Marks of the sticks | (260, 780), (1660, 780) | above the bars |
 | Switch | 140 px wide, at (1660, 480) | in reach of the right thumb |
