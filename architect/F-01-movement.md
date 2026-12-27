@@ -49,7 +49,7 @@ The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next t
 
 **Order within one physics step.** The order is what makes R7 and R8 work:
 
-1. Phaser moves the bodies with the velocities from the previous step, stops them at walls and reports hits.
+1. Phaser moves the bodies with the velocities from the previous step, stops them at walls and reports hits. (From [F-03](F-03-barrier.md) on, the room finds hits on tanks itself, at the start of step 2.)
 2. The step event fires. The room calls `step(seconds)` on every player and enemy.
 3. A player tank takes back its own movement of this step if it led closer to a tank in contact. Then it reads the input, limits its speed by what is left of its velocity, calls `drive` and sets the velocity along the hull.
 4. Every tank drops the part of its velocity that leads into a contact.

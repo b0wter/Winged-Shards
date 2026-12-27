@@ -10,6 +10,7 @@ The state of the code before this workflow is described in [the architecture rev
 | --- | --- | --- | --- |
 | [F-01](../features/F-01-movement.md) Movement | [F-01-movement.md](F-01-movement.md) | accepted, to be confirmed by the user | [ADR-001](ADR-001-game-rules.md) |
 | [F-02](../features/F-02-local-coop.md) Local co-op | [F-02-local-coop.md](F-02-local-coop.md) | accepted, to be confirmed by the user | [ADR-001](ADR-001-game-rules.md), [ADR-002](ADR-002-input.md) |
+| [F-03](../features/F-03-barrier.md) Barrier | [F-03-barrier.md](F-03-barrier.md) | accepted, to be confirmed by the user | [ADR-001](ADR-001-game-rules.md) |
 
 ## Decisions
 
