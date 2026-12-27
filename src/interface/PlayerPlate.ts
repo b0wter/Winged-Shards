@@ -49,7 +49,7 @@ export default class PlayerPlate
         const { structure, heat, indexedEquipment, barrier } = state
         const existing = scene.children.length
         this.tankPlate      = new TankPlate     (scene, x, y - 6, state)
-        this.structureBar   = new StructureBar  (scene, x + 98, y + 18, 200, structure.min, structure.max, structure.current, 22)
+        this.structureBar   = new StructureBar  (scene, x + 98, y + 65, 200, structure.min, structure.max, structure.current, 16, 2)
         this.heatBar        = new HeatBar       (scene, x + 303, y, PlayerPlate.Height, heat.min, heat.max, heat.current)
 
         this.showChanges(structure, this.structureBar)
@@ -64,9 +64,9 @@ export default class PlayerPlate
         bars.forEach(x => scene.add.existing(x))
         this.parts = scene.children.list.slice(existing)
 
-        // Beside the drawing, which still shows how a tank was destroyed.
-        this.notice = scene.add.text(this.structureBar.x, y + PlayerPlate.Height / 2, "", { fontSize: 22, fontStyle: 'bold', backgroundColor: '#000000', padding: { x: 8, y: 4 } })
-            .setOrigin(0, 0.5).setDepth(UI_TEXT_DEPTH + 1).setVisible(false)
+        // Leaves the drawing and the numbers free, which still show how a tank was destroyed.
+        this.notice = scene.add.text(this.structureBar.x, this.structureBar.y, "", { fontSize: 14, fontStyle: 'bold', backgroundColor: '#000000', fixedHeight: this.structureBar.height, padding: { x: 8 } })
+            .setDepth(UI_TEXT_DEPTH + 1).setVisible(false)
     }
 
     /**
@@ -94,7 +94,7 @@ export default class PlayerPlate
     }
 
     /**
-     * Shows across the bars why the player cannot act.
+     * Shows over the bar of the structure why the player cannot act.
      */
     public showCondition(isDestroyed: boolean, hasDevice: boolean)
     {

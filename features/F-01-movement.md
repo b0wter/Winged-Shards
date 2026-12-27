@@ -71,7 +71,7 @@ Two consequences for this feature:
 ### Rear armour
 
 - **R10** Replaced by [F-04 R1](F-04-armour-per-side.md): the edge of the hit area that a shot enters decides which side it hits, and only that side loses points.
-- **R11** Dropped: a hit does the same damage from every side. The rear is weak because it has fewer points ([F-04 R2](F-04-armour-per-side.md)).
+- **R11** Dropped: at the same angle, a hit does the same damage from every side. The rear is weak because it has fewer points ([F-04 R2](F-04-armour-per-side.md)).
 - **R12** Hits from teammates follow R10 like all others. Friendly fire deals a third of the damage (factor 0.33). It is meant to be deadly in the rear: for tanks without a shield, the few points there are enough for that.
 
 ### What counts as a hit
@@ -96,6 +96,8 @@ Two consequences for this feature:
 ## Starting values
 
 All values are hypotheses. They start at the strong end on purpose: an effect nobody notices cannot answer the question.
+
+All numbers of shots, times until a tank is destroyed and points per hit in this file hold for hits at a right angle. Flatter hits do less ([F-04 R12](F-04-armour-per-side.md)).
 
 ### Tanks
 
@@ -158,7 +160,7 @@ Compared with the pixels of the pictures, about 2 % of the hits touch no pixel (
 
 Half the thickness of the shot is added: bolt 4.5, bullet 3, missile 6. Before, the square body of 64 px counted, and a bolt could hit with a visible gap of 11 to 29 px.
 
-A shot aimed at the centre of a target that stands still hits as before, so the times in the tables below stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
+A shot aimed at the centre of a target that stands still hits as before, so the times in F-04 stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
 
 | | Bulwark | Light fighter |
 | --- | --- | --- |

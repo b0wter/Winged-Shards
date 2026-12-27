@@ -59,6 +59,8 @@ Share of the bolts that hit a Broadsword crossing at 350 px (calculated, roughly
 | changes direction every 6 s | 13 % | 65 % |
 | changes direction every 3 s | 25 % | 30 % |
 
+**Changes faster than about 2 s each way do not help a heavy tank,** because it hardly gets moving: with 1 s each way about half of the bolts hit, with 0.5 s all of them (calculated, roughly).
+
 ## What it changes elsewhere
 
 - **Facing (F-04):** the corner loses a part of its strength for moving tanks. At 30 degrees to and fro, a Broadsword lasts 23.4 bolts today, because many bolts land off the centre, in the flat side. Bolts that are aimed ahead come closer to the centre, where 12 are enough. I expect 14 to 20. **So the power of the sine (F-04 R12) should not be changed before F-06 has been measured.**
@@ -91,7 +93,7 @@ Getting around a tank, aiming at a broken side or protecting the own one, reacti
 
 | Question | If not, turn first |
 | --- | --- |
-| Did you change direction on purpose, and did it help? | memory time, 1.0 to 1.5 s |
+| Did you change direction on purpose, and did it help? With a heavy tank, try short and long ways: only from about 2 s each way on should it help | memory time, 1.0 to 1.5 s |
 | Did you notice that light fighters shoot ahead of you, without being told? | a thin line from the enemy to where it aims, just before it fires |
 | Did you sometimes decide to take the hits well instead of evading? | memory time, 1.0 to 0.7 s |
 | Could you still do something else than evade all the time? | the pause between the shots of light fighters, 0.67 to 0.8 s |

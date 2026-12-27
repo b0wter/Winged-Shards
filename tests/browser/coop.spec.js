@@ -434,7 +434,8 @@ test('the bars of three players have their own place', async ({ game }) => {
     const areas = await game.page.evaluate(() => {
         const hud = game.scene.getScene('HudScene'), strips = hud.children.list.filter(c => c.type === 'Rectangle')
         return hud.plates.map((plate, i) => {
-            const bounds = [...plate.parts, plate.notice, strips[i]].filter(p => p.visible).map(p => p.getBounds?.() ?? new p.scene.cameras.main.worldView.constructor(p.x, p.y, p.width, p.height))
+            // The numbers of the structure have an empty edge below their digits, see hud.spec.js.
+            const bounds = [...plate.parts, plate.notice, strips[i]].filter(p => p.visible && p !== plate.structureBar.text).map(p => p.getBounds?.() ?? new p.scene.cameras.main.worldView.constructor(p.x, p.y, p.width, p.height))
             return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)), bars: plate.x }
         })
     })

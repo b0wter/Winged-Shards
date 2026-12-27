@@ -27,6 +27,8 @@ export interface Contact
     readonly side: HitSide
     /** Between the way of the shot and that edge in degrees, 90 for a straight hit. */
     readonly angle: number
+    /** Direction in the room along that edge, to where the shot goes, in degrees. */
+    readonly along: number
 }
 
 /** Position and direction of the hull in degrees. */
@@ -96,8 +98,8 @@ export function contact(shot: Path, tank: Path, angle: number, { length, width }
     // The edge it crosses last lets it in. Both can be in the past, for a shot that starts inside.
     // The margins are for rounding errors: exactly at a corner front or rear counts, and without movement the front.
     if(Math.hypot(dx, dy) <= 1e-6)
-        return { at: start, side: 'front', angle: 90 }
+        return { at: start, side: 'front', angle: 90, along: angle }
     if(alongside < across - 1e-6)
-        return { at: start, side: dy > 0 ? 'left' : 'right', angle: steepness(dy, dx) }
-    return { at: start, side: dx > 0 ? 'rear' : 'front', angle: steepness(dx, dy) }
+        return { at: start, side: dy > 0 ? 'left' : 'right', angle: steepness(dy, dx), along: dx > 0 ? angle : angle + 180 }
+    return { at: start, side: dx > 0 ? 'rear' : 'front', angle: steepness(dx, dy), along: dy > 0 ? angle + 90 : angle - 90 }
 }

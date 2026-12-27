@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { Damage, FriendlyFireFactor, angleFactor, condition, eachSide, hullPoints, takeHit } = require('../src/rules/damage.ts')
+const { Damage, FriendlyFireFactor, angleFactor, condition, eachSide, glancesOff, hullPoints, takeHit } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { Bullet } = require('../src/entities/templates/Projectiles.ts')
@@ -41,6 +41,8 @@ check(hit(new Damage(0, 0, 10, 50), 1, 100, 100), [0, 100 - 40 * 0.2 - 10, 100, 
 
 // F-04 R12: the flatter a hit, the less damage it does.
 check([90, 60, 45, 30, 15, 0].map(angleFactor), [1, 0.8660254037844386, 0.7071067811865476, 0.5, 0.25881904510252074, 0])
+// R13: flatter than 30 degrees.
+assert.deepStrictEqual([90, 35, 30, 29.9, 25, 0].map(glancesOff), [false, false, false, true, true, true])
 
 // F-04 R2 to R5: a hit does the same damage on every side, and only takes points from its own.
 const laser = new Damage(0, 20, 0, 0)

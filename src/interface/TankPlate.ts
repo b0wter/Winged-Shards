@@ -24,7 +24,6 @@ export default class TankPlate
     private static readonly EmptyColor = 0x151515
     private static readonly EmptyFrameColor = 0x777777
     private static readonly EmptyShieldColor = 0x1d2a35
-    private static readonly NameColor = '#aaaaaa'
 
     private static readonly FlashTime = 300
     /**
@@ -52,7 +51,10 @@ export default class TankPlate
     private readonly box?: Phaser.GameObjects.Rectangle
     private readonly emptyBox?: Phaser.GameObjects.Rectangle
     private mayFlash = false
-    private readonly shieldNumber?: Phaser.GameObjects.Text
+    /**
+     * All show the same value, because the shield has no zones.
+     */
+    private readonly shieldNumbers?: Sides<Phaser.GameObjects.Text>
     private readonly fillings: Sides<Phaser.GameObjects.Triangle>
     private readonly frames: Sides<Phaser.GameObjects.Triangle>
     private readonly numbers: Sides<Phaser.GameObjects.Text>
@@ -74,18 +76,23 @@ export default class TankPlate
         const tip = TankPlate.Length + TankPlate.ShieldDistance + TankPlate.ShieldThickness + 9
         this.drawing.add(scene.add.triangle(0, 0, tip - 7, -5, tip, 0, tip - 7, 5, 0xffffff).setOrigin(0, 0))
 
+        // The numbers do not turn, front is always at the top.
+        const [middleX, middleY] = [x + 198, y + 35]
+        scene.add.triangle(middleX, middleY, 0, 7, 5, 0, 10, 7, 0xffffff)
+        const addNumbers = (toSide: number, toEnd: number, style: Phaser.Types.GameObjects.Text.TextStyle) : Sides<Phaser.GameObjects.Text> => ({
+            front: scene.add.text(middleX, middleY - toEnd, "", style), rear: scene.add.text(middleX, middleY + toEnd, "", style),
+            left: scene.add.text(middleX - toSide, middleY, "", style), right: scene.add.text(middleX + toSide, middleY, "", style)
+        })
+
         if(shield.max > 0) {
             this.box = this.addBox(toNumber(GlowColor))
             this.emptyBox = this.addBox(TankPlate.EmptyShieldColor)
-            this.shieldNumber = this.addNumber(x + 98, y + 2, "Shield", 44).setColor(GlowColor)
+            this.shieldNumbers = addNumbers(74, 28, { fontSize: 14, fontStyle: 'bold', color: GlowColor })
             // The tank writes its shield in every frame, mostly without a change.
-            shield.addChangeListener(() => this.showShield(this.box!, this.shieldNumber!))
-            this.showShield(this.box, this.shieldNumber)
+            shield.addChangeListener(() => this.showShield(this.box!, this.shieldNumbers!))
+            this.showShield(this.box, this.shieldNumbers)
         }
-        this.numbers = {
-            front: this.addNumber(x + 98, y + 50, "Front", 38), left: this.addNumber(x + 200, y + 50, "Left", 38),
-            rear: this.addNumber(x + 98, y + 69, "Rear", 38), right: this.addNumber(x + 200, y + 69, "Right", 38)
-        }
+        this.numbers = addNumbers(40, 14, { fontSize: 17, fontStyle: 'bold' })
         eachSide(side => this.showSide(side, hull[side]))
     }
 
@@ -107,15 +114,6 @@ export default class TankPlate
     }
 
     /**
-     * @returns The text for the number. It is 18 px high like its name.
-     */
-    private addNumber(x: number, y: number, name: string, distance: number)
-    {
-        this.scene.add.text(x, y + 10, name, { fontSize: 11, color: TankPlate.NameColor }).setOrigin(0, 0.5)
-        return this.scene.add.text(x + distance, y + 9, "", { fontSize: 15, fontStyle: 'bold' }).setOrigin(0, 0.5)
-    }
-
-    /**
      * The box of a full shield, below everything that is there already.
      */
     private addBox(color: number)
@@ -133,12 +131,13 @@ export default class TankPlate
         return box.setSize(2 * (Length + ShieldDistance) + thickness, 2 * (Width + ShieldDistance) + thickness)
     }
 
-    private showShield(box: Phaser.GameObjects.Rectangle, number: Phaser.GameObjects.Text)
+    private showShield(box: Phaser.GameObjects.Rectangle, numbers: Sides<Phaser.GameObjects.Text>)
     {
         const { current, max, percentage } = this.state.shield
         const isEmpty = condition(current, max) === 'broken'
         this.setThickness(box, Math.max(TankPlate.MinShield, TankPlate.ShieldThickness * percentage)).setVisible(!isEmpty)
-        number.setText(isEmpty ? "0" : Math.ceil(current).toString())
+        const text = isEmpty ? "0" : Math.ceil(current).toString()
+        eachSide(side => this.write(numbers[side], text))
 
         if(percentage > TankPlate.FlashAgainAbove)
             this.mayFlash = true
@@ -158,6 +157,14 @@ export default class TankPlate
         this.emptyBox!.strokeColor = empty
     }
 
+    /**
+     * Centred, but in whole px: anything else blurs the digits.
+     */
+    private write(number: Phaser.GameObjects.Text, text: string)
+    {
+        number.setText(text).setDisplayOrigin(Math.round(number.width / 2), Math.round(number.height / 2))
+    }
+
     private showSide(side: HitSide, points: ClampedNumber)
     {
         const [number, filling, frame] = [this.numbers[side], this.fillings[side], this.frames[side]]
@@ -167,7 +174,7 @@ export default class TankPlate
         let blinking: Phaser.Time.TimerEvent | undefined
         const show = () => {
             const current = condition(points.current, points.max), isBroken = current === 'broken'
-            number.setText(isBroken ? "0" : Math.ceil(points.current).toString())
+            this.write(number, isBroken ? "0" : Math.ceil(points.current).toString())
             const share = Math.max(points.percentage, minShare)
             // A thin line between two sides of the same colour. The scale would change its thickness.
             filling.setScale(share).setStrokeStyle(TankPlate.LineWidth / share, TankPlate.EmptyColor)

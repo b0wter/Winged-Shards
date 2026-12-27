@@ -20,7 +20,7 @@ async function setUp(game) {
                 isPlayer ? r.playerProviderCollection : r.enemyProviderCollection, r.time.now)
         }
         // Counts the bursts of hits on the structure.
-        window.bursts = () => room().children.list.filter(c => c.type === 'ParticleEmitter').length
+        window.bursts = () => room().children.list.filter(c => c.type === 'ParticleEmitter' && c.texture.key === 'particle_red_mini').length
         window.bar = target => ({ color: target._rearBar.fillColor, alpha: target._rearBar.alpha })
     })
 }
@@ -235,6 +235,66 @@ test('a hit that hurts the rear flashes the bar, and one that hurts the structur
     const { flash, bursts } = await watch('bulwark', 0, 'players')
     expect(flash).toBeGreaterThan(0)
     expect(bursts).toBe(0)
+})
+
+test('a flat hit throws a spark along the edge, one on the structure only a burst', async ({ game }) => {
+    await game.start('Broadsword')
+    await setUp(game)
+    await game.page.evaluate(() => { window.teammate = addTeammate('Broadsword', 1300, 300, 0) })
+    // Flies through the middle of the left edge, or at another point of the hull. Follows its particles in small steps.
+    const hit = async (target, flight, { by = 'enemies', name = 'LightLaser', hull, shield = 0, ahead = 0, beside = target === 'bulwark' ? -19.5 : -21.5 } = {}) => {
+        await game.page.evaluate(([target, flight, by, name, hull, shield, ahead, beside]) => {
+            const tank = window.target = { bulwark, teammate, player: room().players[0] }[target], radians = flight * Math.PI / 180
+            tank.setAngle(0)
+            toughen(tank)
+            if(hull !== undefined) setHull(tank, hull)
+            tank.structureValue.max = 1e6
+            tank.structure = 1e6
+            tank.shieldValue.max = shield
+            tank.shields = shield
+            window.seen = { particles: 0, directions: [], ms: 0, bursts: 0 }
+            shoot(name, tank, flight, { by, from: [tank.x + ahead - Math.cos(radians) * 100, tank.y + beside - Math.sin(radians) * 100] })
+        }, [target, flight, by, name, hull, shield, ahead, beside])
+        for(let i = 0; i < 50; i++) {
+            await game.run(20)
+            await game.page.evaluate(() => {
+                const sparks = room().children.list.filter(c => c.type === 'ParticleEmitter' && c.texture.key === '__WHITE').flatMap(c => c.alive)
+                if(sparks.length > 0) seen.ms += 20
+                seen.particles = Math.max(seen.particles, sparks.length)
+                seen.directions.push(...sparks.map(p => Math.atan2(p.velocityY, p.velocityX) * 180 / Math.PI))
+                seen.bursts = Math.max(seen.bursts, bursts())
+            })
+        }
+        return game.page.evaluate(() => ({ ...seen, lost: hullLost(target) }))
+    }
+    const nothing = { particles: 0, directions: [], ms: 0, bursts: 0 }
+    const expectSpark = ({ particles, directions, ms, bursts }, along, what) => {
+        expect([particles, bursts], what).toEqual([4, 0])
+        expect(ms, what).toBeLessThanOrEqual(250)
+        for(const direction of directions)
+            expect(Math.abs((direction - along + 540) % 360 - 180), `${what}: flies at ${direction}`).toBeLessThanOrEqual(20)
+    }
+    for(const [target, by] of [['player', 'enemies'], ['teammate', 'enemies'], ['bulwark', 'players']])
+        for(const shield of [0, 200]) {
+            const what = `${target}, ${shield} shield`
+            expectSpark(await hit(target, 25, { by, shield }), 0, `${what}, from behind`)
+            expectSpark(await hit(target, 155, { by, shield }), 180, `${what}, from the front`)
+            expect(await hit(target, 35, { by, shield }), what).toMatchObject(nothing)
+        }
+    // Along the front edge, for a hull at 0 degrees that is up or down.
+    expectSpark(await hit('player', 115, { ahead: 23.5, beside: 0 }), 90, 'front')
+    expect(await hit('player', 25, { hull: 0 }), 'broken side').toMatchObject({ ...nothing, bursts: 1 })
+    const mate = await hit('teammate', 90, { by: 'players', name: 'Bullet' })
+    expect(mate, 'bullet of a teammate').toMatchObject(nothing)
+    expect(mate.lost).toBeGreaterThan(0)
+
+    // Neither on an enemy that the player cannot see.
+    await game.page.evaluate(() => { place(room().players[0], 200, 850); place(teammate, 200, 700); place(bulwark, 1000, 850) })
+    await game.run(800)
+    expect(await game.page.evaluate(() => bulwark.visible)).toBe(false)
+    const hidden = await hit('bulwark', 25, { by: 'players' })
+    expect(hidden, 'out of sight').toMatchObject(nothing)
+    expect(hidden.lost).toBeGreaterThan(0)
 })
 
 test('the flash ends after a room change, and the last hit still shows its burst', async ({ game }) => {

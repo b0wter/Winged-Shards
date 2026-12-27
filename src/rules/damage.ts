@@ -75,6 +75,15 @@ export function condition(points: number, max: number) : Condition
     return share > 0.5 ? 'good' : share > 0.25 ? 'worn' : 'weak'
 }
 
+/**
+ * Whether a hit does less than half of its damage because of its angle (F-04 R13).
+ */
+export function glancesOff(angle: number) : boolean
+{
+    // Exactly 30 degrees is half, the margin is for rounding errors.
+    return angleFactor(angle) < 0.5 - 1e-9
+}
+
 type Multipliers = Pick<Damage, 'physical' | 'energy' | 'explosion' | 'heat'>
 
 const ToShield    : Multipliers = { physical: 0.66, energy: 1.25, explosion: 0.80, heat: 0.10 }

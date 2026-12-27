@@ -719,7 +719,8 @@ test('the bars of the barrier fit between those of the other players', rule, asy
     const areas = await game.page.evaluate(() => {
         const hud = game.scene.getScene('HudScene'), strips = hud.children.list.filter(c => c.type === 'Rectangle' && c.width === 6)
         return hud.plates.map((plate, i) => {
-            const bounds = [...plate.parts, strips[i]].filter(p => p.visible).map(p => p.getBounds?.() ?? { x: p.x, y: p.y, width: p.width, height: p.height })
+            // The numbers of the structure have an empty edge below their digits, see hud.spec.js.
+            const bounds = [...plate.parts, strips[i]].filter(p => p.visible && p !== plate.structureBar.text).map(p => p.getBounds?.() ?? { x: p.x, y: p.y, width: p.width, height: p.height })
             return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)) }
         })
     })
