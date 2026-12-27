@@ -61,18 +61,25 @@ Two or three people play the campaign together on one screen. The decision this 
 
 - **R11** When a gamepad is unplugged during the run, its tank gets no input any more from that frame on: it rolls to a stop (F-01 R5), starts no new salvo (one that is running ends as usual), and keeps its aim. The game goes on. Enemies treat the tank like any other.
 - **R12** The first press of any button on a gamepad without a player takes over a tank that has lost its own. This includes the old gamepad after it has been plugged in again. If two tanks are waiting, the lower player number goes first. The button does nothing else until it has been released.
+  The gamepad of a player whose tank is destroyed still belongs to that player, so pressing its buttons takes over nothing. Unplugging it sets it free: plugged in again, it can take over a waiting tank like any other. So a gamepad can be handed on deliberately, but not by accident.
 
 ### In the room
 
 - **R13** Player 1 starts at the first start point of the room, player 2 at the second, player 3 at the third, all facing right as today. When the team returns to a room, each tank stands where it left it.
 - **R14** The team sees what each player left would see alone, added together. Nobody sees more because of where a teammate stands. A destroyed tank sees nothing.
-- **R15** Enemies choose their target like this. "Sees" and everything they do with a target stay as today, distances are from centre to centre:
+- **R15** Enemies choose their target like this. What they do with a target stays as today, distances are from centre to centre:
+  - An enemy **sees** a player when no wall stands between the player's centre and its own centre, nor between the player's centre and the middle of any of its four edges. An edge whose middle touches a wall or is inside one does not count. If its centre has a clear line but an edge that counts does not, it sees the player only **partly**.
   - Without a target, an enemy takes the nearest player it sees.
   - It keeps its target as long as it sees it, and switches only when another player it sees is closer than **half** the distance to the target.
   - When it loses sight of the target, it takes the nearest player it sees. If it sees nobody, it drives to where it last saw the target, as today. If it sees players only partly, it drives towards the nearest of them.
 - **R16** The room changes when the centres of all players that count are in the same exit. Everyone counts whose tank is left and has an input device, and at least one player must count. If the last one missing is destroyed or loses the gamepad, the room changes at once. As today, the exit through which the team came in works only after somebody has left it.
+  If nobody counts (player 1 is destroyed and every tank that is left has lost its gamepad), nothing changes: no exit opens, none becomes usable, and the run goes on. As soon as somebody counts again, the rule applies as usual.
 - **R17** Dead is dead. A destroyed tank stays gone for the rest of the run: it does not appear in new rooms, and it is no longer there in rooms visited before (without explosion or wreck). It does not count for anything, and its controls do nothing. The others play on. The run ends when nobody is left, as today.
-- **R18** With one player, everything is as F-01 leaves it: controls, start, bars, enemies, exits. The only thing new is the line in the tank selection that invites others to join. This also holds without a gamepad, and in browsers without gamepad support.
+- **R18** With one player, everything is as F-01 leaves it: controls, start, bars, enemies, exits. This also holds without a gamepad, and in browsers without gamepad support. Only three things look different:
+  - The tank selection has a line that invites others to join.
+  - The bars no longer fade in and out with the picture of the room.
+  - Enemies right next to a wall keep their distance instead of pushing (R15, assumption 10). R19 also applies, but with one player it should hardly ever show.
+- **R19** An enemy never moves more than 16 px into a wall. If its next step would lead further, for example because it slides along a tank, it does not take it and stands still until its way is free. It keeps turning and firing meanwhile. A step that leads back out of the wall is always allowed.
 
 ## Starting values
 
@@ -86,6 +93,7 @@ All values are hypotheses.
 | Triggers, pressed from | 0.3 | a light pull |
 | Distance of the aim | 300 px | between the distance enemies hold (300 to 400 px) and the range of the bullets (400 px) |
 | Enemy switches target below | half the distance | see below |
+| Enemies into a wall, at most | 16 px | the route search still finds a way from there, further in it does not (`src/scenes/GameplayScene.ts:150`) |
 | Bars start at x | 32 / 662 / 1292 px | 630 px each. The widest plate (one ability, a weapon shown as destroyed) needs about 618 px |
 
 **Aiming.** An enemy is 64 px wide. At 350 px that is 5 degrees to each side, which a thumb can hold. So there is no aim assist yet.
@@ -123,13 +131,19 @@ All values are hypotheses.
 
 ### Size
 
-One feature in two steps that each leave the game playable: first gamepad, tank selection, start points and bars (R1 to R10, R13), then what happens between the players (R11, R12, R14 to R17).
+One feature in three steps that each leave the game playable:
+
+1. **Foundation:** the code is prepared for several players, the game stays the same, except that the bars no longer fade (R18).
+2. **Joining:** gamepads, tank selection, start points, bars for everyone, lost gamepads and destroyed tanks (R1 to R13, R17).
+3. **Between the players:** shared view, targets of the enemies, exits, enemies at walls (R14 to R16, R19).
+
+R18 holds after every step.
 
 ## Acceptance criteria
 
 Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard layout). Tolerances as in F-01: 0.05 s, 2 px, 1 degree.
 
-- [ ] R18: the browser tests for one player pass unchanged, without a gamepad and with a browser that has no `navigator.getGamepads`. The bars are where they were, without a strip.
+- [ ] R18: the browser tests for one player pass with the same expectations (only their access to code that has moved may change), without a gamepad and with a browser that has no `navigator.getGamepads`. The bars are where they were, without a strip.
 - [ ] R2, R3: A on a gamepad joins as player 2 on the first free tank. Holding A for 1 s does not confirm. A second gamepad becomes player 3, a third one is ignored.
 - [ ] R3: holding the stick at -0.7 or at 1 for 1 s moves one step. The step skips tanks of other players.
 - [ ] R4 (C28): after player 1 has confirmed, player 2 can still change and confirm. The run starts only then.
@@ -138,11 +152,13 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 - [ ] R8: the left stick at 0.15 does nothing. Pushed up fully, a Claymore reaches 60 px/s, at 0.6 it reaches 30 px/s. Pushed fully to the side it turns at 60 degrees/s, at 0.6 at 30 degrees/s.
 - [ ] R9: right stick down turns the turret to the bottom of the screen. After letting go, the turret keeps this direction while the hull turns by 90 degrees. A push of 0.4 changes nothing. After a room change the turret points forward until the stick is used.
 - [ ] R11: a gamepad that disappears while stick and trigger are held: a Claymore at full speed stands still after 0.6 s, and no new salvo starts.
-- [ ] R12: a button on another gamepad, or on the same one plugged in again, takes over the tank without firing.
+- [ ] R12: a button on another gamepad, or on the same one plugged in again, takes over the tank without firing. With three players, player 2 destroyed and player 3 without a gamepad: a button on player 2's gamepad changes nothing. After it has been unplugged and plugged in again, a button takes over player 3's tank.
 - [ ] R13: in all seven campaign rooms three tanks start at least 90 px apart, and each can drive away.
 - [ ] R14: with two players at different heights in room 3, the lit tiles are exactly the tiles each of them lights alone, added together.
 - [ ] R15: an enemy with player 1 at 350 px keeps facing player 1 while player 2 stands at 200 px, and turns to player 2 at 170 px. It then stays with player 2 at 200 px. When its target goes behind a wall, it turns to the other player.
-- [ ] R16: one of two players in the exit for 3 s changes nothing and shows "1 / 2". With both in it, the room changes. If player 2 is destroyed or has no gamepad, player 1 alone is enough. Three tanks fit into every exit at the same time.
+- [ ] R15, enemies next to a wall (QA-01-r3-1): room 5, Wasp at (1856, 526), light fighters at (1856, 470) and (1856, 580), the Wasp cannot be destroyed and does not fire. Driving to the left, it is at least 70 px away from its starting point within 5 s (calculated about 2 s, including half a turn; not measured).
+- [ ] R19: player 1's tank stands next to a long wall, and a light fighter on its way to player 2 slides along it towards the wall. In no frame is the fighter more than 16 px inside the wall (tolerance 1 px). When player 1 drives away, the fighter moves on towards player 2.
+- [ ] R16: one of two players in the exit for 3 s changes nothing and shows "1 / 2". With both in it, the room changes. If player 2 is destroyed or has no gamepad, player 1 alone is enough. With player 1 destroyed and player 2 without a gamepad in the exit, the room does not change and the run goes on. It changes once a gamepad has taken over the tank. Three tanks fit into every exit at the same time.
 - [ ] R17: player 2 is destroyed in room 2. Room 3, and room 1 on return, contain only player 1's tank. Player 2's bars are dimmed in all of them. When player 1 is destroyed too, the defeat screen follows. The same works with player 1 destroyed first.
 - [ ] F-01 R12 with a real second player: a bullet takes 6.2 hull from an unshielded teammate in the front and 12.4 in the rear.
 - [ ] The bars of three players do not overlap and stay on the screen, also with weapons shown as destroyed.
@@ -151,6 +167,8 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 ## Playtest questions
 
 Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claymore, the other the Wasp, through rooms 1 and 2, then swap.
+
+**Before you start: open the game as `http://localhost:8000` or over `https`.** Firefox offers gamepads only there. Opened from another computer as `http://<server>:8000`, the game sees no gamepad at all, and pressing A does nothing. That is a rule of the browser, not a fault of the game. From another computer, a tunnel helps: `ssh -L 8000:localhost:8000 <server>`, then open `http://localhost:8000` there.
 
 **First, what only a real gamepad can show** (2 minutes):
 
@@ -188,3 +206,5 @@ Decided without the user, chosen so that they are easy to change.
 | 7 | Enemies keep their target until somebody is twice as close (R15) | always the nearest, or whoever does the most damage |
 | 8 | Every tank once per team (R3, as today) | the same tank twice |
 | 9 | The number of enemies does not depend on the number of players | more enemies per player: maps |
+| 10 | Enemies right next to a wall keep their distance instead of pushing, also with one player (R15). In an inner corner, one enemy can still lock in a tank that cannot fire. That is accepted for now | enemies make way for any tank they touch: also solves the corner, but needs a new behaviour, and enemies could be pushed around |
+| 11 | The gamepad of a destroyed player takes over a waiting tank only after it has been unplugged and plugged in again (R12) | the first press is enough: quicker, but a destroyed player can take a teammate's tank by accident while that teammate is reconnecting |
