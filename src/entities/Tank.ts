@@ -1,6 +1,7 @@
 import { HardPoint, HardPointEquipment } from './Hardpoint';
 import { Equipment, EquipmentTypes } from './Equipment';
 import { TriggeredEquipment } from './TriggeredEquipment';
+import { BarrierGenerator } from './BarrierGenerator';
 import { CurrentStatusChange } from './StatusChanges';
 import { Manufacturers } from '~/utilities/Manufacturers';
 
@@ -55,11 +56,10 @@ export class Tank
     }
 
     /**
-     * The maximum amount of heat the tank can take. Includes all equipment bonusses.
+     * The heat that the tank loses per second, including all equipment that is not destroyed.
      */
     public get heatDissipation() { 
-        console.log("heat")
-        return this.allEquipment.map(e => e.statusChangePerDeltaTime(1000).heat).reduce((a, b) => a + b, -this._heatDissipation)
+        return this.allEquipment.filter(e => !e.isDestroyed).map(e => e.statusChangePerDeltaTime(1000).heat).reduce((a, b) => a - b, this._heatDissipation)
     }
 
     /**
@@ -132,6 +132,15 @@ export class Tank
     {
         const equipment = this.equipmentBy(new HardpointEquipmentQuery(e => e.class === TriggeredEquipment.class, h => h.equipmentGroup === index))
         return equipment.map(([e, h]) : [TriggeredEquipment, HardPoint] => [e as TriggeredEquipment, h])
+    }
+
+    /**
+     * With its trigger group. Undefined for a tank without one.
+     */
+    public get barrierGenerator()
+    {
+        const [found] = this.equipmentBy(HardpointEquipmentQuery.forEquipment(e => e instanceof BarrierGenerator))
+        return found && { generator: found[0] as BarrierGenerator, group: found[1].equipmentGroup }
     }
 
     public equipmentBy(q: HardpointEquipmentQuery = HardpointEquipmentQuery.always) : [Equipment, HardPoint][]

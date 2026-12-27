@@ -7,6 +7,8 @@ import { Damage } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
+import { BarrierGenerator } from './BarrierGenerator'
+import BarrierLine from './BarrierLine'
 import { HardPoint, HardPointPosition } from './Hardpoint'
 import GameplayScene from '~/scenes/GameplayScene'
 import PlayerColor from '~/utilities/PlayerColor'
@@ -16,6 +18,7 @@ import { IInputProvider } from '~/providers/InputProvider'
 import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
+import { slowedDown } from '~/rules/barrier'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
 
 export class PlayerEntity extends PhysicalEntity
@@ -41,6 +44,10 @@ export class PlayerEntity extends PhysicalEntity
      * Shows where a player without a mouse pointer aims.
      */
     private _aimCross?: Phaser.GameObjects.Container
+    /**
+     * Undefined for a tank without a barrier generator.
+     */
+    public readonly barrier?: BarrierLine
 
     /**
      * Along the hull, negative in reverse.
@@ -103,6 +110,9 @@ export class PlayerEntity extends PhysicalEntity
             const cross = [[12, 4, 0x000000], [4, 12, 0x000000], [8, 2, color], [2, 8, color]]
             this._aimCross = scene.add.container(position.x, position.y, cross.map(([width, height, fill]) => scene.add.rectangle(0, 0, width, height, fill))).setDepth(1)
         }
+
+        if(_state.barrier)
+            this.barrier = new BarrierLine(scene, this, _state.barrier.generator, color)
     }
 
     private triggerEquipmentGroup(group: [TriggeredEquipment, HardPoint][], t: number)
@@ -132,7 +142,9 @@ export class PlayerEntity extends PhysicalEntity
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         const held = this.requestInput()?.triggers
         this._silent = stillSilent(this._silent, held)
-        this.handleTriggers(held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? [], t)
+        const triggers = held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? []
+        this.barrier?.update(triggers[this._state.barrier!.group] ?? false, dt / 1000)
+        this.handleTriggers(triggers, t)
         this.showAim()
     }
 
@@ -155,10 +167,11 @@ export class PlayerEntity extends PhysicalEntity
         const input = this.requestInput()
         // Without an input device the tank rolls to a stop and keeps its aim.
         const driveInput = { throttle: input?.throttle ?? 0, steering: input?.steering ?? 0, aim: this._aim?.direction }
+        const values = this.barrier?.isUp ? slowedDown(this.tank) : this.tank
         // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
-        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, this.tank, driveInput.throttle)
+        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, values, driveInput.throttle)
 
-        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, this.tank, driveInput, seconds)
+        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, values, driveInput, seconds)
         this._speed = speed
         this.setAngle(hull)
         this.turretAngle = turret
@@ -180,6 +193,7 @@ export class PlayerEntity extends PhysicalEntity
         this.turretAngle = 0
         this._aim = undefined
         this._silent = PlayerEntity.AllSilent
+        this.barrier?.lower()
     }
 
     private updateEquipment(t, dt, x, y, angle)
@@ -241,6 +255,7 @@ export class PlayerEntity extends PhysicalEntity
         this._state.isDestroyed = true
         this._turretRing.destroy()
         this._aimCross?.destroy()
+        this.barrier?.destroy()
     }
 
     protected killEffect()
@@ -270,6 +285,11 @@ export class PlayerState
      */
     public isDestroyed = false
 
+    /**
+     * The barrier generator of the tank and its trigger group.
+     */
+    public readonly barrier?: { readonly generator: BarrierGenerator, readonly group: number }
+
     public get indexedEquipment() : [number, TriggeredEquipment[]][] { return [0, 1, 2, 3, 4, 5].map(i => [i, this.tank.triggeredEquipmentGroup(i).map(([e, _]) => e)]) }
 
     constructor(public readonly tank: Tank)
@@ -279,5 +299,11 @@ export class PlayerState
         this.structure = new ClampedNumber(tank.structure)
         this.heat = new ClampedNumber(tank.maxHeat, 0, 0)
         tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; this.hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
+
+        const barrier = tank.barrierGenerator
+        if(barrier) {
+            this.barrier = barrier
+            this.heat.addChangeListener(heat => barrier.generator.followHeat(heat))
+        }
     }
 }

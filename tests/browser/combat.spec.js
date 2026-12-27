@@ -81,6 +81,72 @@ test('enemies shoot through each other', rule, async ({ game }) => {
     expect(await game.page.evaluate(() => room().players[0].hull)).toBeLessThan(player)
 })
 
+/** Leaves two idle enemies, and adds helpers for bolts from anywhere and for what the two have lost since the last call. */
+const setUpTargets = game => game.page.evaluate(async () => {
+    const { LightLaser } = await import('/entities/templates/Projectiles.ts')
+    const r = room(), [player] = r.players, [first, second, ...rest] = r.enemies
+    rest.forEach(e => e.kill())
+    place(player, 300, 850)
+    window.targets = [first, second]
+    targets.forEach(e => {
+        e._ai.compute = () => ({ desiredAngle: 0, desiredVelocity: { x: 0, y: 0 }, equipmentTriggers: [], route: [] })
+        e.setAngle(0)
+        e.shields = 0
+        toughen(e)
+    })
+    window.shoot = (x, y, angle) => LightLaser.instantiate(r, x, y, player.team, angle, r.colliders.addPlayerProjectileFunc, player.name, r.playerProviderCollection, r.time.now)
+    window.lost = () => targets.map(e => { const lost = 1e6 - e.hull; e.hull = 1e6; return Math.round(lost) })
+})
+
+test('a shot that cuts 5 px of the corner of a tank always hits', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUpTargets(game)
+    // The bodies of tank and bolt touch when the centres are 43.5 px apart in x and 36.5 px in y.
+    for(let phase = 0; phase < 7; phase++) {
+        await game.page.evaluate(back => {
+            place(targets[0], 1000, 400)
+            place(targets[1], 1500, 850)
+            shoot(1000 - 43.5 - back, 400 + 36.5 - 5 / Math.SQRT2 - back, 45)
+        }, 60 + phase / Math.SQRT2)
+        await game.run(600)
+        expect((await game.page.evaluate(() => lost()))[0], `starts ${phase} px further away`).toBeGreaterThan(0)
+    }
+})
+
+test('a shot hits the first of two tanks that it reaches in the same step', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUpTargets(game)
+    for(const order of [[0, 1], [1, 0]]) {
+        await game.page.evaluate(([near, far]) => {
+            place(targets[near], 1000, 400)
+            place(targets[far], 1002, 400)
+            for(let i = 0; i < 7; i++) shoot(800 + i, 400, 0)
+        }, order)
+        await game.run(1000)
+        const lost = await game.page.evaluate(() => lost())
+        expect([lost[order[0]] > 0, lost[order[1]]]).toEqual([true, 0])
+    }
+})
+
+test('shots that arrive with the one that destroys a tank fly on', rule, async ({ game }) => {
+    await game.start('Wasp')
+    await setUpTargets(game)
+    await game.page.evaluate(() => {
+        const [weak, behind] = targets
+        place(weak, 900, 400)
+        place(behind, 1050, 400)
+        weak.hull = weak.structure = 1
+        for(const y of [385, 400, 415]) shoot(800, y, 0)
+    })
+    await game.run(1500)
+    expect(await game.page.evaluate(() => targets[0].active)).toBe(false)
+    const both = await game.page.evaluate(() => 1e6 - targets[1].hull)
+    await game.page.evaluate(() => { targets[1].hull = 1e6; shoot(950, 400, 0) })
+    await game.run(500)
+    const single = await game.page.evaluate(() => 1e6 - targets[1].hull)
+    expect(both / single).toBeCloseTo(2, 5)
+})
+
 test('enemies back off without getting into walls', rule, async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {

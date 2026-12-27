@@ -6,8 +6,6 @@ import { PlayerInput } from '~/rules/input';
 import { ColliderCollection } from './ColliderCollection';
 import * as Weapons from '~/entities/templates/Weapons';
 import { Teams } from '~/entities/Teams';
-import { Projectile } from '~/entities/Projectile';
-import { FriendlyFireFactor } from '~/rules/damage';
 import KeyboardMouseInput from '~/input/KeyboardMouseInput';
 import Gamepads, { GamepadsKey } from '~/input/Gamepads';
 import TilemapDefinition from './TilemapDefinition';
@@ -26,6 +24,7 @@ import { IInputProvider, SceneInputProvider } from '~/providers/InputProvider';
 import InitialPosition from '~/utilities/InitialPosition';
 import RoomVisibility from './RoomVisibility'
 import RoomExits from './RoomExits'
+import RoomShots from './RoomShots'
 import { DummySpawner, Spawner } from '~/entities/Spawner';
 
 export default abstract class GameplayScene extends BaseScene
@@ -116,12 +115,8 @@ export default abstract class GameplayScene extends BaseScene
             this.events.on("pause", () => console.log("paused"))
             this.map = this.createMap(this.mapName)
             this.collisionLayer = this.createCollisionTilemapLayer(this.map, this.collisionTilemapDefinition)!
-            this.colliders = new ColliderCollection(this, 
-                                                    this.collisionLayer, 
-                                                    this.playerBulletHitsPlayer.bind(this),
-                                                    this.playerBulletHitsEnemy.bind(this),
-                                                    this.enemyBulletHitsPlayer.bind(this)
-                                                    )
+            this.colliders = new ColliderCollection(this, this.collisionLayer)
+            const shots = new RoomShots(() => this.colliders.allProjectiles, this.playerProvider, this.enemyProvider)
             const heights = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
             this.exits = new RoomExits(this, this.map)
             this.navmeshLayer = this.map.getObjectLayer("navmesh")!
@@ -132,6 +127,7 @@ export default abstract class GameplayScene extends BaseScene
             this.enemyProviderCollection = new EnemyProviderCollection(this.playerProvider, this.enemyProvider, this.visibility)
             this.createEntities(this.map.objects)
             this.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, (seconds: number) => {
+                shots.step()
                 this.players.forEach(p => p.step(seconds))
                 this.enemies.forEach(e => e.step(seconds))
             })
@@ -313,22 +309,4 @@ export default abstract class GameplayScene extends BaseScene
     }
 
     protected abstract sceneSpecificUpdate(t: number, dt: number)
-
-    private playerBulletHitsPlayer(bullet, target)
-    {
-        const p = bullet as Projectile
-        p?.hit(target, FriendlyFireFactor)
-    }
-
-    private playerBulletHitsEnemy(bullet, target)
-    {
-        const p = bullet as Projectile
-        p?.hit(target)
-    }
-
-    private enemyBulletHitsPlayer(bullet, target)
-    {
-        const p = bullet as Projectile
-        p?.hit(target)
-    }
 }

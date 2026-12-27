@@ -9,3 +9,4 @@ QA reports for Winged Shards, written by `game-qa-engineer`: one report per feat
 | [F-01-movement-r3.md](F-01-movement-r3.md) | [F-01](../features/F-01-movement.md) Movement | 3 | 2026-12-27 | ready | 0 | 0 | closed |
 | [F-02-local-coop-r1.md](F-02-local-coop-r1.md) | [F-02](../features/F-02-local-coop.md) Local co-op | 1 | 2026-12-27 | not ready | 0 | 1 | superseded |
 | [F-02-local-coop-r2.md](F-02-local-coop-r2.md) | [F-02](../features/F-02-local-coop.md) Local co-op | 2 | 2026-12-27 | ready | 0 | 0 | closed |
+| [F-03-barrier-r1.md](F-03-barrier-r1.md) | [F-03](../features/F-03-barrier.md) Barrier | 1 | 2026-12-27 | ready | 0 | 0 | closed |
