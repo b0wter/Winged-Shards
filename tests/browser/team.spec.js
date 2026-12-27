@@ -330,7 +330,7 @@ const recordShots = game => game.page.evaluate(() => {
     window.shots = []
     const proto = Object.getPrototypeOf(room().colliders.playerProjectiles), { add } = proto
     proto.add = function(child, ...args) {
-        const owner = game.scene.getScenes(false).flatMap(s => s.players ?? []).find(p => p.name === child._ownerId)
+        const owner = game.scene.getScenes(false).flatMap(s => s.players ?? []).find(p => p === child._launch?.owner)
         if(owner) shots.push(owner.playerNumber)
         return add.call(this, child, ...args)
     }

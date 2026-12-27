@@ -12,6 +12,7 @@ import { IPhysicalEntityProvider, IProviderCollection, IProjectileProvider } fro
 import PhysicalEntity from './PhysicalEntity'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ProjectileTemplate } from './Projectile'
+import { Vector } from '~/rules/movement'
 
 export interface None { kind: string }
 export interface Angular { degreesDistance: number, kind: string }
@@ -86,13 +87,14 @@ export abstract class Weapon extends TriggeredEquipment
             if(owner.active === false) return
             const pos = equipmentPosition(angleFunc)
             const angle = angleFunc()
+            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers: providerCollection, colliderFunc })
             switch(this.spread.kind)
             {
                 case "None":
                     if(this.projectilesPerShot > 1)
                         console.warn("Triggered a weapon with multiple shots but no spread! Is this what you want? The projectiles will overlay.")
                     for(let i = 0; i < this.projectilesPerShot; i++)
-                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle, colliderFunc, owner.name, providerCollection, time)
+                        launch(pos, angle)
                     break
                 case "Angular":
                     if(this.projectilesPerShot === 1)
@@ -100,13 +102,13 @@ export abstract class Weapon extends TriggeredEquipment
                     const angularSpread = this.spread as Angular
                     const angularStart = -(this.projectilesPerShot - 1) * angularSpread.degreesDistance / 2
                     for(let i = 0; i < this.projectilesPerShot; i++)
-                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle + angularStart + i * angularSpread.degreesDistance, colliderFunc, owner.name, providerCollection, time)
+                        launch(pos, angle + angularStart + i * angularSpread.degreesDistance)
                     break
                 case "Random":
                     const randomSpread = this.spread as Random
                     for(let i = 0; i < this.projectilesPerShot; i++) {
                         const s = Math.random() * randomSpread.maxDegrees
-                        this.projectile.instantiate(scene, pos.x, pos.y, owner.team, angle + s - randomSpread.maxDegrees / 2, colliderFunc, owner.name, providerCollection, time)
+                        launch(pos, angle + s - randomSpread.maxDegrees / 2)
                     }
                     break
                 case "Parallel":
@@ -116,9 +118,7 @@ export abstract class Weapon extends TriggeredEquipment
                     const parallelStart = -(this.projectilesPerShot - 1) * parallelSpread.distanceToNext / 2
                     for(let i = 0; i < this.projectilesPerShot; i++){
                         const rot = Phaser.Math.Rotate(new Phaser.Math.Vector2(0, parallelStart + i * parallelSpread.distanceToNext), angle * Phaser.Math.DEG_TO_RAD)
-                        const posX = pos.x + rot.x
-                        const posY = pos.y + rot.y
-                        this.projectile.instantiate(scene, posX, posY, owner.team, angle, colliderFunc, owner.name, providerCollection, time)
+                        launch({ x: pos.x + rot.x, y: pos.y + rot.y }, angle)
                     }
                     break
             }

@@ -35,8 +35,11 @@ async function setUp(game, playerNumber = 0) {
         /** Seen from the target, the bolt comes from the given direction. */
         window.bolt = (target, from, { distance = 300, by = 'enemies', beside = 0 } = {}) => {
             const radians = from * Math.PI / 180, isPlayer = by === 'players', { x, y } = target
-            return watch(projectiles.LightLaser.instantiate(r, x + Math.cos(radians) * distance, y + Math.sin(radians) * distance + beside, isPlayer ? 1 : 3, from + 180,
-                isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc, 'somebody', isPlayer ? r.playerProviderCollection : r.enemyProviderCollection, r.time.now))
+            return watch(projectiles.LightLaser.instantiate(r, {
+                position: { x: x + Math.cos(radians) * distance, y: y + Math.sin(radians) * distance + beside }, direction: from + 180, owner: { team: isPlayer ? 1 : 3, name: 'somebody' },
+                providers: isPlayer ? r.playerProviderCollection : r.enemyProviderCollection,
+                colliderFunc: isPlayer ? r.colliders.addPlayerProjectileFunc : r.colliders.addEnemyProjectileFunc
+            }))
         }
         window.outcome = ({ outcome = 'nothing' }) => outcome === carrier ? 'carrier' : outcome === window.mate ? 'mate' : outcome
     }, playerNumber)

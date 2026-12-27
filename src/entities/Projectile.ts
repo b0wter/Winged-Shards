@@ -1,85 +1,65 @@
-import Phaser, { Physics } from 'phaser'
+import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Damage, angleFactor, glancesOff } from '~/rules/damage'
+import { Vector } from '~/rules/movement'
 import { Contact } from '~/rules/shots'
-import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
-import InitialPosition from '~/utilities/InitialPosition'
-import { IEnemyProvider, IPlayerProvider, IPhysicalEntityProvider, IProviderCollection, ProviderCollection } from '~/providers/EntityProvider'
-import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
+import { IProviderCollection } from '~/providers/EntityProvider'
 import { ParticleHelpers } from '~/helpers/Particles'
+
+/**
+ * What a weapon hands over with every projectile. Everything else is a property of the projectile.
+ */
+export interface Launch
+{
+    readonly position: Vector
+    /** In the room, in degrees. */
+    readonly direction: number
+    readonly owner: Pick<PhysicalEntity, 'team' | 'name'>
+    /** What the side of the owner may see. */
+    readonly providers: IProviderCollection
+    readonly colliderFunc: AddProjectileFunc
+}
 
 export class Projectile extends Phaser.Physics.Arcade.Sprite
 {
-    get damage() { return this._damage.scale(this._scale) }
-    get friendlyFire() { return this._friendlyFire }
-    get ignoresShields() { return this._ignoresShields }
-    get ignoresHull() { return this._ignoresHull }
-    get team() { return this._team }
-    get range() { return this._range }
-    get pierces() { return this._pierces }
-    get pierceHitsContinuously() { return this._pierceHitsContinuously }
+    get damage() { return this._template.damage }
+    get team() { return this._launch.owner.team }
 
     private piercedEnemyIds: string[] = []
-    private _originX: number
-    private _originY: number
-    private _velocity: number
     private _maxLifetimeInMs: number
     protected readonly _createdAt: number
 
-    constructor(scene: Phaser.Scene, 
-                position: InitialPosition,
-                spriteKey: string, 
-                protected _team: Teams,
-                protected _damage: Damage,
-                private _colliderFunc: AddProjectileFunc,
-                protected _friendlyFire: boolean,
-                protected _ignoresShields: boolean,
-                protected _ignoresHull: boolean,
-                protected _range: number,
-                protected _pierces: boolean,
-                protected _pierceHitsContinuously: boolean,
-                protected _ownerId: string,
-                protected _innerRotationSpeed: number,
-                protected _size: Phaser.Math.Vector2,
-                protected _providerCollection: IProviderCollection,
-                currentTime: number,
-                private _scale = 1
-                )
+    constructor(scene: Phaser.Scene, protected readonly _template: ProjectileTemplate, protected readonly _launch: Launch)
     {
-        // the super call needs to be the first thing that is done, thus we cannot compute v_x and v_y beforehand.
-        super(scene, position.x, position.y, spriteKey)
+        super(scene, _launch.position.x, _launch.position.y, _template.spriteKey)
+        const { velocity, range, size } = _template
         scene.add.existing(this)
         scene.physics.add.existing(this)
-        this._colliderFunc(this)
-        this.setAngle(position.angle)
+        _launch.colliderFunc(this)
+        this.setAngle(_launch.direction)
         this.setImmovable(true)
-        this._velocity = position.velocity
-        this._maxLifetimeInMs = _range / this._velocity * 1000 * 2 // give some extra leeway; this is mainly to prevent infinitely running projectiles
-        const v = position.velocity ?? 0
-        const vX = v * Math.cos(this.angle * Phaser.Math.DEG_TO_RAD)
-        const vY = v * Math.sin(this.angle * Phaser.Math.DEG_TO_RAD)
+        this._maxLifetimeInMs = range / velocity * 1000 * 2 // give some extra leeway; this is mainly to prevent infinitely running projectiles
+        const vX = velocity * Math.cos(this.angle * Phaser.Math.DEG_TO_RAD)
+        const vY = velocity * Math.sin(this.angle * Phaser.Math.DEG_TO_RAD)
         this.setVelocity(vX, vY)
         this.setCollideWorldBounds(false)
-        this._originX = position.x
-        this._originY = position.y
-        if(_size !== Phaser.Math.Vector2.ZERO)
-            this.body!.setSize(_size.x, _size.y)
-        this._createdAt = currentTime
+        this.body!.setSize(size.x, size.y)
+        this._createdAt = scene.time.now
     }
 
     public update(t: number, dt: number)
     {
-        const distance = Phaser.Math.Distance.Between(this.x, this.y, this._originX, this._originY)
-        if(distance >= this._range)
+        const distance = Phaser.Math.Distance.BetweenPoints(this, this._launch.position)
+        if(distance >= this._template.range)
             this.kill()
 
         if(t - this._createdAt > this._maxLifetimeInMs)
             this.kill()
 
-        this.angle += dt * this._innerRotationSpeed / 1000
+        this.angle += dt * this._template.innerRotationSpeed / 1000
 
-        this.internalUpdate(t, dt, this._providerCollection)
+        this.internalUpdate(t, dt, this._launch.providers)
     }
 
     public internalUpdate(t: number, dt: number, providerCollection: IProviderCollection)
@@ -93,8 +73,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
      */
     public canHit(e: PhysicalEntity) : boolean
     {
-        const isOwner = this._ownerId === e.name
-        const isProtectedFriend = this.team === e.team && this.friendlyFire === false
+        const isOwner = this._launch.owner.name === e.name
+        const isProtectedFriend = this.team === e.team && this._template.friendlyFire === false
         return !isOwner && !isProtectedFriend && !this.piercedEnemyIds.includes(e.name)
     }
 
@@ -117,9 +97,9 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
             else if(glancesOff(met.angle))
                 ParticleHelpers.spark(this.scene, center.x, center.y, met.along)
         }
-        if(this.pierces === false)
+        if(this._template.pierces === false)
             this.kill()
-        else if(this.pierceHitsContinuously === false)
+        else if(this._template.pierceHitsContinuously === false)
             this.piercedEnemyIds.push(e.name)
     }
 
@@ -142,39 +122,23 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
 
 export abstract class ProjectileTemplate
 {
-    public abstract spriteKey
-    public abstract velocity 
-    public abstract damage
-    public abstract friendlyFire
-    public abstract ignoresShields
-    public abstract ignoresHull
-    public abstract range
-    public abstract pierces
-    public abstract pierceHitsContinuously
-    public abstract innerRotationSpeed
-    public abstract size
+    public abstract spriteKey: string
+    /**
+     * At the launch.
+     */
+    public abstract velocity: number
+    public abstract damage: Damage
+    public abstract friendlyFire: boolean
+    public abstract ignoresShields: boolean
+    public abstract ignoresHull: boolean
+    public abstract range: number
+    public abstract pierces: boolean
+    public abstract pierceHitsContinuously: boolean
+    public abstract innerRotationSpeed: number
+    public abstract size: Phaser.Math.Vector2
 
-    public instantiate(scene: Phaser.Scene, x: number, y: number, team: Teams, angle: number, colliderFunc: AddProjectileFunc, ownerId: string, providerCollection: IProviderCollection, currentTime: number)
+    public instantiate(scene: Phaser.Scene, launch: Launch) : Projectile
     {
-        return new Projectile(
-            scene,
-            new InitialPosition(x, y, angle, this.velocity),
-            this.spriteKey, 
-            team, 
-            this.damage, 
-            colliderFunc,
-            this.friendlyFire, 
-            this.ignoresShields, 
-            this.ignoresHull,
-            this.range,
-            this.pierces,
-            this.pierceHitsContinuously,
-            ownerId,
-            this.innerRotationSpeed,
-            this.size,
-            providerCollection,
-            currentTime
-            )        
+        return new Projectile(scene, this, launch)
     }
 }
-

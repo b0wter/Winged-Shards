@@ -97,7 +97,7 @@ const setUpTargets = game => game.page.evaluate(async () => {
         e.shields = 0
         toughen(e)
     })
-    window.shoot = (x, y, angle) => LightLaser.instantiate(r, x, y, player.team, angle, r.colliders.addPlayerProjectileFunc, player.name, r.playerProviderCollection, r.time.now)
+    window.shoot = (x, y, angle) => LightLaser.instantiate(r, { position: { x, y }, direction: angle, owner: player, providers: r.playerProviderCollection, colliderFunc: r.colliders.addPlayerProjectileFunc })
     window.lost = () => targets.map(e => { const lost = hullLost(e); setHull(e); return Math.round(lost) })
 })
 
