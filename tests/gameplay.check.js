@@ -34,6 +34,14 @@ AllPrefits.forEach(p => assert.strictEqual(p.instantiate().allEquipment.length, 
 const state = new PlayerState(b)
 assert.deepStrictEqual([state.shield.current, state.shield.max, state.heat.current, state.heat.max], [200, 200, 0, b.maxHeat])
 
+// F-04 R7 and R8: the sides start full, and equipment with more hull raises the maximum of all of them by the same percentage.
+const maximums = () => Object.values(state.hull).map(pool => pool.max)
+assert.deepStrictEqual(Object.values(state.hull).map(pool => pool.current), maximums())
+const before = maximums(), [hardpoint] = b.hardpoints
+const armour = Object.create(hardpoint.equipment.equipment, { maxStatusChange: { value: { shield: 0, hull: before[0] / 10, structure: 0, heat: 0, speed: 0 } } })
+hardpoint.equipment = { kind: 'equipment', equipment: armour }
+maximums().forEach((max, i) => assert(Math.abs(max - before[i] * 1.1) < 1e-9, `${max} instead of ${before[i] * 1.1}`))
+
 // Enemy at the origin that prefers 300 to 400 px. `wall` blocks every way, `sees` is the line of sight.
 function compute(ai, players, { sees = true, edges = () => sees, wall = false } = {}) {
     const enemy = { x: 0, y: 0, width: 64, angle: 0, maxVelocity: 175, equipment: [{}], get point() { return new Point(0, 0) }, seesPointFromAllEdges: edges }

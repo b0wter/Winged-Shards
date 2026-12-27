@@ -19,18 +19,17 @@ For attackers it is the mirror image: **which side do we open, and do we all aim
 
 ## What exists
 
-The state of the code before step 1b.
+The state of the code after step 1. In the rest of this file, "today" means the game before F-04: one pool for the hull and double damage in the rear.
 
-| Today | Source |
+| Now | Source |
 | --- | --- |
 | Damage goes shield, hull on the side that is hit, structure. What one layer does not absorb hits the next one in the same hit | `takeHit` in `src/rules/damage.ts` |
-| All four sides share one pool of hull points, so it does not matter yet which of them is hit, except for the rear | `src/entities/Player.ts` (`PlayerState`), `src/entities/templates/Enemies.ts` |
+| Every side of every player tank and enemy has its own points. A hit does the same damage on all of them | the values: `hull` in `src/entities/templates/Tanks.ts` and `Enemies.ts` |
 | The edge of the hit area that a shot enters makes a hit a front, left, right or rear hit (R1) | `contact` in `src/rules/shots.ts` |
-| A rear hit does double damage to hull and structure. Front and side are the same | `takeHit` in `src/rules/damage.ts` |
 | Structure damage to a player's tank can destroy one piece of equipment. The chance is the structure lost by the hit / maximum, and every piece is as likely as the others | `takeDamage` in `src/entities/Player.ts` |
-| Shield, hull, structure and heat of a player survive a room change. Enemies keep theirs because rooms that the team has left only sleep | `PlayerState` in `src/entities/Player.ts` |
-| Equipment can raise the maximum of the hull, but none does. None can repair it (R8) | `hull` in `src/entities/Tank.ts`, `src/entities/StatusChanges.ts` |
-| The bars show the hull as one bar (300 x 24 px). At the tank, only the orange bar at the rear says something about sides | `src/interface/PlayerPlate.ts`, `_rearBar` in `src/entities/PhysicalEntity.ts` |
+| Shield, all four sides, structure and heat of a player survive a room change. Enemies keep theirs because rooms that the team has left only sleep | `PlayerState` in `src/entities/Player.ts` |
+| Equipment can raise the maximum of all sides, but none does. None can repair them (R8) | `hullPoints` in `src/rules/damage.ts`, `src/entities/StatusChanges.ts` |
+| The bars show one hull bar (300 x 24 px) with the side that has the lowest share. At the tank, only the orange bar at the rear says something about sides. It flashes for hits in the rear, with a burst | `src/interface/PlayerPlate.ts`, `_rearBar` in `src/entities/PhysicalEntity.ts` |
 
 ## Rules
 
@@ -166,20 +165,11 @@ The block of 300 x 78 px keeps its size and place, so heat, abilities and weapon
 
 ## What changes in F-01 and F-02
 
-To be noted there when F-04 is built:
+The rules and the damage are noted there since step 1. Still to be noted, with step 3:
 
 | Rule or criterion | Change |
 | --- | --- |
-| F-01 R10 and its criterion, the sentence about sides in R16 | replaced by R1 here: the edge decides (from step 0 on), and left and right are told apart (from step 1 on) |
-| F-01 R11 | dropped, also the doubled chance to lose equipment. The rear is weak because it has few points (R2 here). In its example the rear loses 10.6 instead of 21.1 |
-| F-01 R12 | only the factor of 0.33 is left. A hit of a teammate takes as many points from the rear as from the front, but the rear has far fewer. The number of bullets stays |
-| F-01, criteria for R11 and R12 | 20 energy at 5 shield take 10.6 points from the rear, as from the front (before: 21.1). A teammate's bullet takes 6.2 (before: 12.4) |
-| F-01, run or reverse | damage per distance is no longer factor / speed. For a Broadsword without a shield, running costs 202 / 80 = 2.5 of what facing costs, reversing 1.7. So backing off stays the answer for bare armour |
-| F-01, rear arc, rear factor and tables for the rear | replaced by the values and tables above |
 | F-01, feedback and its criterion | the rear bar moves onto the picture and no longer flashes, the burst only for hits on the structure |
-| F-01, playtest questions | instead of the rear arc and factor, turn the points of the rear |
-| F-02, criterion for F-01 R12 | 6.2 instead of 12.4 in the rear |
-| F-02, "Why enemies keep their target" | Multi Laser from behind 5.0 s instead of 6.9 |
 
 ## Out of scope
 
@@ -205,7 +195,7 @@ Foundation lane, four steps that each leave the game playable:
 
 A "bolt" is a shot of the light laser (20 energy), a "bullet" one of the autocannon (15 physical). If nothing else is said, the target has no shield, full points and its hull at 0 degrees. Points may deviate by 0.1.
 
-For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 34 px) with its hull at 0 degrees, so the edges are 23.5 px in front of and behind the centre and 21.5 px beside it. Angles are the direction of flight, 0 is to the right, 90 is down. Everything gives the same if it is turned together with the hull to 30, 90, 170 and -100 degrees. In step 0, left and right are both "side".
+For the rule checks of R1: a bolt (9 px thick) and a standing Broadsword (38 x 34 px) with its hull at 0 degrees, so the edges are 23.5 px in front of and behind the centre and 21.5 px beside it. Angles are the direction of flight, 0 is to the right, 90 is down. Everything gives the same if it is turned together with the hull to 30, 90, 170 and -100 degrees.
 
 - [ ] R1, at the centre: shots flying at 0, 42 and -42 degrees hit the rear, at 43, 90 and 137 the left, at -43, -90 and -137 the right, at 138, -138 and 180 the front. At a light fighter (22 x 36 px), 55 is still the rear and 56 the left.
 - [ ] R1, flat hits: a shot flying at 170 degrees that crosses the left edge 10 px behind the front corner hits the left. One at the same angle that crosses the front edge 10 px beside that corner hits the front.

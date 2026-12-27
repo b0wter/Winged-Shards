@@ -5,8 +5,6 @@ export type Explosion = number
 
 /** Players take less damage from each other than from enemies. */
 export const FriendlyFireFactor = 0.33
-/** Hull and structure lose this much more from hits in the rear. */
-const RearFactor = 2
 
 /** Left and right are as seen from the tank. */
 export type HitSide = 'front' | 'left' | 'right' | 'rear'
@@ -68,28 +66,37 @@ export interface HitPoints
 }
 
 /**
- * Returns what a hit leaves of the hit points. What the shield does not absorb hits the hull on that side, and the rest of that the structure.
- * The shield protects all round, hull and structure are weaker in the rear (F-01 R11).
+ * Returns what a hit leaves of the hit points. What the shield does not absorb hits the hull on that side, and the rest of that the structure
+ * (F-04 R2, R3, R5).
  */
 export function takeHit(points: HitPoints, damage: Damage, side: HitSide) : HitPoints
 {
-    const factor = side === 'rear' ? RearFactor : 1
-    const [shield, behindShield] = absorb(points.shield, damage, ToShield, 1)
-    const [hull, behindHull] = absorb(points.hull[side], behindShield, ToHull, factor)
-    const [structure] = absorb(points.structure, behindHull, ToStructure, factor)
+    const [shield, behindShield] = absorb(points.shield, damage, ToShield)
+    const [hull, behindHull] = absorb(points.hull[side], behindShield, ToHull)
+    const [structure] = absorb(points.structure, behindHull, ToStructure)
     return { shield, hull: { ...points.hull, [side]: hull }, structure }
+}
+
+/**
+ * The maximum of each side with the equipment (F-04 R8).
+ * @param bonus Points for the front, which must have some of its own. The other sides grow by the same percentage.
+ */
+export function hullPoints(hull: Sides<number>, bonus: number) : Sides<number>
+{
+    const factor = (hull.front + bonus) / hull.front
+    return eachSide(side => hull[side] * factor)
 }
 
 /**
  * Lets a single layer take the damage. Returns what is left of the layer and of the damage.
  */
-function absorb(hitpoints: number, damage: Damage, multipliers: Multipliers, factor: number) : [number, Damage]
+function absorb(hitpoints: number, damage: Damage, multipliers: Multipliers) : [number, Damage]
 {
     //TODO: Check order! Should it be the same for every hitpoint type?
-    const [afterEnergy, energy] = absorbType(hitpoints, damage.energy, multipliers.energy * factor)
-    const [afterHeat, heat] = absorbType(afterEnergy, damage.heat, multipliers.heat * factor)
-    const [afterExplosion, explosion] = absorbType(afterHeat, damage.explosion, multipliers.explosion * factor)
-    const [afterPhysical, physical] = absorbType(afterExplosion, damage.physical, multipliers.physical * factor)
+    const [afterEnergy, energy] = absorbType(hitpoints, damage.energy, multipliers.energy)
+    const [afterHeat, heat] = absorbType(afterEnergy, damage.heat, multipliers.heat)
+    const [afterExplosion, explosion] = absorbType(afterHeat, damage.explosion, multipliers.explosion)
+    const [afterPhysical, physical] = absorbType(afterExplosion, damage.physical, multipliers.physical)
     return [afterPhysical, new Damage(physical, energy, explosion, heat)]
 }
 

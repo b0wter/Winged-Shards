@@ -9,14 +9,14 @@ import InitialPosition from '~/utilities/InitialPosition'
 import { ScenePlayerProvider, IPlayerProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { HitArea } from '~/rules/shots'
-import { eachSide } from '~/rules/damage'
+import { Sides, eachSide } from '~/rules/damage'
 
 export abstract class EnemyTemplate
 {
     public readonly abstract name: string
     public readonly abstract spriteKey 
     public readonly abstract shield
-    public readonly abstract hull
+    public readonly abstract hull: Sides<number>
     public readonly abstract structure
     /**
      * What shots have to touch. Smaller than the picture, so that hardly any shot hits without touching it.
@@ -35,12 +35,11 @@ export abstract class EnemyTemplate
     public instatiate(scene: GameplayScene, position: InitialPosition, colliderFunc: AddEntityFunc, bulletsColliderFunc: AddProjectileFunc, providerCollection: IProviderCollection)
     {
         const equipment = this.equipment.map(e => e())
-        const hull = new ClampedNumber(this.hull)
         return new Enemy(scene, 
                          position, 
                          this.spriteKey, 
                          new ClampedNumber(this.shield), 
-                         eachSide(() => hull), 
+                         eachSide(side => new ClampedNumber(this.hull[side])), 
                          new ClampedNumber(this.structure), 
                          new ClampedNumber(this.maxHeat, 0, 0), 
                          this.hitArea, 
@@ -60,7 +59,7 @@ export class LightFighter extends EnemyTemplate {
     name = "light_fighter"
     spriteKey = "spaceship_02"
     shield = 40
-    hull = 20
+    hull = { front: 20, left: 15, right: 15, rear: 10 }
     structure = 10
     hitArea = { length: 22, width: 36 }
     maxVelocity = 175
@@ -78,7 +77,7 @@ export class Bulwark extends EnemyTemplate {
     name = "bulwark"
     spriteKey = "spaceship_01"
     shield = 0
-    hull = 450
+    hull = { front: 450, left: 300, right: 300, rear: 160 }
     structure = 100
     hitArea = { length: 30, width: 30 }
     maxVelocity = 60

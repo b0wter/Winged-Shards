@@ -459,7 +459,7 @@ test('bullets of a second player take a third of the hull damage', rule, async (
             mate.setAngle(0)
             window.damage = []
             const { takeDamage } = Object.getPrototypeOf(player)
-            player.takeDamage = function(...args) { const dealt = takeDamage.apply(this, args); damage.push(dealt.hullDamage); return dealt }
+            player.takeDamage = function(...args) { const dealt = takeDamage.apply(this, args); damage.push([dealt.side, dealt.hullDamage]); return dealt }
         }, angle)
         await game.pads.button(0, 'LT', 1)
         await game.run(100)
@@ -468,9 +468,11 @@ test('bullets of a second player take a third of the hull damage', rule, async (
         await game.run(4000)
         return game.page.evaluate(() => damage[0])
     }
-    const [front, rear] = [await lost(180), await lost(0)]
-    expect(rear / front).toBeCloseTo(2, 5)
-    expect(front).toBeCloseTo(15 * 0.33 * 1.25, 5)
+    for(const [angle, expected] of [[180, 'front'], [0, 'rear']]) {
+        const [side, points] = await lost(angle)
+        expect(side).toBe(expected)
+        expect(points).toBeCloseTo(15 * 0.33 * 1.25, 5)
+    }
 })
 
 test('two players drive from the first room into the second', async ({ game }) => {

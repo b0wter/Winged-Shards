@@ -280,9 +280,6 @@ export const TeamKey = "team"
 export class PlayerState
 {
     public readonly shield: ClampedNumber
-    /**
-     * Until the sides get points of their own (F-04, step 1b), all four are the same pool.
-     */
     public readonly hull: Sides<ClampedNumber>
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
@@ -302,11 +299,10 @@ export class PlayerState
     constructor(public readonly tank: Tank)
     {
         this.shield = new ClampedNumber(tank.shield)
-        const hull = new ClampedNumber(tank.hull)
-        this.hull = eachSide(() => hull)
+        this.hull = eachSide(side => new ClampedNumber(tank.hull[side]))
         this.structure = new ClampedNumber(tank.structure)
         this.heat = new ClampedNumber(tank.maxHeat, 0, 0)
-        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
+        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; eachSide(side => this.hull[side].max = t.hull[side]); this.structure.max = t.structure; this.heat.max = t.maxHeat })
 
         const barrier = tank.barrierGenerator
         if(barrier) {

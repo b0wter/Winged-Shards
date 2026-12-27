@@ -25,31 +25,39 @@ async function setUp(game) {
     })
 }
 
-/** Hull that a tank loses from one projectile. `target` is the name of a variable in the page. */
-async function hullLost(game, projectile, flight, options = {}) {
+/** What each side of the Bulwark loses from one projectile. */
+async function sidesLost(game, projectile, flight, options = {}) {
     await game.page.evaluate(([projectile, flight, options]) => {
         toughen(bulwark)
         shoot(projectile, bulwark, flight, options)
     }, [projectile, flight, options])
     await game.run(options.time ?? 700)
-    return game.page.evaluate(() => hullLost(bulwark))
+    return game.page.evaluate(() => sidesLost(bulwark))
 }
 
-test('every kind of projectile does double damage in the rear', rule, async ({ game }) => {
+/** Expects that a hit has only taken points from the given side. */
+function expectOnly(lost, side, points, what) {
+    for(const name of ['front', 'left', 'right', 'rear'])
+        expect(lost[name], `${what ?? 'a hit'}: ${name}`).toBeCloseTo(name === side ? points : 0, 5)
+}
+
+test('every kind of projectile does the same damage on every side, and only there', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     const front = {}
     for(const projectile of ['LightLaser', 'LightLaserShotgun', 'Bullet', 'MediumBullet', 'FusionGun', 'SmallMissile', 'SmallDummyMissile']) {
-        front[projectile] = await hullLost(game, projectile, 180)
-        expect(front[projectile], projectile).toBeGreaterThan(0)
-        expect(await hullLost(game, projectile, 90), `${projectile} from the side`).toBeCloseTo(front[projectile], 5)
-        expect(await hullLost(game, projectile, 0), `${projectile} from behind`).toBeCloseTo(front[projectile] * 2, 5)
+        const lost = await sidesLost(game, projectile, 180)
+        front[projectile] = lost.front
+        expect(lost.front, projectile).toBeGreaterThan(0)
+        // The hull faces right, so left is at the top of the screen.
+        for(const [side, flight] of [['front', 180], ['left', 90], ['right', -90], ['rear', 0]])
+            expectOnly(side === 'front' ? lost : await sidesLost(game, projectile, flight), side, front[projectile], `${projectile} at ${flight}`)
     }
     // The image of the fusion shot spins, only its flight counts: here it has turned by more than 30 degrees.
-    expect(await hullLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'spinning image').toBeCloseTo(front.FusionGun * 2, 5)
+    expectOnly(await sidesLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'rear', front.FusionGun, 'spinning image')
     // Fired towards the side, the missile curves into the rear.
     await game.page.evaluate(() => place(bulwark, 1100, 650))
-    expect(await hullLost(game, 'SmallMissile', 55, { from: [400, 300], time: 3000 }), 'curved flight').toBeCloseTo(front.SmallMissile * 2, 5)
+    expectOnly(await sidesLost(game, 'SmallMissile', 55, { from: [400, 300], time: 3000 }), 'rear', front.SmallMissile, 'curved flight')
 })
 
 test('the direction of the hull decides which side is hit', rule, async ({ game }) => {
@@ -57,10 +65,8 @@ test('the direction of the hull decides which side is hit', rule, async ({ game 
     await setUp(game)
     await game.page.evaluate(() => bulwark.setAngle(170))
     // Every angle is checked in tests/shots.check.js.
-    const [rear, side, front] = [await hullLost(game, 'LightLaser', 200), await hullLost(game, 'LightLaser', 260), await hullLost(game, 'LightLaser', -10)]
-    expect(front).toBeGreaterThan(0)
-    expect(side).toBeCloseTo(front, 5)
-    expect(rear).toBeCloseTo(front * 2, 5)
+    for(const [side, flight] of [['rear', 200], ['left', 260], ['right', 80], ['front', -10]])
+        expectOnly(await sidesLost(game, 'LightLaser', flight), side, 13.2, `at ${flight}`)
 })
 
 test('the edge that a shot enters decides the side, not its direction', rule, async ({ game }) => {
@@ -76,14 +82,14 @@ test('the edge that a shot enters decides the side, not its direction', rule, as
             shoot('LightLaser', player, flight, { by: 'enemies', from })
         }, [flight, ahead, beside])
         await game.run(700)
-        return game.page.evaluate(() => hullLost(room().players[0]))
+        return game.page.evaluate(() => sidesLost(room().players[0]))
     }
-    expect(await lost(30, 0, -21.5), 'from behind at an angle, through the edge on the left').toBeCloseTo(13.2, 5)
-    expect(await lost(-30, 0, 21.5), 'the same on the right').toBeCloseTo(13.2, 5)
-    expect(await lost(60, -23.5, 10), 'from the side at an angle, through the rear edge').toBeCloseTo(26.4, 5)
+    expectOnly(await lost(30, 0, -21.5), 'left', 13.2, 'from behind at an angle, through the edge on the left')
+    expectOnly(await lost(-30, 0, 21.5), 'right', 13.2, 'the same on the right')
+    expectOnly(await lost(60, -23.5, 10), 'rear', 13.2, 'from the side at an angle, through the rear edge')
 })
 
-test('players are weak in the rear as well, the shield and the turret do not matter', rule, async ({ game }) => {
+test('the shield protects all sides of a player alike, the turret does not matter', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     const lost = async (flight, shield) => {
@@ -91,22 +97,20 @@ test('players are weak in the rear as well, the shield and the turret do not mat
             const [player] = room().players
             player.shieldValue.max = 100
             player.shields = shield
-            setHull(player, 100)
+            setHull(player)
             player.setAngle(0)
             shoot('LightLaser', player, flight, { by: 'enemies' })
         }, [flight, shield])
         await game.run(700)
-        return game.page.evaluate(() => { const [p] = room().players; return { hull: hullOf(p), shield: p.shields } })
+        return game.page.evaluate(() => { const [p] = room().players; return { hull: sidesLost(p), shield: p.shields, structure: p.structure } })
     }
     // The turret looks back.
     await game.aim(300, 200)
     await game.run(2000)
-    const front = await lost(180, 5), side = await lost(90, 5), rear = await lost(0, 5)
-    expect(front.hull).toBeCloseTo(89.44, 2)
-    expect(side.hull).toBeCloseTo(89.44, 2)
-    expect(rear.hull).toBeCloseTo(78.88, 2)
-    for(const flight of [0, 90, 180])
-        expect(await lost(flight, 100), `absorbed at ${flight}`).toEqual({ hull: 100, shield: 75 })
+    for(const [side, flight] of [['front', 180], ['left', 90], ['right', -90], ['rear', 0]]) {
+        expectOnly((await lost(flight, 5)).hull, side, 10.56, `5 shield, at ${flight}`)
+        expect(await lost(flight, 100), `absorbed at ${flight}`).toEqual({ hull: { front: 0, left: 0, right: 0, rear: 0 }, shield: 75, structure: 50 })
+    }
 })
 
 /** Fires bullets of a teammate or, at the Bulwark, of a player. Returns how many destroy the tank, and what the first one takes from the hull. */
@@ -143,14 +147,15 @@ async function quarterTurn(game, enemy, distance) {
     return game.page.evaluate(name => ({ turned, distance: Math.hypot(window[name].x - room().players[0].x, window[name].y - room().players[0].y) }), enemy)
 }
 
-test('hits by teammates count in the rear and destroy a tank', rule, async ({ game }) => {
+test('bullets of a teammate destroy a tank, soonest from behind', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     await game.page.evaluate(() => { window.teammate = addTeammate('Broadsword', 1300, 300, 0) })
-    const front = await bulletsToDestroy(game, 'teammate', 180), rear = await bulletsToDestroy(game, 'teammate', 0)
-    expect([front.bullets, rear.bullets]).toEqual([27, 14])
-    expect(front.first).toBeCloseTo(15 * 0.33 * 1.25, 5)
-    expect(rear.first).toBeCloseTo(front.first * 2, 5)
+    for(const [flight, expected] of [[180, 27], [90, 23], [0, 14]]) {
+        const { bullets, first } = await bulletsToDestroy(game, 'teammate', flight)
+        expect(bullets, `at ${flight}`).toBe(expected)
+        expect(first).toBeCloseTo(15 * 0.33 * 1.25, 5)
+    }
 })
 
 test('only a hit that hurts the rear flashes the bar and shows a burst', async ({ game }) => {
@@ -220,7 +225,7 @@ test('the flash ends after a room change, and the last hit still shows its burst
     const destroyed = await game.page.evaluate(() => {
         place(room().players[0], 700, 200)
         setHull(bulwark, 0)
-        bulwark.structure = 30
+        bulwark.structure = 20
         shoot('LightLaser', bulwark, 0)
         const add = room().add, particles = add.particles
         window.tints = []
@@ -241,8 +246,8 @@ test('the Bulwark is sturdy, turns slowly and does not back off', rule, async ({
         return { x: e.x, y: e.y, angle: Math.abs(e.angle), shield: e.shields, structure: e.structure, glow: e._shieldGlow.alpha }
     })).toEqual({ x: 1184, y: 512, angle: 180, shield: 0, structure: 100, glow: 0 })
     await setUp(game)
-    const front = await bulletsToDestroy(game, 'bulwark', 180), rear = await bulletsToDestroy(game, 'bulwark', 0)
-    expect([front.bullets, rear.bullets]).toEqual([31, 16])
+    for(const [flight, expected] of [[180, 31], [-90, 23], [0, 16]])
+        expect((await bulletsToDestroy(game, 'bulwark', flight)).bullets, `at ${flight}`).toBe(expected)
 
     // 90 degrees in 3 s towards a player who is too close for a light fighter.
     await game.page.evaluate(() => { delete bulwark._ai.compute })

@@ -12,6 +12,7 @@ import HullBar from './HullBar';
 import HeatBar from './HeatBar';
 import StatusBar from './StatusBar';
 import { PlayerState } from '~/entities/Player';
+import { Sides, eachSide } from '~/rules/damage';
 import { TriggeredEquipment, EquipmentCooldownChangedCallback } from '~/entities/TriggeredEquipment';
 import CooldownBar from './CooldownBar';
 import MiniCooldownBar from './MiniCooldownBar';
@@ -48,15 +49,15 @@ export default class PlayerPlate
 
     constructor(scene: Phaser.Scene, x: number, y: number, state: PlayerState, color: number)
     {
-        const { shield, hull: { front: hull }, structure, heat, indexedEquipment, barrier } = state
+        const { shield, hull, structure, heat, indexedEquipment, barrier } = state
         const existing = scene.children.length
         this.shieldBar      = new ShieldBar     (scene, x, y, 300, shield.min, shield.max, shield.current)
-        this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.min, hull.max, hull.current)
+        this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.front.min, hull.front.max, hull.front.current)
         this.structureBar   = new StructureBar  (scene, x, this.hullBar.y + PlayerPlate.VerticalMargin + this.hullBar.height, this.shieldBar.width, structure.min, structure.max, structure.current)
         this.heatBar        = new HeatBar       (scene, this.shieldBar.x + PlayerPlate.HorizontalMargin + this.shieldBar.width, y, this.shieldBar.height + this.hullBar.height + this.structureBar.height + 2 * PlayerPlate.VerticalMargin, heat.min, heat.max, heat.current)
 
         this.showChanges(shield, this.shieldBar)
-        this.showChanges(hull, this.hullBar)
+        eachSide(side => hull[side].addChangeListener(() => this.showWeakestSide(hull)))
         this.showChanges(structure, this.structureBar)
         this.showChanges(heat, this.heatBar)
 
@@ -144,6 +145,17 @@ export default class PlayerPlate
     {
         const bar = new MiniCooldownBar(scene, x, y, e) //, index, 0)//height)
         return bar
+    }
+
+    /**
+     * Until every side has a field of its own (F-04, step 2), the bar shows the one with the lowest share.
+     */
+    private showWeakestSide(hull: Sides<ClampedNumber>)
+    {
+        const { max, current } = Object.values(hull).reduce((a, b) => b.percentage < a.percentage ? b : a)
+        this.hullBar.max = max
+        this.hullBar.current = current
+        this.hullBar.draw()
     }
 
     private showChanges(value: ClampedNumber, bar: StatusBar)

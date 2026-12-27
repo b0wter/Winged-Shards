@@ -34,7 +34,6 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 - **Supply stops**: places where tanks can rearm.
 - **Shields per side**: shields with directions, like the hull in F-04. Wanted by the user, no date.
-- **Glancing hits**: a shot that meets the hull at a flat angle bounces off or does less damage, because sloped armour is more effective. Wanted by the user, no date.
 - **Enemies that aim ahead**: enemies aim at the current position of their target. At 350 px, 27 px/s across the line of fire avoid every bolt (before the smaller hit areas 42 to 50 px/s), and every tank reaches that. Armour per side only matters if enemies hit, so this is the first candidate after F-04 (the user wants F-04 first).
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
@@ -44,6 +43,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **27 Dec 2026, flat hits do less damage**: "just to try it", the damage of a hit is multiplied by the sine of the angle between shot and edge: 100 % at a right angle, 0 % if it flew along the edge. No chance involved. Replaces "glancing hits" below, and becomes part of F-04 as a step of its own after the points per side. (F-04)
 - **27 Dec 2026, side of a hit**: the side that is actually hit takes the damage, so the edge of the hit area that a shot enters decides, not its direction. (F-04 R1, F-01 R10)
 - **27 Dec 2026, glancing hits, more precise**: hits at a flat angle might bounce off without damage or do less, because sloped armour is more effective. Still not part of F-04. (no feature yet)
 - **27 Dec 2026, armour per side**: build it as planned, before enemies that aim ahead: four strokes around every tank, a plan of the tank with four numbers in the bars, a broken side only exposes the structure. (F-04)
@@ -60,7 +60,7 @@ Newest first. One entry per decision by the user, with the features it affects.
 - **27 Dec 2026, hit area is a rectangle**: instead of a circle, every tank and enemy gets a rectangle that turns with the hull and is never larger than the picture. Pixel perfect would be the ideal, but is probably too expensive for now (measured later: affordable, not decided). Replaces the round hit area. (F-01 R16, F-02, F-03)
 - **27 Dec 2026, body for driving**: square collision shapes that fit the tanks, no circles. Assumed by the designer: one square of 44 px for all that does not turn, and a contact distance of 48 px. (F-01 R17, R8)
 - **27 Dec 2026, points per side**: front, left, right and rear each have their own points, set per tank. The front keeps the points of today, so a tank has more in total. (F-04)
-- **27 Dec 2026, same damage from all sides**: no doubled damage any more, neither for hull nor structure. Different points per side take its place. Replaces "friendly fire in the rear" below. Applies as soon as F-04 is built. (F-04, F-01 R11 and R12)
+- **27 Dec 2026, same damage from all sides**: no doubled damage any more, neither for hull nor structure. Different points per side take its place. Replaces "friendly fire in the rear" below. Built with step 1 of F-04. (F-04, F-01 R11 and R12)
 - **27 Dec 2026, barrier**: the Bumblebee carries it and can fire meanwhile, "yes for now". (F-03)
 - **27 Dec 2026, room 6 to room 1**: stays without a way back for now.
 - **27 Dec 2026, hit area**: shots that visibly miss must not hit: "I'd rather have a few hits not register than too many". Every tank and enemy gets a round hit area no larger than its picture, separate from the body for driving. The radii are placeholders. (F-01 R16, F-02 to F-04)

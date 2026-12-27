@@ -17,6 +17,16 @@ test('one set of bars serves all rooms, redraws only what changes and ends with 
     })
     expect(redrawn).toEqual(['HudScene ShieldBar', 'HudScene HullBar', 'HudScene StructureBar', 'HudScene HeatBar'])
 
+    // Until the bars show every side, the hull bar shows the one with the lowest share. The rear of a Broadsword has 20 points.
+    const hullBar = points => game.page.evaluate(points => {
+        setHull(room().players[0], points)
+        return game.scene.getScene('HudScene').plates[0].hullBar.text.text.trim()
+    }, points)
+    expect(await hullBar()).toBe('100 / 100')
+    expect(await hullBar({ front: 60, left: 75, right: 75, rear: 15 })).toBe('60 / 100')
+    expect(await hullBar({ front: 60, left: 75, right: 75, rear: 5 })).toBe('5 / 20')
+    expect(await hullBar({ front: 60, left: 0, right: 75, rear: 5 })).toBe('0 / 75')
+
     await game.page.evaluate(() => room().players[0].kill())
     await game.runUntilActive('DefeatScene')
     await game.run(100)

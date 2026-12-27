@@ -107,14 +107,14 @@ All values are hypotheses.
 
 **Aiming.** The hit area of an enemy is a rectangle that turns with it (F-01 R16). With half a bolt added, an enemy that shows its front leaves 3 to 4 degrees to each side at 350 px and about 6 degrees at 200 px. A light fighter seen from the side leaves only 2.5 and 4.5 degrees. For a thumb that is tight, but should be possible. So there still is no aim assist, the playtest decides.
 
-**Why enemies keep their target.** If they always took the nearest player, whoever tries to get behind them would get their attention on the way. With "half the distance", a Bulwark fighting player 1 at 350 px ignores player 2 down to 175 px. That gives a clear role to both, and the reward is large (F-01, Bulwark):
+**Why enemies keep their target.** If they always took the nearest player, whoever tries to get behind them would get their attention on the way. With "half the distance", a Bulwark fighting player 1 at 350 px ignores player 2 down to 175 px. That gives a clear role to both, and the reward is large (F-04, How long a fight lasts):
 
 | Weapon | From the front | From behind |
 | --- | --- | --- |
 | Heavy autocannon | 6.4 s | 0.5 s |
-| Multi Laser | 20 s | 6.9 s |
+| Multi Laser | 20 s | 5.0 s |
 
-**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. The rear arc begins at 135 degrees: there, 200 px from the enemy, player 2 is 141 px beside that line. So there is a safe spot, and it has to be driven to. With F-04 R1, it gets closer to that line: from 200 px, one salvo at the centre of a Bulwark is only enough within 31 degrees of straight behind, so at most 104 px beside the line.
+**The risk that balances it.** Exactly behind the enemy, player 2 stands in player 1's line of fire, and 27 bullets in the front or 14 in the rear destroy a Broadsword. From 200 px, one salvo at the centre of a Bulwark is only enough within 31 degrees of straight behind (F-04 R1), so at most 104 px beside that line. So there is a safe spot, but it is close to the line and has to be driven to.
 
 **Difficulty.** Two or three players meet the same enemies as one. The rooms get easier, which is accepted: rooms and enemies are test material.
 
@@ -174,7 +174,7 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 - [ ] R20, held triggers: player 1 (Broadsword) holds both mouse buttons, player 2 (Claymore) RT, LT and the left stick up, while the room changes to room 2. Held for 8 s more (longer than any cooldown), neither fires, nobody loses a point, and player 2's tank drives. After letting go and pressing again, both fire. The same on returning to room 1. A key of a trigger group that is held and keeps sending repeated `keydown` events triggers nothing.
 - [ ] R20, running salvo: a heavy autocannon triggered 0.2 s before the room change, and one triggered in the very frame of the change, fire nothing more: not in the new room, and not within 3 s after returning.
 - [ ] R17: player 2 is destroyed in room 2. Room 3, and room 1 on return, contain only player 1's tank. Player 2's bars are dimmed in all of them. When player 1 is destroyed too, the defeat screen follows. The same works with player 1 destroyed first.
-- [ ] F-01 R12 with a real second player: a bullet takes 6.2 hull from an unshielded teammate in the front and 12.4 in the rear.
+- [ ] F-01 R12 with a real second player: a bullet takes 6.2 points from the side of an unshielded teammate that it hits, in the rear as in the front.
 - [ ] The bars of three players do not overlap and stay on the screen, also with weapons shown as destroyed.
 - [ ] Two players, one of them on a simulated gamepad, play from room 1 to room 2 without errors in the browser.
 
