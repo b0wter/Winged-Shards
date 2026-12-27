@@ -4,9 +4,9 @@ import PhysicalEntity from '~/entities/PhysicalEntity'
 import { Projectile } from '~/entities/Projectile'
 import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
-import { FriendlyFireFactor, HitSide } from '~/rules/damage'
+import { FriendlyFireFactor, angleFactor } from '~/rules/damage'
 import { Vector } from '~/rules/movement'
-import { Path, contact, crossing } from '~/rules/shots'
+import { Contact, Path, contact, crossing } from '~/rules/shots'
 
 interface Meeting
 {
@@ -19,7 +19,7 @@ interface Meeting
      * The tank that the shot touches, or the carrier of the barrier that it crosses.
      */
     readonly tank: PhysicalEntity
-    readonly met: HitSide | BarrierLine
+    readonly met: Contact | BarrierLine
 }
 
 /**
@@ -57,7 +57,7 @@ export default class RoomShots
             {
                 const hit = contact(path, tankPath, tank.angle, tank.hitArea, thickness)
                 if(hit !== undefined)
-                    meetings.push({ at: hit.at, shot, tank, met: hit.side })
+                    meetings.push({ at: hit.at, shot, tank, met: hit })
             }
             for(const { tank, barrier, before, after } of barriers)
             {
@@ -80,7 +80,7 @@ export default class RoomShots
                     met.stop(shot, damageFactor, pointAt(pathOf(shot), at))
             }
             else if(shot.canHit(tank))
-                shot.hit(tank, met, damageFactor)
+                shot.hit(tank, met.side, damageFactor * angleFactor(met.angle))
         }
     }
 }

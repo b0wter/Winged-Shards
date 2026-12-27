@@ -20,7 +20,7 @@ One type carries the whole feature: `Sides<T>`, one value for each of the four s
 
 ```ts
 // shots.ts
-export interface Contact { readonly at: number; readonly side: HitSide }
+export interface Contact { readonly at: number; readonly side: HitSide; readonly angle: number }    // angle to the edge, 90 is straight
 export function contact(shot: Path, tank: Path, angle: number, area: HitArea, thickness: number): Contact | undefined    // R1
 
 // damage.ts
@@ -29,6 +29,7 @@ export type Sides<T> = { readonly [side in HitSide]: T }
 export interface HitPoints { readonly shield: number; readonly hull: Sides<number>; readonly structure: number }
 
 export function takeHit(points: HitPoints, damage: Damage, side: HitSide): HitPoints                // R2, R3, R5
+export function angleFactor(angle: number): number                                                  // R12, the sine
 export function hullPoints(hull: Sides<number>, bonus: number): Sides<number>                       // R8, the maximum of each side
 export function condition(points: number, max: number): 'good' | 'worn' | 'weak' | 'broken'         // Feedback, for bars and frame
 ```
@@ -47,6 +48,8 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 - **Exactly at a corner, front or rear counts,** with a small margin for rounding errors. Without it, the direction of the hull would decide by chance. A shot that does not move relative to the tank has no edge: it counts as front.
 - **What counts is the movement relative to the tank,** as for the contact itself. A tank that drives faster than a shot and catches up with it is hit in the front.
 - The edges are those of the enlarged rectangle (F-01 R16), so side and contact can never contradict each other.
+
+**Flat hits (R12) are an experiment and can be taken out in one place.** `contact` only measures the angle between the way of the shot and the edge, `angleFactor` turns it into a part of the damage, and `RoomShots` multiplies it with the factor for friendly fire. Nobody else knows about it, so without that one multiplication the game is the one of step 1b. The factor applies before `takeHit`, so the shield takes less too. A shot that does not move relative to the tank has an angle of 90 degrees. A barrier stops a shot before any tank has an edge, so its heat does not change.
 
 ## State
 
@@ -89,6 +92,7 @@ export function condition(points: number, max: number): 'good' | 'worn' | 'weak'
 0. **The edge decides,** a commit of its own. Still three sides (`contact` says "side" for left and right), one pool and the rear factor. So the only thing that changes in the game is which hits count as rear, and the comparison before and after can judge that alone.
 1. a. **The new shape, the same game as after step 0.** `contact` tells left and right apart, `Sides` everywhere, but all four sides point to **the same pool**, with the points of today, and the rear factor still applies. All tests keep what they expect of the game and only change their access.
    b. **Points of their own:** templates with four values, four pools, and the rear factor goes, all in one commit: without the factor but with the old points, the rear would be as strong as the front. Only here do the expectations about damage change. The hull bar shows the side with the lowest share.
+   c. **Flat hits do less damage** (R12), a commit of its own, so that it can be reverted alone.
 2. The bars.
 3. The frame, flash and burst, and the orange bar moves inwards. Until then, bar and burst react to hits in the rear as today, so no step is without a sign.
 
@@ -135,10 +139,10 @@ The structure stays one pool for good, one shield is right for F-04 but not for 
 
 ## What comes later
 
-The user wants both, without a date. **F-04 does nothing differently for them.**
+The user wants shields per side, without a date. **F-04 does nothing differently for what is listed here.**
 
 - **Shields per side:** `shield` becomes `Sides` like the hull, in `HitPoints` (nine numbers instead of six), in `takeHit` (one line, the side is already there) and in the pools of players and enemies. That follows the way F-04 lays for the hull. The real work is in what needs a design first: how a generator spreads its points and its recharge over the sides (the percentage rule of R8 does not help, because a tank has no shield of its own), a place for four more values in the bars, and a glow in four parts next to the frame.
-- **Glancing hits** (hits at a flat angle bounce off or do less): `contact` knows the edge from F-04 on and can then also return the angle to it. A rule between `contact` and `takeHit` turns the angle into a factor for the damage. If chance plays a part, the random number is an argument (ADR-001, point 3), drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result. The angle is not returned before a rule needs it.
+- **Glancing hits that depend on chance** (a shot bounces off or not): not wanted now, R12 has no chance in it. If it comes, the random number is an argument (ADR-001, point 3), drawn by whoever decides the hits, today `RoomShots`: in network co-op only that computer rolls, and the others get the result.
 
 ## What would change this design
 

@@ -41,7 +41,7 @@ function expectOnly(lost, side, points, what) {
         expect(lost[name], `${what ?? 'a hit'}: ${name}`).toBeCloseTo(name === side ? points : 0, 5)
 }
 
-test('every kind of projectile does the same damage on every side, and only there', rule, async ({ game }) => {
+test('straight hits of every kind of projectile do the same damage on every side, and only there', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     const front = {}
@@ -54,10 +54,22 @@ test('every kind of projectile does the same damage on every side, and only ther
             expectOnly(side === 'front' ? lost : await sidesLost(game, projectile, flight), side, front[projectile], `${projectile} at ${flight}`)
     }
     // The image of the fusion shot spins, only its flight counts: here it has turned by more than 30 degrees.
-    expectOnly(await sidesLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'rear', front.FusionGun, 'spinning image')
-    // Fired towards the side, the missile curves into the rear.
-    await game.page.evaluate(() => place(bulwark, 1100, 650))
-    expectOnly(await sidesLost(game, 'SmallMissile', 55, { from: [400, 300], time: 3000 }), 'rear', front.SmallMissile, 'curved flight')
+    expectOnly(await sidesLost(game, 'FusionGun', 40, { from: [847, 371], time: 2000 }), 'rear', front.FusionGun * Math.cos(40 * Math.PI / 180), 'spinning image')
+    // Fired towards the side, the missile curves into the rear. Its last step decides the angle, not the direction it was fired in.
+    await game.page.evaluate(() => {
+        place(bulwark, 1100, 650)
+        const { takeDamage } = Object.getPrototypeOf(bulwark)
+        bulwark.takeDamage = function(...args) {
+            // The fusion shot from before can still be on its way.
+            const { prev, position } = room().colliders.allProjectiles.at(-1).body
+            window.way = Math.atan2(position.y - prev.y, position.x - prev.x)
+            return takeDamage.apply(this, args)
+        }
+    })
+    const lost = await sidesLost(game, 'SmallMissile', 55, { from: [400, 300], time: 3000 }), way = await game.page.evaluate(() => way)
+    expect(Math.abs(way * 180 / Math.PI), 'has turned').toBeLessThan(45)
+    expect(Math.abs(way * 180 / Math.PI), 'comes at an angle').toBeGreaterThan(5)
+    expectOnly(lost, 'rear', front.SmallMissile * Math.cos(way), 'curved flight')
 })
 
 test('the direction of the hull decides which side is hit', rule, async ({ game }) => {
@@ -65,28 +77,39 @@ test('the direction of the hull decides which side is hit', rule, async ({ game 
     await setUp(game)
     await game.page.evaluate(() => bulwark.setAngle(170))
     // Every angle is checked in tests/shots.check.js.
-    for(const [side, flight] of [['rear', 200], ['left', 260], ['right', 80], ['front', -10]])
-        expectOnly(await sidesLost(game, 'LightLaser', flight), side, 13.2, `at ${flight}`)
+    for(const [side, flight, factor] of [['rear', 200, Math.cos(Math.PI / 6)], ['left', 260, 1], ['right', 80, 1], ['front', -10, 1]])
+        expectOnly(await sidesLost(game, 'LightLaser', flight), side, 13.2 * factor, `at ${flight}`)
 })
 
-test('the edge that a shot enters decides the side, not its direction', rule, async ({ game }) => {
+test('the edge that a shot enters decides the side, and flat hits do less damage', rule, async ({ game }) => {
     await game.start('Broadsword')
     await setUp(game)
     // The hull faces right. The shots do not fly at its centre, but at a point on an edge of the hit area.
-    const lost = async (flight, ahead, beside) => {
-        await game.page.evaluate(([flight, ahead, beside]) => {
+    const lost = async (flight, ahead, beside, { projectile = 'LightLaser', by = 'enemies', shield = 0 } = {}) => {
+        await game.page.evaluate(([flight, ahead, beside, projectile, by, shield]) => {
             const [player] = room().players, radians = flight * Math.PI / 180
             setHull(player)
+            player.shieldValue.max = shield
+            player.shields = shield
             player.setAngle(0)
             const from = [player.x + ahead - Math.cos(radians) * 100, player.y + beside - Math.sin(radians) * 100]
-            shoot('LightLaser', player, flight, { by: 'enemies', from })
-        }, [flight, ahead, beside])
+            shoot(projectile, player, flight, { by, from })
+        }, [flight, ahead, beside, projectile, by, shield])
         await game.run(700)
         return game.page.evaluate(() => sidesLost(room().players[0]))
     }
-    expectOnly(await lost(30, 0, -21.5), 'left', 13.2, 'from behind at an angle, through the edge on the left')
-    expectOnly(await lost(-30, 0, 21.5), 'right', 13.2, 'the same on the right')
-    expectOnly(await lost(60, -23.5, 10), 'rear', 13.2, 'from the side at an angle, through the rear edge')
+    expectOnly(await lost(90, 0, -21.5), 'left', 13.2, 'straight into the left')
+    expectOnly(await lost(30, 0, -21.5), 'left', 6.6, 'from behind at 30 degrees to the edge on the left')
+    expectOnly(await lost(-30, 0, 21.5), 'right', 6.6, 'the same on the right')
+    expectOnly(await lost(60, -23.5, 10), 'rear', 6.6, 'from the side, through the rear edge')
+    const bullet = 15 * 0.33 * 1.25
+    expectOnly(await lost(90, 0, -21.5, { projectile: 'Bullet', by: 'players' }), 'left', bullet, 'a teammate, straight')
+    expectOnly(await lost(30, 0, -21.5, { projectile: 'Bullet', by: 'players' }), 'left', bullet / 2, 'a teammate, at 30 degrees')
+    // The shield takes less too.
+    for(const [flight, points] of [[90, 75], [30, 87.5]]) {
+        await lost(flight, 0, -21.5, { shield: 100 })
+        expect(await game.page.evaluate(() => room().players[0].shields), `shield, at ${flight}`).toBeCloseTo(points, 5)
+    }
 })
 
 test('the shield protects all sides of a player alike, the turret does not matter', rule, async ({ game }) => {

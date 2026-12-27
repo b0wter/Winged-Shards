@@ -1,6 +1,6 @@
 const { test, expect, rule } = require('./game')
 
-test('shots hit at any distance and angle with full damage', rule, async ({ game }) => {
+test('shots hit at any distance and direction, straight ones with full damage', rule, async ({ game }) => {
     await game.start('Wasp')
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(), takeDamage = enemy.takeDamage
@@ -16,6 +16,8 @@ test('shots hit at any distance and angle with full damage', rule, async ({ game
             player.setAngle(angle)
             place(player, 900, 500)
             place(room().enemies[0], 900 + x, 500 + y)
+            // Seen straight from behind, because flat hits do less.
+            room().enemies[0].setAngle(angle)
             hits.length = counter.shots = 0
         }, [x * distance, y * distance, angle])
         await game.aim(900 + x * 400, 500 + y * 400)
@@ -23,7 +25,8 @@ test('shots hit at any distance and angle with full damage', rule, async ({ game
         await game.fire(1200)
         const { shots, damage } = await game.page.evaluate(() => ({ shots: counter.shots, damage: hits }))
         expect(shots).toBeGreaterThan(2)
-        expect(damage, `${distance} px at ${angle} degrees`).toEqual(Array(shots).fill(20))
+        expect(damage.length, `${distance} px at ${angle} degrees`).toBe(shots)
+        damage.forEach(d => expect(d, `${distance} px at ${angle} degrees`).toBeCloseTo(20, 3))
     }
 })
 

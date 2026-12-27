@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { Damage, FriendlyFireFactor, eachSide, hullPoints, takeHit } = require('../src/rules/damage.ts')
+const { Damage, FriendlyFireFactor, angleFactor, eachSide, hullPoints, takeHit } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { Bullet } = require('../src/entities/templates/Projectiles.ts')
@@ -38,6 +38,9 @@ check(hit(new Damage(100, 0, 0, 0), 6.6, 25, 100), [0, 0, 30, false])
 check(hit(new Damage(100, 0, 0, 0), 6.6, 25, 70), [0, 0, 0, true])
 // Mixed: heat depletes the shield (10 of 50), explosion carries over untouched.
 check(hit(new Damage(0, 0, 10, 50), 1, 100, 100), [0, 100 - 40 * 0.2 - 10, 100, false])
+
+// F-04 R12: the flatter a hit, the less damage it does.
+check([90, 60, 45, 30, 15, 0].map(angleFactor), [1, 0.8660254037844386, 0.7071067811865476, 0.5, 0.25881904510252074, 0])
 
 // F-04 R2 to R5: a hit does the same damage on every side, and only takes points from its own.
 const laser = new Damage(0, 20, 0, 0)

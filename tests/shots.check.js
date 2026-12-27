@@ -45,6 +45,8 @@ for(const angle of [0, 30, 90, 170, -100]) {
     const inside = (point, degrees) => contact(flight(place(point), degrees, 5), still(centre), angle, broadsword, 9)
     const expectSide = (actual, side, what) => assert.strictEqual(actual, side, `${what}, hull at ${angle}`)
 
+    const expectAngle = (met, steep, what) => assert(Math.abs(met.angle - steep) < 1e-6, `${what}, hull at ${angle}: ${met.angle} instead of ${steep} degrees`)
+
     for(const [side, flights] of Object.entries({ rear: [0, 42, -42], left: [43, 90, 137], right: [-43, -90, -137], front: [138, -138, 180] }))
         for(const degrees of flights)
             expectSide(through([0, 0], degrees), side, `at the centre with ${degrees}`)
@@ -60,25 +62,45 @@ for(const angle of [0, 30, 90, 170, -100]) {
         expectSide(through([23.4, 21.5 * beside], -135 * beside), side, 'beside the front corner')
         expectSide(through([-23.4, 21.5 * beside], -45 * beside), side, 'beside the rear corner')
     }
-    for(const [degrees, side] of [[180, 'front'], [135, 'front'], [90, 'left'], [-90, 'right'], [0, 'rear']])
-        assert.deepStrictEqual(inside([10, 0], degrees), { at: 0, side }, `starts inside with ${degrees}, hull at ${angle}`)
+    for(const [degrees, side, steep] of [[180, 'front', 90], [135, 'front', 45], [90, 'left', 90], [-90, 'right', 90], [0, 'rear', 90], [30, 'rear', 60]]) {
+        const met = inside([10, 0], degrees)
+        assert.deepStrictEqual([met.at, met.side], [0, side], `starts inside with ${degrees}, hull at ${angle}`)
+        expectAngle(met, steep, `starts inside with ${degrees}`)
+    }
+
+    // F-04 R12: the angle between the way of the shot and the edge, through the middle of every edge and from both directions.
+    for(const [side, point, straight] of [['front', [23.5, 0], 180], ['left', [0, -21.5], 90], ['right', [0, 21.5], -90], ['rear', [-23.5, 0], 0]])
+        for(const steep of [90, 60, 45, 30, 15, 5])
+            for(const sign of [1, -1]) {
+                const degrees = straight + sign * (90 - steep)
+                const met = contact(flight(move(place(point), degrees, -100), degrees, 101), still(centre), angle, broadsword, 9)
+                expectSide(met?.side, side, `${steep} degrees`)
+                expectAngle(met, steep, side)
+            }
 
     // Both move. The bolt is level with the edge of the side at time 0, and 2.5 px in front of the front edge.
     for(const rate of [30, 60, 144])
         for(let phase = 0; phase < 1; phase += 0.1) {
-            const sideAt = (shotAt, speed) => {
+            const metAt = (shotAt, speed) => {
                 for(let i = -10; i < rate; i++) {
                     const [a, b] = [i + phase, i + phase + 1].map(t => t / rate), tankAt = t => move(centre, 0, speed * t)
                     const met = contact({ from: shotAt(a), to: shotAt(b) }, { from: tankAt(a), to: tankAt(b) }, angle, broadsword, 9)
-                    if(met) return met.side
+                    if(met) return met
                 }
             }
+            const sideAt = (...args) => metAt(...args)?.side
             const what = `${rate} steps, phase ${phase}`
             const crossing = t => move(place([26, -21.5]), 90, 400 * t)
             expectSide(sideAt(crossing, 0), undefined, `past the standing tank, ${what}`)
             expectSide(sideAt(crossing, 65), 'front', `driven into a crossing shot, ${what}`)
             expectSide(sideAt(t => move(place([26, 0]), 0, 50 * t), 65), 'front', `slow shot, ${what}`)
             expectSide(sideAt(t => move(place([-5, 8]), 0, 65 * t), 65), 'front', `moves with the tank, ${what}`)
+            // Seen from the driving tank the bolt comes at a slant: flat at the front, almost straight at the side.
+            const slant = Math.atan2(65, 400) * 180 / Math.PI
+            expectAngle(metAt(crossing, 65), slant, `driven into a crossing shot, ${what}`)
+            expectAngle(metAt(t => move(place([0, -21.5]), 90, 400 * t), 65), 90 - slant, `into the side, ${what}`)
+            expectAngle(metAt(t => move(place([26, 0]), 0, 50 * t), 65), 90, `slow shot, ${what}`)
+            expectAngle(metAt(t => move(place([-5, 8]), 0, 65 * t), 65), 90, `moves with the tank, ${what}`)
         }
 }
 

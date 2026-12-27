@@ -52,6 +52,15 @@ Heat:      ${this.heat.toPrecision(4).padStart(3 + 2 + 1, " ")}
     }
 }
 
+/**
+ * Part of the damage that a hit does, because sloped armour is more effective (F-04 R12).
+ * @param angle Between the way of the shot and the edge that it enters, in degrees.
+ */
+export function angleFactor(angle: number) : number
+{
+    return Math.sin(angle * Math.PI / 180)
+}
+
 type Multipliers = Pick<Damage, 'physical' | 'energy' | 'explosion' | 'heat'>
 
 const ToShield    : Multipliers = { physical: 0.66, energy: 1.25, explosion: 0.80, heat: 0.10 }
