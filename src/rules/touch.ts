@@ -1,4 +1,4 @@
-import { PlayerInput, readPad, withDeadZone } from './input'
+import { PlayerInput, readAim, withDeadZone } from './input'
 import { Vector, shortestTurn } from './movement'
 
 // The rules of F-05. All positions are in pixels of the picture, also those beside it.
@@ -6,6 +6,8 @@ import { Vector, shortestTurn } from './movement'
 export const PictureWidth = 1920
 /** From the centre of a stick to its edge. */
 export const StickRadius = 150
+/** The right stick aims from this part of the radius on (R3). Less than for a gamepad, because a thumb does not spring back. */
+const AimLevel = 0.05
 /** The right stick fires from this part of the radius on (R4). */
 const FireLevel = 0.9
 /** In degrees between the hull and the direction to drive to. Below it the tank turns slower, so that it does not swing past (R3). */
@@ -89,15 +91,13 @@ export function steer({ left, isReversing: wasReversing }: Touches, hull: number
 }
 
 /**
- * The right stick acts like the one of a gamepad (R3), its edge and the switch like the triggers.
+ * The right stick aims (R3), its edge holds the trigger of group 0 (R4), the switch the one of group 1 (R5).
  * @param hull Direction in the room.
  */
 export function readTouches(touches: Touches, hull: number) : PlayerInput
 {
     const { throttle, steering } = steer(touches, hull)
     const aim = deflection(touches.right)
-    const buttons = Array.from({ length: 8 }, () => ({ value: 0 }))
-    buttons[7].value = Math.hypot(aim.x, aim.y) >= FireLevel ? 1 : 0
-    buttons[6].value = touches.isSwitchOn ? 1 : 0
-    return { ...readPad({ index: 0, axes: [0, 0, aim.x, aim.y], buttons }), throttle, steering }
+    const isAtEdge = Math.hypot(aim.x, aim.y) >= FireLevel
+    return { throttle, steering, aim: readAim(aim.x, aim.y, AimLevel), triggers: [isAtEdge, touches.isSwitchOn, false, false, false, false] }
 }

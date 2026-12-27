@@ -4,7 +4,7 @@ import { Vector } from './movement'
 const DeadZone = 0.2
 /** From here on the input is full, also per axis: a round stick reaches this on the diagonal (F-02 R8). */
 const FullDeflection = 0.7
-/** The right stick aims from this deflection on (F-02 R9). */
+/** The right stick of a gamepad aims from this deflection on (F-02 R9). */
 const AimThreshold = 0.5
 /** Triggers count as pressed from here on (F-02 R10). Buttons only know 0 and 1. */
 const PressThreshold = 0.3
@@ -52,9 +52,17 @@ export function readPad(pad: Pad) : PlayerInput
         // Sticks report down as positive.
         throttle: withDeadZone(-leftY),
         steering: withDeadZone(leftX),
-        aim: Math.hypot(rightX, rightY) > AimThreshold ? { direction: Math.atan2(rightY, rightX) * 180 / Math.PI, distance: AimDistance } : undefined,
+        aim: readAim(rightX, rightY, AimThreshold),
         triggers: ButtonOfGroup.map(button => held.includes(button))
     }
+}
+
+/**
+ * Where a stick aims, undefined up to the threshold (F-02 R9).
+ */
+export function readAim(x: number, y: number, threshold: number) : PlayerInput['aim']
+{
+    return Math.hypot(x, y) > threshold ? { direction: Math.atan2(y, x) * 180 / Math.PI, distance: AimDistance } : undefined
 }
 
 export function withDeadZone(deflection: number) : number

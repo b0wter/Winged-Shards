@@ -235,6 +235,27 @@ test('the sticks drive and aim at the same time, and only the edge fires', async
     expect((await state()).speed).toBe(0)
 })
 
+test('a small push of the right stick turns the turret without firing', async ({ game }) => {
+    const fingers = await start(game, 'Hornet')
+    await setUp(game)
+    const turret = () => game.page.evaluate(() => { const [p] = room().players; return p.angle + p.turretAngle })
+    await fingers.down(2, 1500, 700)
+    await fingers.move(2, 1500, 705)
+    await game.run(1000)
+    expect(await turret(), 'resting thumb').toBe(0)
+    await fingers.move(2, 1500, 712)
+    await game.run(1000)
+    expect(await turret()).toBeCloseTo(90, 0)
+    // The aim stays at the centre and after lifting the thumb.
+    await fingers.move(2, 1495, 700)
+    await game.run(500)
+    expect(await turret(), 'back at the centre').toBeCloseTo(90, 0)
+    await fingers.up(2)
+    await game.run(500)
+    expect(await turret(), 'lifted').toBeCloseTo(90, 0)
+    expect(await shots(game)).toBe(0)
+})
+
 test('the switch fires the hull cannons while both sticks are in use', async ({ game }) => {
     const fingers = await start(game, 'Broadsword')
     await setUp(game)

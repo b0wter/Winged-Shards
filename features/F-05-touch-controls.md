@@ -16,7 +16,7 @@ A tool for testing: one person with a phone can choose a tank, play rooms 1 to 7
   - The left stick points to where the tank should go on the screen. The tank turns its hull there the short way and drives. How far the stick is pushed sets the speed.
   - The further the hull is off, the slower the tank drives (cosine of the angle). From 90 degrees on it turns on the spot.
   - If the stick points more than 135 degrees away from the hull, the tank backs off in that direction and keeps its front where it is. It goes on doing so until the stick is less than 90 degrees off the hull or is let go. To turn round, push the stick to the side first.
-  - Aiming follows F-02 R9.
+  - The right stick aims like the one of a gamepad (F-02 R9), but from a much smaller push on. When the thumb is lifted or comes back to the centre, the aim stays.
 - **R4 Firing.** Group 0 fires for as long as the right stick is pushed to its edge. Less than that only aims.
 - **R5 Switch for group 1.** One tap on a button above the right stick holds the trigger of group 1, the next lets it go, so both thumbs stay free. It is only there if the tank has something in group 1, and a finger that lands on it is not a stick.
 - **R6** The switch goes off by itself at a room change, and on the Bumblebee whenever the barrier goes down or cannot be raised (F-03 R2, R3, R5). So one tap is always enough to try again.
@@ -36,7 +36,8 @@ In pixels of the 1920 x 1080 picture. On a phone 100 px are about 6 mm.
 | Dead zone and full speed of the left stick | 0.2 and 0.7 of that, in any direction | the numbers of F-02 R8. There they count per axis |
 | Turns slower | in the last 10 degrees | neither swings past the direction nor trembles |
 | Backs off from, until | 135, 90 degrees off the hull | far apart, so that it does not change its mind at a limit |
-| Fires from | 0.9 of that | aiming starts at 0.5, which leaves 60 px for aiming only |
+| Aims from | 0.05 of that | 7.5 px, just enough to land without aiming. From the user's playtest on 27 Dec 2026: with the 0.5 of a gamepad the turret only reacted to a strong push, and 0.15 was still too much. A gamepad needs that because its stick springs back, a thumb does not |
+| Fires from | 0.9 of that | leaves about 130 px for aiming only |
 | Marks of the sticks | (260, 780), (1660, 780) | above the bars |
 | Switch | 140 px wide, at (1660, 480) | in reach of the right thumb |
 
@@ -59,6 +60,7 @@ Settings, movable controls, co-op on a phone, groups 2 to 5 (unused today), larg
 - [ ] R1: each of the six tanks can start a run by touch alone. Confirmed with a key, the whole room shows, no sticks appear, and the existing browser tests pass.
 - [ ] R3: with the stick to the right, a tank whose hull faces up ends up driving to the right on the screen. With the thumb 40 px off to the side while pushing up, it drives straight in that direction. With the stick pulled back it backs off at 0.6 of the top speed, and its front stays within 15 degrees of the enemy. From the side on to the back, it turns round.
 - [ ] R2, R3: left stick straight up gives the top speed of W (within 2 %). Meanwhile the right stick at 0.7 aims where it is pushed (within 2 degrees), and the aim stays after letting go.
+- [ ] R3: a push of the right stick by 5 px changes nothing, by 12 px it turns the turret there without firing.
 - [ ] R4: at 0.8 for 3 s nothing fires, at 0.95 it fires until the stick is moved back or lifted.
 - [ ] R5: Broadsword: tap, the hull cannons fire while both sticks are in use; tap, they stop. Wasp and Hornet have no switch.
 - [ ] R6: Bumblebee: tap, the barrier is up. When it collapses, the switch goes off. A tap above half heat leaves it off, one tap below raises the barrier.
@@ -72,7 +74,8 @@ Settings, movable controls, co-op on a phone, groups 2 to 5 (unused today), larg
 | --- | --- |
 | Does driving feel natural? | turns slower (10 degrees), then full speed (0.7) |
 | Can you back off on purpose, and turn round on purpose? | backs off from (135 degrees) |
-| Can you aim without firing by accident, and fire without looking at your thumb? | fires from (0.9) |
+| Does the turret follow small movements of the thumb, and stay still under a resting one? | aims from (0.05) |
+| Can you aim without firing by accident, and fire without looking at your thumb? | fires from (0.9). Aiming takes up most of the way since the playtest on 27 Dec 2026 |
 | Do you see enough of the room, and is the tank large enough? | enlargement, 1.25 to 2 |
 | Does tapping the switch feel right, for the barrier and for the hull cannons? | hold instead of tap, for the cannons only |
 

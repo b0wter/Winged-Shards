@@ -3,6 +3,7 @@ const assert = require('assert')
 require('./load')
 
 const { NoTouches, Switch, deflection, land, lift, move, readTouches, steer } = require('../src/rules/touch.ts')
+const { readPad } = require('../src/rules/input.ts')
 const { drive, shortestTurn } = require('../src/rules/movement.ts')
 const { AllTemplates } = require('../src/entities/templates/Tanks.ts')
 
@@ -38,7 +39,16 @@ for(let angle = 0; angle < 360; angle += 15) {
     assert(input(31).throttle !== 0 || input(31).steering !== 0, `beyond the dead zone at ${angle}`)
 }
 assert.strictEqual(pushed('left', 150, 0).aim, undefined)
-assert.strictEqual(pushed('right', 75, 0).aim, undefined, 'too little to aim')
+// It aims from 0.05 on, 7.5 px, in every direction. A gamepad still needs 0.5.
+for(let angle = -165; angle <= 180; angle += 15) {
+    const [x, y] = [Math.cos(angle * Math.PI / 180), Math.sin(angle * Math.PI / 180)]
+    const pad = share => readPad({ index: 0, axes: [0, 0, x * share, y * share], buttons: [] }).aim
+    assert.strictEqual(pushed('right', x * 7, y * 7).aim, undefined, `too little to aim at ${angle}`)
+    near(pushed('right', x * 8, y * 8).aim.direction, angle, 'aim just above the threshold')
+    assert.strictEqual(pushed('right', x * 8, y * 8).triggers.includes(true), false, 'aims without firing')
+    assert.strictEqual(pad(0.49), undefined, `gamepad at ${angle}`)
+    near(pad(0.51).direction, angle, 'gamepad just above its threshold')
+}
 near(pushed('right', 0, 105).aim.direction, 90, 'aim')
 assert.deepStrictEqual([0.8, 0.89, 0.9, 1, 3].map(share => pushed('right', 0, -150 * share).triggers[0]), [false, false, true, true, true])
 near(pushed('right', -400, 400).aim.direction, 135, 'aim beyond the edge')
