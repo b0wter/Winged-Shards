@@ -90,7 +90,8 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 - **What a side costs** follows from its own points, and a hit does the same damage everywhere ([F-04](F-04-armour-per-side.md)).
 - **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
-- **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes.- **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
+- **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes.
+- **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
 
 ## Values
 
