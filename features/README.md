@@ -10,7 +10,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it, confirm the architecture and the revised R7 |
-| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | qa r2 | qa: cause of five pauses in scripted runs; developer: text at the closed entrance (QA-02-r2-1, minor); user: confirm the architecture and the assumptions in the feature file |
+| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | playtest | developer: text at the closed entrance (QA-02-r2-1, minor); user: play it, confirm the architecture and the assumptions in the feature file |
 | [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | architecture | architect; user: confirm the assumptions in the feature file, first 2 (the Bumblebee carries it) and 3 (it can fire meanwhile) |
 | F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |
 
