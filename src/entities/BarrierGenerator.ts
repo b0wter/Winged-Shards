@@ -1,7 +1,7 @@
 import { Equipment, EquipmentTypes } from './Equipment'
 import { HardPointSize, HardPointType } from './Hardpoint'
 import { CurrentStatusChange, MaxStatusChange } from './StatusChanges'
-import { Barrier, HeatLevel, afterHeat, hold } from '~/rules/barrier'
+import { Barrier, HeatLevel, afterHeat, canBeRaised, hold } from '~/rules/barrier'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { Manufacturers } from '~/utilities/Manufacturers'
 
@@ -23,6 +23,9 @@ export class BarrierGenerator extends Equipment
     private barrier: Barrier = { isUp: false, isCollapsed: false, wasHeld: false }
 
     public get isUp() { return this.barrier.isUp && !this.isDestroyed }
+    public get isCollapsed() { return this.barrier.isCollapsed && !this.isDestroyed }
+
+    public canBeRaised(heat: HeatLevel) { return canBeRaised(this.barrier, heat) && !this.isDestroyed }
 
     /**
      * Has to be called once per frame.

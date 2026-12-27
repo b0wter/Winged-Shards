@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { hold, afterHeat, heatOfStoppedShot } = require('../src/rules/barrier.ts')
+const { hold, afterHeat, canBeRaised, heatOfStoppedShot, isCloseToCollapse, secondsUntilReady, slowedDown } = require('../src/rules/barrier.ts')
 const { Damage } = require('../src/rules/damage.ts')
 
 const max = 120
@@ -38,5 +38,24 @@ assert.strictEqual(press(61, letGo(collapsed)).barrier.isUp, false)
 assert.strictEqual(press(60, letGo(ready)).barrier.isUp, true)
 
 assert.strictEqual(heatOfStoppedShot(new Damage(1, 2, 3, 4)), 3)
+
+// What the line and the bars show.
+assert.deepStrictEqual([[down, 104.9], [down, 105], [collapsed, 0]].map(([barrier, current]) => canBeRaised(barrier, { current, max })), [true, false, false])
+assert.deepStrictEqual([89.9, 90].map(current => isCloseToCollapse({ current, max })), [false, true])
+assert.deepStrictEqual([120, 78, 60, 30].map(current => secondsUntilReady({ current, max }, 18)), [60 / 18, 1, 0, 0])
+
+// The carrier drives and turns more slowly, everything else stays (R11).
+const { SupportHoverTank } = require('../src/entities/templates/Tanks.ts')
+assert.deepStrictEqual(slowedDown(SupportHoverTank), { maxSpeed: 42, acceleration: 80, braking: 70, angularSpeed: 72, turretAngularSpeed: 150 })
+// The tank of a run has getters instead of fields. Its cooling counts only what is not destroyed.
+const print = console.log
+console.log = () => {}
+const { SupportHoverTank: Bumblebee } = require('../src/entities/templates/PrefitTanks.ts')
+const tank = new Bumblebee().instantiate()
+console.log = print
+assert.deepStrictEqual(slowedDown(tank), slowedDown(SupportHoverTank))
+assert.strictEqual(tank.heatDissipation, 18)
+tank.allEquipment.find(e => e.heatPerSecond).destroy()
+assert.strictEqual(tank.heatDissipation, 13)
 
 console.log('barrier checks passed')

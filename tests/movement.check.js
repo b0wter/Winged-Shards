@@ -118,6 +118,14 @@ for(const [top, forwards] of [[60, 1], [-36, -1]]) {
             }
 }
 assert.strictEqual(speedAfterObstacles(0, { x: 0, y: 0 }, walled, 1), 0)
+// F-03 R11: faster than the top speed, a tank keeps its speed without an obstacle and brakes. At a wall the limits hold at once.
+for(const [top, throttle] of [[60, 1], [-36, -1]]) {
+    const speed = top / 0.6
+    for(const degrees of [0, 30, 59])
+        assert.strictEqual(speedAfterObstacles(speed, along(speed, degrees), walled, throttle), speed)
+    for(const [degrees, part] of [[75, 2 * Math.cos(75 * Math.PI / 180)], [90, 0.5]])
+        assert(Math.abs(speedAfterObstacles(speed, along(speed, degrees), walled, throttle) - top * part) < 1e-6)
+}
 
 // F-01 R7: the wall takes its part again with every step, and the speed must not decay. It arrives at the same speed from below and from above.
 for(const step of stepLengths)

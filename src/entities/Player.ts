@@ -18,6 +18,7 @@ import { IInputProvider } from '~/providers/InputProvider'
 import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
+import { slowedDown } from '~/rules/barrier'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
 
 export class PlayerEntity extends PhysicalEntity
@@ -166,10 +167,11 @@ export class PlayerEntity extends PhysicalEntity
         const input = this.requestInput()
         // Without an input device the tank rolls to a stop and keeps its aim.
         const driveInput = { throttle: input?.throttle ?? 0, steering: input?.steering ?? 0, aim: this._aim?.direction }
+        const values = this.barrier?.isUp ? slowedDown(this.tank) : this.tank
         // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
-        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, this.tank, driveInput.throttle)
+        const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, values, driveInput.throttle)
 
-        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, this.tank, driveInput, seconds)
+        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, values, driveInput, seconds)
         this._speed = speed
         this.setAngle(hull)
         this.turretAngle = turret

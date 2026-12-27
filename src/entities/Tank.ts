@@ -56,11 +56,10 @@ export class Tank
     }
 
     /**
-     * The maximum amount of heat the tank can take. Includes all equipment bonusses.
+     * The heat that the tank loses per second, including all equipment that is not destroyed.
      */
     public get heatDissipation() { 
-        console.log("heat")
-        return this.allEquipment.map(e => e.statusChangePerDeltaTime(1000).heat).reduce((a, b) => a + b, -this._heatDissipation)
+        return this.allEquipment.filter(e => !e.isDestroyed).map(e => e.statusChangePerDeltaTime(1000).heat).reduce((a, b) => a - b, this._heatDissipation)
     }
 
     /**

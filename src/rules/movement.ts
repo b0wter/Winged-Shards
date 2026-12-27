@@ -81,6 +81,7 @@ function approach(speed: number, values: DriveValues, throttle: number, seconds:
 /**
  * Limits the speed of a tank by the share of its velocity that an obstacle leaves (R7).
  * It does not matter whether the obstacle is a wall or another tank.
+ * Without one the speed stays, also above the top speed: a tank that has just raised its barrier brakes (F-03 R11).
  */
 export function speedAfterObstacles(speed: number, velocityLeft: Vector, values: DriveValues, throttle: number) : number
 {
@@ -88,7 +89,9 @@ export function speedAfterObstacles(speed: number, velocityLeft: Vector, values:
     const share = Math.hypot(velocityLeft.x, velocityLeft.y) / Math.abs(speed)
     const isPushing = throttle * speed > 0
     // A part of the top speed, not of the speed: the obstacle takes its share again with every step, and the speed would decay.
-    const limit = topSpeed(values, speed) * Math.min(1, Math.max(isPushing ? PushingFactor : 0, ObstacleFactor * share))
+    const part = Math.max(isPushing ? PushingFactor : 0, ObstacleFactor * share)
+    if(part >= 1) return speed
+    const limit = topSpeed(values, speed) * part
     return Math.max(-limit, Math.min(limit, speed))
 }
 

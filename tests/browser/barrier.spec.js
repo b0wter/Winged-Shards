@@ -68,8 +68,8 @@ test('holding the right mouse button raises the barrier and builds up heat', asy
     await setUp(game)
     expect(await game.page.evaluate(() => [carrier.shieldValue.max, game.registry.get('team')[0].tank.allEquipment.filter(e => e.maxShields).length])).toEqual([100, 1])
     const line = () => game.page.evaluate(() => {
-        const { line } = carrier.barrier
-        return line.visible && { x: line.x, y: line.y, angle: line.angle, width: line.width, height: line.height, color: line.fillColor }
+        const { sign, line } = carrier.barrier
+        return sign.visible && { x: sign.x, y: sign.y, angle: sign.angle, width: line.width, height: line.height, color: line.fillColor }
     })
     // The left button fires the missiles.
     await game.page.mouse.down()
@@ -466,9 +466,9 @@ test('the barrier goes down with its generator and with its carrier', rule, asyn
     await game.run(900)
     expect(await game.page.evaluate(() => outcome(shot))).toBe('stopped')
     await boltAtMate()
-    await game.page.evaluate(() => { window.line = carrier.barrier.line; carrier.kill() })
+    await game.page.evaluate(() => { window.sign = carrier.barrier.sign; carrier.kill() })
     await game.run(900)
-    expect(await game.page.evaluate(() => [outcome(shot), generator.isUp, line.active])).toEqual(['mate', false, false])
+    expect(await game.page.evaluate(() => [outcome(shot), generator.isUp, sign.active])).toEqual(['mate', false, false])
 })
 
 test('a destroyed generator holds no barrier', rule, async ({ game }) => {
@@ -482,6 +482,263 @@ test('a destroyed generator holds no barrier', rule, async ({ game }) => {
     await setHeat(game, 0)
     await raise(game)
     expect(await state(game)).toEqual({ isUp: false, heat: 0 })
+})
+
+/** What the line shows. `parts` counts what is seen for a moment: circles of stopped shots and pieces of the line. */
+const look = game => game.page.evaluate(() => {
+    const { sign, line, ends } = carrier.barrier, colorOf = shape => shape.fillColor.toString(16).padStart(6, '0')
+    const parts = room().children.list.filter(c => c.visible && c.depth === sign.depth && c !== sign)
+    return {
+        line: sign.visible && line.visible && colorOf(line), ends: sign.visible && ends.every(e => e.visible) && colorOf(ends[0]), alpha: sign.alpha,
+        circles: parts.filter(p => p.type === 'Arc').length, pieces: parts.filter(p => p.type === 'Rectangle').length
+    }
+})
+/** What the bars show, by player number. */
+const plate = (game, player = 0) => game.page.evaluate(player => {
+    const { drawing, condition, countdown } = game.scene.getScene('HudScene').plates[player].barrierPlate
+    return { color: drawing[0].fillColor.toString(16).padStart(6, '0'), condition: condition.text, countdown: countdown.text }
+}, player)
+const red = 'ff0700', dimmed = '606060'
+
+test('the line flashes, blinks and breaks, and its ends stay until it is ready', async ({ game }) => {
+    await game.start('Bumblebee')
+    await setUp(game)
+    const nothing = { line: false, ends: false, circles: 0, pieces: 0 }
+    expect(await look(game)).toMatchObject(nothing)
+    await raise(game)
+    expect(await look(game)).toEqual({ line: red, ends: red, alpha: 1, circles: 0, pieces: 0 })
+
+    // Notes frame by frame what is to be seen.
+    await game.page.evaluate(() => {
+        window.frames = []
+        room().events.on('postupdate', () => {
+            const { sign, line, effects } = carrier.barrier
+            frames.push({ t: room().time.now, isWhite: line.fillColor === 0xffffff, alpha: sign.alpha, circles: effects.filter(e => e.shape.type === 'Arc').map(e => [e.shape.x, e.shape.y, e.shape.radius]) })
+        })
+    })
+    const watchFrames = async ms => {
+        await game.page.evaluate(() => { frames.length = 0 })
+        await game.run(ms)
+        return game.page.evaluate(() => frames)
+    }
+    await game.page.evaluate(() => { bolt(carrier, 0) })
+    const hit = await watchFrames(1000), lasts = list => list.length ? list[list.length - 1].t - list[0].t + 16 : 0
+    const circles = hit.filter(f => f.circles.length)
+    expect(Math.abs(lasts(circles) - 100)).toBeLessThanOrEqual(20)
+    const [[x, y, radius]] = circles[0].circles
+    expect([x, y, radius].map(Math.round)).toEqual([1060, 500, 10])
+    expect(Math.abs(lasts(hit.filter(f => f.isWhite)) - 50)).toBeLessThanOrEqual(20)
+
+    // The warning begins at 90 heat.
+    await setHeat(game, 80)
+    expect((await watchFrames(1000)).filter(f => f.alpha < 1)).toEqual([])
+    await setHeat(game, 91)
+    const blinking = await watchFrames(1000)
+    // Between the starts, because the window can begin at any point of a blink.
+    const starts = blinking.filter((f, i) => i > 0 && f.alpha < 1 && blinking[i - 1].alpha === 1).map(f => f.t)
+    expect(starts.length).toBeGreaterThanOrEqual(4)
+    starts.slice(1).forEach((t, i) => expect(Math.abs(t - starts[i] - 200)).toBeLessThanOrEqual(20))
+
+    await setHeat(game, 120)
+    await game.run(50)
+    expect(await look(game)).toEqual({ line: false, ends: 'ff8800', alpha: 1, circles: 0, pieces: 5 })
+    await game.run(300)
+    expect((await look(game)).pieces).toBe(5)
+    await game.run(100)
+    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+    await setHeat(game, 60)
+    await game.run(50)
+    expect(await look(game)).toMatchObject(nothing)
+})
+
+test('everything seen of the barrier ends with a room change and with the tank, except a collapse', rule, async ({ game }) => {
+    await game.startTeam('Claymore', 'Bumblebee')
+    await setUp(game, 1)
+    const enter = async name => {
+        await game.page.evaluate(name => { closeExits(); room().switchScene(name) }, name)
+        await game.runUntilActive(name)
+        await game.page.evaluate(() => {
+            room().enemies.slice().forEach(e => e.kill())
+            closeExits()
+            carrier = room().players.find(p => p.playerNumber === 1)
+        })
+    }
+    const nothing = { line: false, ends: false, circles: 0, pieces: 0 }
+    await game.pads.button(0, 'LT', 1)
+    await game.run(50)
+    // Leaves with a circle, then with the pieces of the line, and comes back both times.
+    await game.page.evaluate(() => { bolt(carrier, 0, { distance: 80 }) })
+    await game.run(60)
+    expect(await look(game)).toMatchObject({ line: 'ffffff', circles: 1 })
+    await enter(secondRoom)
+    expect(await look(game)).toMatchObject(nothing)
+    await enter(firstRoom)
+    expect(await look(game)).toMatchObject(nothing)
+    await game.pads.button(0, 'LT', 0)
+    await game.run(50)
+    await game.pads.button(0, 'LT', 1)
+    await game.run(50)
+    await setHeat(game, 120)
+    await game.run(50)
+    expect(await look(game)).toMatchObject({ ends: 'ff8800', pieces: 5 })
+    await enter(secondRoom)
+    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+    await setHeat(game, 120)
+    await enter(firstRoom)
+    expect(await look(game)).toMatchObject({ line: false, ends: 'ff8800', pieces: 0 })
+
+    // Destroyed while circle and pieces are to be seen.
+    await setHeat(game, 0)
+    await game.pads.button(0, 'LT', 0)
+    await game.run(50)
+    await game.pads.button(0, 'LT', 1)
+    await game.run(50)
+    await game.page.evaluate(() => { bolt(carrier, 0, { distance: 80 }) })
+    await game.run(60)
+    await setHeat(game, 120)
+    const left = await game.page.evaluate(() => {
+        const { sign } = carrier.barrier, before = room().children.list.filter(c => c.depth === sign.depth).length
+        carrier.kill()
+        return [before, room().children.list.filter(c => c.depth === sign.depth).length]
+    })
+    expect(left[0]).toBeGreaterThan(1)
+    expect(left[1]).toBe(0)
+})
+
+test('the bars show whether the barrier can be raised', async ({ game }) => {
+    await game.start('Bumblebee')
+    await setUp(game)
+    expect(await plate(game)).toEqual({ color: red, condition: 'READY', countdown: '' })
+    await raise(game)
+    expect(await plate(game)).toEqual({ color: red, condition: 'UP', countdown: '' })
+
+    // Released at 115 heat: it takes 0.55 s until a press would raise it.
+    await game.page.evaluate(() => {
+        window.shown = []
+        const { condition } = game.scene.getScene('HudScene').plates[0].barrierPlate
+        game.scene.getScene('HudScene').events.on('postupdate', () => shown.push([room().time.now, condition.text]))
+    })
+    await game.page.mouse.up({ button: 'right' })
+    await setHeat(game, 115)
+    await game.run(300)
+    expect(await plate(game)).toEqual({ color: dimmed, condition: '', countdown: '' })
+    await game.run(700)
+    expect(await plate(game)).toEqual({ color: red, condition: 'READY', countdown: '' })
+    const dimmedFor = await game.page.evaluate(() => shown.find(([t, text], i) => text === 'READY' && i > 0 && shown[i - 1][1] === '')[0] - shown.find(([, text]) => text === '')[0])
+    expect(Math.abs(dimmedFor / 1000 - 10 / 18)).toBeLessThan(0.05)
+
+    await setHeat(game, 0)
+    await raise(game)
+    await setHeat(game, 120)
+    await game.run(20)
+    expect(await plate(game)).toEqual({ color: dimmed, condition: '', countdown: '3.4' })
+    await game.run(2300)
+    expect(await plate(game)).toEqual({ color: dimmed, condition: '', countdown: '1.1' })
+    // With one heat exchanger less it takes longer.
+    await game.page.evaluate(() => { game.registry.get('team')[0].tank.allEquipment.find(e => e.heatPerSecond).destroy() })
+    await setHeat(game, 86)
+    await game.run(20)
+    expect((await plate(game)).countdown).toBe('2.0')
+    await game.run(2100)
+    expect(await plate(game)).toEqual({ color: red, condition: 'READY', countdown: '' })
+
+    // Nothing is drawn again as long as nothing changes.
+    const changes = await game.page.evaluate(() => {
+        const { drawing, condition, countdown } = game.scene.getScene('HudScene').plates[0].barrierPlate
+        window.changes = 0
+        drawing.forEach(d => { const { setFillStyle } = d; d.setFillStyle = function(...args) { window.changes++; return setFillStyle.apply(this, args) } })
+        ;[condition, countdown].forEach(t => { const { updateText } = t; t.updateText = function() { window.changes++; return updateText.call(this) } })
+        return window.changes
+    })
+    expect(changes).toBe(0)
+    await game.run(1000)
+    expect(await game.page.evaluate(() => window.changes)).toBe(0)
+
+    await game.page.evaluate(() => generator.destroy())
+    await game.run(20)
+    expect(await plate(game)).toEqual({ color: '7f0000', condition: '', countdown: '' })
+})
+
+test('the bars of the barrier fit between those of the other players', rule, async ({ game }) => {
+    await game.startTeam('TEST TEST', 'Bumblebee', 'Hornet')
+    await setUp(game, 1)
+    // A destroyed weapon has the longest text.
+    await game.page.evaluate(() => room().registry.get('team').forEach(s => s.tank.allEquipment.forEach(e => { if(e.numberOfUses) e.destroy() })))
+    await game.run(100)
+    expect(await plate(game, 1)).toEqual({ color: '02f4ff', condition: 'READY', countdown: '' })
+    // The weapons begin beside the frame of the barrier, which is 51 px wide.
+    const [frame, others] = await game.page.evaluate(() => {
+        const { parts, barrierPlate: { drawing, countdown } } = game.scene.getScene('HudScene').plates[1]
+        return [drawing[0].x - 25.5, parts.slice(parts.indexOf(countdown) + 1).filter(p => p.visible).map(p => p.getBounds?.().x ?? p.x)]
+    })
+    const weapons = others.filter(x => x >= frame)
+    expect(weapons.length).toBeGreaterThan(0)
+    expect(Math.min(...weapons)).toBeGreaterThanOrEqual(frame + 51)
+    const areas = await game.page.evaluate(() => {
+        const hud = game.scene.getScene('HudScene'), strips = hud.children.list.filter(c => c.type === 'Rectangle' && c.width === 6)
+        return hud.plates.map((plate, i) => {
+            const bounds = [...plate.parts, strips[i]].filter(p => p.visible).map(p => p.getBounds?.() ?? { x: p.x, y: p.y, width: p.width, height: p.height })
+            return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)) }
+        })
+    })
+    areas.forEach(({ left, right, bottom }, i) => {
+        expect(left, `player number ${i}`).toBeGreaterThanOrEqual(areas[i - 1]?.right ?? 0)
+        expect(right, `player number ${i}`).toBeLessThan(1920)
+        expect(bottom, `player number ${i}`).toBeLessThanOrEqual(1080)
+    })
+})
+
+test('the carrier is slower while the barrier is up', rule, async ({ game }) => {
+    await game.start('Bumblebee')
+    await setUp(game)
+    // One entry per step of the physics.
+    await game.page.evaluate(() => {
+        window.steps = []
+        room().physics.world.on('worldstep', () => { carrier.heat = Math.min(carrier.heat, 50); steps.push({ speed: carrier._speed, angle: carrier.angle, y: carrier.body.center.y }) })
+    })
+    const drive = async (keys, ms) => {
+        await game.page.evaluate(() => { steps.length = 0 })
+        for(const key of keys) await game.page.keyboard.down(key)
+        await game.run(ms)
+        for(const key of keys) await game.page.keyboard.up(key)
+        return game.page.evaluate(() => steps)
+    }
+    const last = steps => steps[steps.length - 1]
+    const start = (x, y, angle) => game.page.evaluate(([x, y, angle]) => { carrier._speed = 0; carrier.setAngle(angle); place(carrier, x, y) }, [x, y, angle])
+    const turnRate = async () => {
+        await start(1000, 500, 0)
+        return Math.round(last(await drive(['KeyD'], 1000)).angle / ((await game.page.evaluate(() => steps.length)) / 60))
+    }
+
+    // Raised at full speed: it brakes, at 70 px/s per s.
+    await start(500, 300, 0)
+    await game.page.keyboard.down('KeyW')
+    await game.run(1500)
+    expect(await game.page.evaluate(() => carrier._speed)).toBe(70)
+    await game.page.evaluate(() => { steps.length = 0 })
+    await game.page.mouse.down({ button: 'right' })
+    await game.run(1000)
+    const braking = await game.page.evaluate(() => steps.map(s => s.speed))
+    const first = braking.findIndex(v => v < 70), slow = braking.findIndex(v => v <= 42)
+    expect(Math.abs((slow - first + 1) / 60 - 0.4)).toBeLessThanOrEqual(0.05)
+    expect(last(braking)).toBeCloseTo(42, 5)
+    await game.page.keyboard.up('KeyW')
+
+    expect(last(await drive(['KeyS'], 2000)).speed).toBeCloseTo(-25.2, 5)
+    expect(Math.abs(await turnRate() - 72)).toBeLessThanOrEqual(1)
+    // At the top wall: half of the top speed head-on, slower than it at 75 degrees.
+    for(const [degrees, part] of [[90, 0.5], [75, 2 * Math.cos(75 * Math.PI / 180)], [30, 1]]) {
+        await start(600, 80, -degrees)
+        const { speed, y } = last(await drive(['KeyW'], 2500))
+        expect(y).toBeCloseTo(64, 3)
+        // One step of acceleration comes on top.
+        expect(Math.abs(speed - 42 * part), `${degrees} degrees: ${speed} px/s`).toBeLessThan(80 / 60 + 0.01)
+    }
+
+    await letGo(game)
+    await start(500, 300, 0)
+    expect(last(await drive(['KeyW'], 1500)).speed).toBe(70)
+    expect(Math.abs(await turnRate() - 120)).toBeLessThanOrEqual(1)
 })
 
 test('two players drive into the second room behind the barrier', async ({ game }) => {
@@ -500,12 +757,12 @@ test('two players drive into the second room behind the barrier', async ({ game 
     await game.run(2500)
     expect(await game.page.evaluate(() => stopped)).toBeGreaterThan(0)
     await game.page.evaluate(() => room().enemies.slice().forEach(e => e.kill()))
+    await game.pads.button(0, 'LT', 0)
     await game.pads.sticks(0, { left: [0, -1] })
     await game.page.keyboard.down('KeyW')
     await game.runUntilActive(secondRoom)
     await game.page.keyboard.up('KeyW')
     await game.pads.sticks(0, {})
-    await game.pads.button(0, 'LT', 0)
     await game.run(500)
     await game.pads.button(0, 'LT', 1)
     await game.run(500)

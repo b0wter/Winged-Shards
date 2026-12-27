@@ -33,6 +33,7 @@ export default class HudScene extends Scene
 
     update()
     {
+        this.plates.forEach(plate => plate.update())
         // A single player needs no help to tell which tank is meant.
         if(this.team.length < 2)
             return
@@ -42,9 +43,10 @@ export default class HudScene extends Scene
 
     private addPlate(state: PlayerState, playerNumber: number)
     {
-        const plate = new PlayerPlate(this, HudScene.PlateX + playerNumber * HudScene.PlateDistance, HudScene.PlateY, state)
+        const color = PlayerEntity.Colors[playerNumber].normal
+        const plate = new PlayerPlate(this, HudScene.PlateX + playerNumber * HudScene.PlateDistance, HudScene.PlateY, state, color)
         if(this.team.length > 1)
-            plate.addStrip(this, PlayerEntity.Colors[playerNumber].normal)
+            plate.addStrip(this, color)
         this.plates.push(plate)
     }
 }

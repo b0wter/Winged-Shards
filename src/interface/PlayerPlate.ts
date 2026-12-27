@@ -20,6 +20,7 @@ import AbilityEquipmentPlate from './AbilityEquipmentPlate'
 import { SmallShieldGenerator } from '~/entities/templates/ShieldGenerators';
 import { Shotgun } from '~/entities/templates/Weapons';
 import AbilitiesPlate from './AbilitiesPlate';
+import BarrierPlate from './BarrierPlate';
 import { AbilityEquipment } from '~/entities/AbilityEquipment';
 import { Weapon } from '~/entities/Weapon';
 import { UI_TEXT_DEPTH } from '~/utilities/Constants';
@@ -34,6 +35,7 @@ export default class PlayerPlate
     private structureBar: HorizontalStatusBar
     private heatBar: VerticalStatusBar
     private equipmentBars: CooldownBar[] = []
+    private readonly barrierPlate?: BarrierPlate
     /**
      * Everything that is dimmed when the tank is destroyed.
      */
@@ -44,8 +46,9 @@ export default class PlayerPlate
     private static readonly StripWidth = 6
     private static readonly StripMargin = 2
 
-    constructor(scene: Phaser.Scene, x: number, y: number, { shield, hull, structure, heat, indexedEquipment }: PlayerState)
+    constructor(scene: Phaser.Scene, x: number, y: number, state: PlayerState, color: number)
     {
+        const { shield, hull, structure, heat, indexedEquipment, barrier } = state
         const existing = scene.children.length
         this.shieldBar      = new ShieldBar     (scene, x, y, 300, shield.min, shield.max, shield.current)
         this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.min, hull.max, hull.current)
@@ -57,7 +60,10 @@ export default class PlayerPlate
         this.showChanges(structure, this.structureBar)
         this.showChanges(heat, this.heatBar)
 
-        this.addEquipmentStatusBars(scene, indexedEquipment, this.heatBar.x + this.heatBar.width + PlayerPlate.HorizontalMargin, y, this.heatBar.height)
+        const equipmentX = this.heatBar.x + this.heatBar.width + PlayerPlate.HorizontalMargin
+        if(barrier)
+            this.barrierPlate = new BarrierPlate(scene, equipmentX, y, state, barrier.generator, color)
+        this.addEquipmentStatusBars(scene, indexedEquipment, equipmentX + (this.barrierPlate?.width ?? 0), y, this.heatBar.height)
 
         const bars = [ this.shieldBar, this.hullBar, this.structureBar, this.heatBar ]
         bars.forEach(x => scene.add.existing(x))
@@ -74,6 +80,14 @@ export default class PlayerPlate
     {
         const { x, y } = this.shieldBar
         scene.add.rectangle(x - PlayerPlate.StripMargin - PlayerPlate.StripWidth, y, PlayerPlate.StripWidth, this.heatBar.height, color).setOrigin(0, 0)
+    }
+
+    /**
+     * Has to be called once per frame.
+     */
+    public update()
+    {
+        this.barrierPlate?.update()
     }
 
     /**

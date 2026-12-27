@@ -5,6 +5,7 @@ import { Projectile } from '~/entities/Projectile'
 import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
 import { FriendlyFireFactor } from '~/rules/damage'
+import { Vector } from '~/rules/movement'
 import { Path, contact, crossing } from '~/rules/shots'
 
 interface Meeting
@@ -71,7 +72,7 @@ export default class RoomShots
         }
 
         meetings.sort((a, b) => a.at - b.at)
-        for(const { shot, tank, barrier } of meetings)
+        for(const { at, shot, tank, barrier } of meetings)
         {
             // An earlier meeting can have destroyed the shot or the tank, or made the barrier collapse.
             if(!shot.active || !tank.active)
@@ -80,12 +81,17 @@ export default class RoomShots
             if(barrier)
             {
                 if(barrier.isUp)
-                    barrier.stop(shot, damageFactor)
+                    barrier.stop(shot, damageFactor, pointAt(movementOf(shot).path, at))
             }
             else if(shot.canHit(tank))
                 shot.hit(tank, damageFactor)
         }
     }
+}
+
+function pointAt({ from, to }: Path, share: number) : Vector
+{
+    return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
 }
 
 function movementOf(e: Projectile | PhysicalEntity) : Moved
