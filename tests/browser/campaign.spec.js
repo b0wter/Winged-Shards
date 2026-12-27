@@ -5,9 +5,10 @@ const secondRoom = 'Campaign_01_Room_002'
 /** What has to survive a room change, and what the interface shows of it. */
 const condition = game => game.page.evaluate(() => {
     const [player] = room().players, equipment = player.tank.allEquipment
-    const texts = game.scene.getScene('HudScene').children.list.filter(c => c.type === 'Text').map(c => c.text.trim())
+    const hud = game.scene.getScene('HudScene'), { shieldNumbers, numbers } = hud.plates[0].tankPlate, points = [shieldNumbers, numbers].flatMap(sides => Object.values(sides ?? {}))
+    const texts = hud.children.list.filter(c => c.type === 'Text' && !points.includes(c)).map(c => c.text.trim())
     return {
-        hull: player.hull,
+        hull: sidesOf(player),
         structure: player.structure,
         ammo: equipment.filter(e => e.ammo).map(e => e.ammo.current),
         destroyed: equipment.map(e => e.isDestroyed),
@@ -58,11 +59,12 @@ test('tanks keep their condition and ammunition when changing rooms', async ({ g
     await game.page.evaluate(() => {
         const [player] = room().players
         player.tank.allEquipment.find(e => !e.ammo && !e.maxShields).destroy()
-        player.hull = 40
+        setHull(player, { front: 40, left: 30, right: 20, rear: 10 })
         player.structure = 33
     })
     await game.run(100)
     const first = await condition(game)
+    expect(first.hull).toEqual({ front: 40, left: 30, right: 20, rear: 10 })
     // Shield and heat recover all the time, so they only stay about the same.
     await game.page.evaluate(() => { room().players[0].shields = 20; room().players[0].heat = 50 })
     expect(first.ammo[0]).toBeLessThan(full.ammo[0])
@@ -113,12 +115,26 @@ test('every room can be entered', async ({ game }) => {
     }
 })
 
+test('an enemy is still without its broken side when the team returns', async ({ game }) => {
+    await game.start('Broadsword')
+    const bulwark = () => game.page.evaluate(() => sidesOf(room().enemies.find(e => e.hull.front.max === 450)))
+    expect(await bulwark()).toEqual({ front: 450, left: 300, right: 300, rear: 160 })
+    const damaged = { front: 400, left: 0, right: 250, rear: 100 }
+    await game.page.evaluate(damaged => {
+        toughen(room().players[0])
+        setHull(room().enemies.find(e => e.hull.front.max === 450), damaged)
+    }, damaged)
+    await game.switchRoom(secondRoom)
+    await game.switchRoom(firstRoom)
+    expect(await bulwark()).toEqual(damaged)
+})
+
 test('after a defeat a new run starts with a fresh tank', async ({ game }) => {
     await game.start('Broadsword')
     await game.page.evaluate(() => {
         const [player] = room().players
         place(player, room().enemies[0].x - 320, room().enemies[0].y)
-        player.hull = 1
+        setHull(player, 1)
         player.structure = 5
     })
     await game.runUntilActive('DefeatScene')
@@ -127,7 +143,7 @@ test('after a defeat a new run starts with a fresh tank', async ({ game }) => {
     await reloaded
     await game.selectTank('Wasp')
     const [current, max] = await game.page.evaluate(() => {
-        const [player] = room().players, values = [player.shieldValue, player.hullValue, player.structureValue]
+        const [player] = room().players, values = [player.shieldValue, ...Object.values(player.hull), player.structureValue]
         return [values.map(v => v.current), values.map(v => v.max)]
     })
     expect(Math.min(...max)).toBeGreaterThan(0)
@@ -156,7 +172,7 @@ test('a fight with mouse and keyboard', async ({ game }) => {
         if(i % 40 === 20) await game.page.keyboard.up('KeyW')
         await game.run(150)
     }
-    const after = await game.page.evaluate(() => ({ enemies: room().enemies.length, hull: room().players[0].hull }))
+    const after = await game.page.evaluate(() => ({ enemies: room().enemies.length, lost: hullLost(room().players[0]) }))
     expect(after.enemies).toBeLessThan(enemies)
-    expect(after.hull).toBeLessThan(1e6)
+    expect(after.lost).toBeGreaterThan(0)
 })

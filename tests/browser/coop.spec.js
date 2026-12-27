@@ -434,8 +434,9 @@ test('the bars of three players have their own place', async ({ game }) => {
     const areas = await game.page.evaluate(() => {
         const hud = game.scene.getScene('HudScene'), strips = hud.children.list.filter(c => c.type === 'Rectangle')
         return hud.plates.map((plate, i) => {
-            const bounds = [...plate.parts, plate.notice, strips[i]].filter(p => p.visible).map(p => p.getBounds?.() ?? new p.scene.cameras.main.worldView.constructor(p.x, p.y, p.width, p.height))
-            return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)), bars: plate.shieldBar.x }
+            // The numbers of the structure have an empty edge below their digits, see hud.spec.js.
+            const bounds = [...plate.parts, plate.notice, strips[i]].filter(p => p.visible && p !== plate.structureBar.text).map(p => p.getBounds?.() ?? new p.scene.cameras.main.worldView.constructor(p.x, p.y, p.width, p.height))
+            return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)), bars: plate.x }
         })
     })
     expect(areas.map(a => a.bars)).toEqual([32, 662, 1292])
@@ -459,7 +460,7 @@ test('bullets of a second player take a third of the hull damage', rule, async (
             mate.setAngle(0)
             window.damage = []
             const { takeDamage } = Object.getPrototypeOf(player)
-            player.takeDamage = function(...args) { const dealt = takeDamage.apply(this, args); damage.push(dealt.hullDamage); return dealt }
+            player.takeDamage = function(...args) { const dealt = takeDamage.apply(this, args); damage.push([dealt.side, dealt.hullDamage]); return dealt }
         }, angle)
         await game.pads.button(0, 'LT', 1)
         await game.run(100)
@@ -468,9 +469,12 @@ test('bullets of a second player take a third of the hull damage', rule, async (
         await game.run(4000)
         return game.page.evaluate(() => damage[0])
     }
-    const [front, rear] = [await lost(180), await lost(0)]
-    expect(rear / front).toBeCloseTo(2, 5)
-    expect(front).toBeCloseTo(15 * 0.33 * 1.25, 5)
+    for(const [angle, expected] of [[180, 'front'], [0, 'rear']]) {
+        const [side, points] = await lost(angle)
+        expect(side).toBe(expected)
+        // The weapon spreads a little, and a hit at an angle does less.
+        expect(points).toBeCloseTo(15 * 0.33 * 1.25, 1)
+    }
 })
 
 test('two players drive from the first room into the second', async ({ game }) => {

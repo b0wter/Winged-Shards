@@ -251,7 +251,7 @@ test('a salvo of a teammate from the front costs a third of the heat', rule, asy
     await raise(game)
     await game.page.evaluate(() => {
         window.mate = addTeammate('Claymore', 1200, 500, 180)
-        window.hull = [mate.hull, carrier.hull]
+        window.hull = [hullOf(mate), hullOf(carrier)]
         const [[weapon]] = mate.tank.triggeredEquipmentGroup(0)
         weapon.lastUsedAt = -1e6
         mate.triggerEquipmentGroup(mate.tank.triggeredEquipmentGroup(0), room().time.now)
@@ -259,7 +259,7 @@ test('a salvo of a teammate from the front costs a third of the heat', rule, asy
     await game.run(1800)
     expect(await game.page.evaluate(() => stops.length)).toBe(20)
     expect(await game.page.evaluate(() => stops.reduce((a, b) => a + b))).toBeCloseTo(29.7, 5)
-    expect(await game.page.evaluate(() => [mate.hull - hull[0], carrier.hull - hull[1]])).toEqual([0, 0])
+    expect(await game.page.evaluate(() => [hullOf(mate) - hull[0], hullOf(carrier) - hull[1]])).toEqual([0, 0])
 })
 
 test('the barrier collapses at the maximum heat, and only then', rule, async ({ game }) => {
@@ -315,7 +315,7 @@ test('the barrier stops neither tanks nor whoever is too close', rule, async ({ 
     await game.start('Bumblebee')
     const enemy = await game.page.evaluate(() => {
         // Survives the preparation, because it is not in the list of the room meanwhile.
-        window.bulwark = room().enemies.find(e => e.hullValue.max === 450)
+        window.bulwark = room().enemies.find(e => e.hull.front.max === 450)
         room().enemies.splice(room().enemies.indexOf(bulwark), 1)
         return bulwark.equipment.length
     })
@@ -719,7 +719,8 @@ test('the bars of the barrier fit between those of the other players', rule, asy
     const areas = await game.page.evaluate(() => {
         const hud = game.scene.getScene('HudScene'), strips = hud.children.list.filter(c => c.type === 'Rectangle' && c.width === 6)
         return hud.plates.map((plate, i) => {
-            const bounds = [...plate.parts, strips[i]].filter(p => p.visible).map(p => p.getBounds?.() ?? { x: p.x, y: p.y, width: p.width, height: p.height })
+            // The numbers of the structure have an empty edge below their digits, see hud.spec.js.
+            const bounds = [...plate.parts, strips[i]].filter(p => p.visible && p !== plate.structureBar.text).map(p => p.getBounds?.() ?? { x: p.x, y: p.y, width: p.width, height: p.height })
             return { left: Math.min(...bounds.map(b => b.x)), right: Math.max(...bounds.map(b => b.x + b.width)), bottom: Math.max(...bounds.map(b => b.y + b.height)) }
         })
     })

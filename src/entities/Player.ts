@@ -3,7 +3,7 @@ import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
 import { AimDistance, PlayerInput, distanceInRoom, stillSilent } from '~/rules/input'
 import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
-import { Damage } from '~/rules/damage'
+import { Damage, HitSide, Sides, eachSide } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
@@ -148,6 +148,7 @@ export class PlayerEntity extends PhysicalEntity
     public update(t: number, dt: number)
     {
         if(this.active === false) return
+        this._state.angle = this.angle
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         const held = this.requestInput()?.triggers
         this._silent = stillSilent(this._silent, held)
@@ -209,7 +210,6 @@ export class PlayerEntity extends PhysicalEntity
     {
         const update = this.tank.update(t, dt, [], false)
         this.shields += update.shield
-        this.hull += update.hull
         this.structure += update.structure
         this.heat += update.heat
         //TODO: speed bonus is not included!
@@ -238,9 +238,9 @@ export class PlayerEntity extends PhysicalEntity
         this._turretRingCircle.isFilled = Math.abs(shortestTurn(turret, aim.direction)) <= 2
     }
 
-    public takeDamage(damage: Damage, flightDirection: number) : DamageDealt
+    public takeDamage(damage: Damage, side: HitSide) : DamageDealt
     {
-        const damageTaken = super.takeDamage(damage, flightDirection)
+        const damageTaken = super.takeDamage(damage, side)
         if(damageTaken.dealtStructureDamage)
         {
             const equipmentDestroyedChance = damageTaken.structureDamage / this.structureValue.max
@@ -285,9 +285,14 @@ export const TeamKey = "team"
 export class PlayerState
 {
     public readonly shield: ClampedNumber
-    public readonly hull: ClampedNumber
+    public readonly hull: Sides<ClampedNumber>
     public readonly structure: ClampedNumber
     public readonly heat: ClampedNumber
+
+    /**
+     * Direction of the hull in degrees, a copy for the bars. In a room the angle of the entity counts.
+     */
+    public angle = 0
 
     /**
      * A destroyed tank stays destroyed for the rest of the run.
@@ -304,10 +309,10 @@ export class PlayerState
     constructor(public readonly tank: Tank)
     {
         this.shield = new ClampedNumber(tank.shield)
-        this.hull = new ClampedNumber(tank.hull)
+        this.hull = eachSide(side => new ClampedNumber(tank.hull[side]))
         this.structure = new ClampedNumber(tank.structure)
         this.heat = new ClampedNumber(tank.maxHeat, 0, 0)
-        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; this.hull.max = t.hull; this.structure.max = t.structure; this.heat.max = t.maxHeat })
+        tank.addEquipmentChangedListener(t => { this.shield.max = t.shield; eachSide(side => this.hull[side].max = t.hull[side]); this.structure.max = t.structure; this.heat.max = t.maxHeat })
 
         const barrier = tank.barrierGenerator
         if(barrier) {

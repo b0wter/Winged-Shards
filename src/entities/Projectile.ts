@@ -1,6 +1,7 @@
 import Phaser, { Physics } from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
-import { Damage } from '~/rules/damage'
+import { Damage, angleFactor, glancesOff } from '~/rules/damage'
+import { Contact } from '~/rules/shots'
 import { Teams } from './Teams'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import InitialPosition from '~/utilities/InitialPosition'
@@ -100,16 +101,22 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     /**
      * Damages the given entity. Only call this for entities that this projectile can hit, see `canHit`.
      * @param e Entity that was hit by this projectile.
-     * @param damageFactor Multiplier for the damage of this hit.
+     * @param met Where and at which angle the projectile has hit it.
+     * @param damageFactor Multiplier for the damage of this hit, in addition to the one for the angle.
      */
-    public hit(e: PhysicalEntity, damageFactor = 1)
+    public hit(e: PhysicalEntity, met: Contact, damageFactor = 1)
     {
-        const { center, velocity } = this.body as Phaser.Physics.Arcade.Body
+        const { center } = this.body as Phaser.Physics.Arcade.Body
         // A destroyed target is no longer visible.
         const isVisible = e.visible
-        const dealt = e.takeDamage(this.damage.scale(damageFactor), velocity.angle() * Phaser.Math.RAD_TO_DEG)
-        if(dealt.hurtRear && isVisible)
-            ParticleHelpers.rearHit(this.scene, center.x, center.y)
+        const dealt = e.takeDamage(this.damage.scale(damageFactor * angleFactor(met.angle)), met.side)
+        if(isVisible) {
+            // One sign per hit: an open side is the more important news.
+            if(dealt.dealtStructureDamage)
+                ParticleHelpers.structureHit(this.scene, center.x, center.y)
+            else if(glancesOff(met.angle))
+                ParticleHelpers.spark(this.scene, center.x, center.y, met.along)
+        }
         if(this.pierces === false)
             this.kill()
         else if(this.pierceHitsContinuously === false)

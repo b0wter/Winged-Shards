@@ -1,6 +1,6 @@
 const { test, expect, rule } = require('./game')
 
-test('shots hit at any distance and angle with full damage', rule, async ({ game }) => {
+test('shots hit at any distance and direction, straight ones with full damage', rule, async ({ game }) => {
     await game.start('Wasp')
     await game.page.evaluate(() => {
         const enemy = keepOneEnemy(), takeDamage = enemy.takeDamage
@@ -16,6 +16,8 @@ test('shots hit at any distance and angle with full damage', rule, async ({ game
             player.setAngle(angle)
             place(player, 900, 500)
             place(room().enemies[0], 900 + x, 500 + y)
+            // Seen straight from behind, because flat hits do less.
+            room().enemies[0].setAngle(angle)
             hits.length = counter.shots = 0
         }, [x * distance, y * distance, angle])
         await game.aim(900 + x * 400, 500 + y * 400)
@@ -23,7 +25,8 @@ test('shots hit at any distance and angle with full damage', rule, async ({ game
         await game.fire(1200)
         const { shots, damage } = await game.page.evaluate(() => ({ shots: counter.shots, damage: hits }))
         expect(shots).toBeGreaterThan(2)
-        expect(damage, `${distance} px at ${angle} degrees`).toEqual(Array(shots).fill(20))
+        expect(damage.length, `${distance} px at ${angle} degrees`).toBe(shots)
+        damage.forEach(d => expect(d, `${distance} px at ${angle} degrees`).toBeCloseTo(20, 3))
     }
 })
 
@@ -37,10 +40,10 @@ test('friendly fire does a third of the damage and stops the shot', rule, async 
         player.setAngle(0)
         place(player, 700, 400)
         place(enemy, 1050, 400)
-        const hull = { mate: mate.hull, enemy: enemy.hull }
+        const hull = { mate: hullOf(mate), enemy: hullOf(enemy) }
         window.lost = () => {
-            const result = { mate: hull.mate - mate.hull, enemy: hull.enemy - enemy.hull, own: player.shieldValue.max - player.shields }
-            Object.assign(hull, { mate: mate.hull, enemy: enemy.hull })
+            const result = { mate: hull.mate - hullOf(mate), enemy: hull.enemy - hullOf(enemy), own: player.shieldValue.max - player.shields }
+            Object.assign(hull, { mate: hullOf(mate), enemy: hullOf(enemy) })
             return result
         }
         return lost()
@@ -74,11 +77,11 @@ test('enemies shoot through each other', rule, async ({ game }) => {
         shooter.setAngle(180)
         shooter.fireWeapon(room().time.now, shooter.equipment[0])
         window.other = other
-        return { other: other.shields + other.hull, player: room().players[0].hull }
+        return { other: other.shields + hullOf(other), player: hullOf(room().players[0]) }
     })
     await game.run(1500)
-    expect(await game.page.evaluate(() => other.shields + other.hull)).toBe(other)
-    expect(await game.page.evaluate(() => room().players[0].hull)).toBeLessThan(player)
+    expect(await game.page.evaluate(() => other.shields + hullOf(other))).toBe(other)
+    expect(await game.page.evaluate(() => hullOf(room().players[0]))).toBeLessThan(player)
 })
 
 /** Leaves two idle enemies, and adds helpers for bolts from anywhere and for what the two have lost since the last call. */
@@ -95,7 +98,7 @@ const setUpTargets = game => game.page.evaluate(async () => {
         toughen(e)
     })
     window.shoot = (x, y, angle) => LightLaser.instantiate(r, x, y, player.team, angle, r.colliders.addPlayerProjectileFunc, player.name, r.playerProviderCollection, r.time.now)
-    window.lost = () => targets.map(e => { const lost = 1e6 - e.hull; e.hull = 1e6; return Math.round(lost) })
+    window.lost = () => targets.map(e => { const lost = hullLost(e); setHull(e); return Math.round(lost) })
 })
 
 test('the hit area turns with the hull, and only the thickness of the shot is added', rule, async ({ game }) => {
@@ -143,15 +146,16 @@ test('shots that arrive with the one that destroys a tank fly on', rule, async (
         const [weak, behind] = targets
         place(weak, 900, 400)
         place(behind, 1050, 400)
-        weak.hull = weak.structure = 1
+        setHull(weak, 1)
+        weak.structure = 1
         for(const y of [385, 400, 415]) shoot(800, y, 0)
     })
     await game.run(1500)
     expect(await game.page.evaluate(() => targets[0].active)).toBe(false)
-    const both = await game.page.evaluate(() => 1e6 - targets[1].hull)
-    await game.page.evaluate(() => { targets[1].hull = 1e6; shoot(950, 400, 0) })
+    const both = await game.page.evaluate(() => hullLost(targets[1]))
+    await game.page.evaluate(() => { setHull(targets[1]); shoot(950, 400, 0) })
     await game.run(500)
-    const single = await game.page.evaluate(() => 1e6 - targets[1].hull)
+    const single = await game.page.evaluate(() => hullLost(targets[1]))
     expect(both / single).toBeCloseTo(2, 5)
 })
 

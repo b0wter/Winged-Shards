@@ -7,7 +7,7 @@ export default class DamageDealt
     public get dealtStructureDamage() { return this.structureDamage > 0 }
 
     /**
-     * Whether the weak rear armour made a difference.
+     * Whether a hit in the rear got through the shield.
      */
     public get hurtRear() { return this.side === 'rear' && (this.dealtHullDamage || this.dealtStructureDamage) }
 

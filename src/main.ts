@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 
 import Gamepads, { GamepadsKey } from './input/Gamepads';
+import { showHullStrokes } from './helpers/HullStrokes';
 import TouchControls, { TouchControlsKey } from './input/TouchControls';
 import { DefeatScene } from './scenes/DefeatScene';
 import HudScene from './scenes/HudScene';
@@ -51,5 +52,9 @@ const config: Phaser.Types.Core.GameConfig = {
 const game = new Phaser.Game(config)
 game.registry.set(GamepadsKey, new Gamepads(game.events))
 game.registry.set(TouchControlsKey, new TouchControls(game.events, game.scale))
+
+// Only in the development version. The published one contains neither the switch nor the strokes.
+if(import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug'))
+	showHullStrokes(game)
 
 export default game

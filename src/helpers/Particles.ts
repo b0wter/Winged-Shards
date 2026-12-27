@@ -31,11 +31,24 @@ export abstract class ParticleHelpers
     /**
      * A short burst that differs from explosions by its colour. Automatic weapons cause many at once, so it is small.
      */
-    public static rearHit(scene: Phaser.Scene, x: number, y: number)
+    public static structureHit(scene: Phaser.Scene, x: number, y: number)
     {
         const lifespan = 250
         const particles = scene.add.particles(x, y, 'particle_red_mini', { speed: { min: 60, max: 220 }, lifespan, scale: 1.5, tint: 0xffcc00, tintMode: Phaser.TintModes.FILL, emitting: false })
         particles.explode(12)
+        setTimeout(() => particles.destroy(), lifespan * 2)
+    }
+
+    /**
+     * For a flat hit: a few white particles in a narrow fan.
+     * @param direction In degrees.
+     */
+    public static spark(scene: Phaser.Scene, x: number, y: number, direction: number)
+    {
+        const lifespan = 200
+        // White already, because Canvas ignores tints.
+        const particles = scene.add.particles(x, y, '__WHITE', { speed: { min: 80, max: 220 }, angle: { min: direction - 15, max: direction + 15 }, lifespan, scale: 0.75, emitting: false })
+        particles.explode(4)
         setTimeout(() => particles.destroy(), lifespan * 2)
     }
 

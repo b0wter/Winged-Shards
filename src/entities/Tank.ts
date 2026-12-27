@@ -1,4 +1,5 @@
 import { HitArea } from '~/rules/shots'
+import { Sides, hullPoints } from '~/rules/damage'
 import { HardPoint, HardPointEquipment } from './Hardpoint';
 import { Equipment, EquipmentTypes } from './Equipment';
 import { TriggeredEquipment } from './TriggeredEquipment';
@@ -43,10 +44,10 @@ export class Tank
     }
 
     /**
-     * The maximum hull strength of this tank inclusing all equipment bonusses.
+     * The maximum hull strength of each side of this tank inclusing all equipment bonusses.
      */
     public get hull() { 
-        return this.allEquipment.map(e => e.maxStatusChange.hull).reduce((a, b) => a + b, this._hull)
+        return hullPoints(this._hull, this.allEquipment.map(e => e.maxStatusChange.hull).reduce((a, b) => a + b, 0))
     }
 
     /**
@@ -98,7 +99,7 @@ export class Tank
 
     private equipmentChangedListeners: TankEquipmentChangedListener[] = []
 
-    constructor(private readonly _hull: number,
+    constructor(private readonly _hull: Sides<number>,
                 private readonly _structure: number,
                 public readonly hitArea: HitArea,
                 private readonly _maxSpeed: number,
@@ -188,7 +189,7 @@ export abstract class TankTemplate
     public abstract manufacturer: Manufacturers
     public abstract spriteKey: string
     public abstract turretSpriteKey: string
-    public abstract hull: number
+    public abstract hull: Sides<number>
     public abstract structure: number
     /**
      * What shots have to touch. Smaller than the picture, so that hardly any shot hits without touching it.

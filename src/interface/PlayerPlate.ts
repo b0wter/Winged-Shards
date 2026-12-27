@@ -1,14 +1,13 @@
 //
-// Represents a combination of shield/hull/structure/heat bar
-// and additional status text.
+// Represents a combination of the drawing of the tank with its points,
+// structure/heat bar and additional status text.
 //
 
 import HorizontalStatusBar from './HorizontalStatusBar';
 import VerticalStatusBar from './VerticalStatusBar';
 import ClampedNumber from '~/utilities/ClampedNumber';
-import ShieldBar from './ShieldBar';
 import StructureBar from './StructureBar';
-import HullBar from './HullBar';
+import TankPlate from './TankPlate';
 import HeatBar from './HeatBar';
 import StatusBar from './StatusBar';
 import { PlayerState } from '~/entities/Player';
@@ -28,10 +27,8 @@ import { UI_TEXT_DEPTH } from '~/utilities/Constants';
 export default class PlayerPlate
 {
     public static readonly HorizontalMargin = 3
-    public static readonly VerticalMargin = 3
 
-    private shieldBar: HorizontalStatusBar
-    private hullBar: HorizontalStatusBar
+    private readonly tankPlate: TankPlate
     private structureBar: HorizontalStatusBar
     private heatBar: VerticalStatusBar
     private equipmentBars: CooldownBar[] = []
@@ -42,35 +39,34 @@ export default class PlayerPlate
     private readonly parts: Phaser.GameObjects.GameObject[]
     private readonly notice: Phaser.GameObjects.Text
 
+    private static readonly Height = 78
     private static readonly DestroyedAlpha = 0.3
     private static readonly StripWidth = 6
     private static readonly StripMargin = 2
 
-    constructor(scene: Phaser.Scene, x: number, y: number, state: PlayerState, color: number)
+    constructor(scene: Phaser.Scene, private readonly x: number, private readonly y: number, state: PlayerState, color: number)
     {
-        const { shield, hull, structure, heat, indexedEquipment, barrier } = state
+        const { structure, heat, indexedEquipment, barrier } = state
         const existing = scene.children.length
-        this.shieldBar      = new ShieldBar     (scene, x, y, 300, shield.min, shield.max, shield.current)
-        this.hullBar        = new HullBar       (scene, x, this.shieldBar.y + PlayerPlate.VerticalMargin + this.shieldBar.height, this.shieldBar.width, hull.min, hull.max, hull.current)
-        this.structureBar   = new StructureBar  (scene, x, this.hullBar.y + PlayerPlate.VerticalMargin + this.hullBar.height, this.shieldBar.width, structure.min, structure.max, structure.current)
-        this.heatBar        = new HeatBar       (scene, this.shieldBar.x + PlayerPlate.HorizontalMargin + this.shieldBar.width, y, this.shieldBar.height + this.hullBar.height + this.structureBar.height + 2 * PlayerPlate.VerticalMargin, heat.min, heat.max, heat.current)
+        this.tankPlate      = new TankPlate     (scene, x, y - 6, state)
+        this.structureBar   = new StructureBar  (scene, x + 98, y + 65, 200, structure.min, structure.max, structure.current, 16, 2)
+        this.heatBar        = new HeatBar       (scene, x + 303, y, PlayerPlate.Height, heat.min, heat.max, heat.current)
 
-        this.showChanges(shield, this.shieldBar)
-        this.showChanges(hull, this.hullBar)
         this.showChanges(structure, this.structureBar)
         this.showChanges(heat, this.heatBar)
 
         const equipmentX = this.heatBar.x + this.heatBar.width + PlayerPlate.HorizontalMargin
         if(barrier)
             this.barrierPlate = new BarrierPlate(scene, equipmentX, y, state, barrier.generator, color)
-        this.addEquipmentStatusBars(scene, indexedEquipment, equipmentX + (this.barrierPlate?.width ?? 0), y, this.heatBar.height)
+        this.addEquipmentStatusBars(scene, indexedEquipment, equipmentX + (this.barrierPlate?.width ?? 0), y, PlayerPlate.Height)
 
-        const bars = [ this.shieldBar, this.hullBar, this.structureBar, this.heatBar ]
+        const bars = [ this.structureBar, this.heatBar ]
         bars.forEach(x => scene.add.existing(x))
         this.parts = scene.children.list.slice(existing)
 
-        this.notice = scene.add.text(x, y + this.heatBar.height / 2, "", { fontSize: 22, fontStyle: 'bold', backgroundColor: '#000000', padding: { x: 8, y: 4 } })
-            .setOrigin(0, 0.5).setDepth(UI_TEXT_DEPTH + 1).setVisible(false)
+        // Leaves the drawing and the numbers free, which still show how a tank was destroyed.
+        this.notice = scene.add.text(this.structureBar.x, this.structureBar.y, "", { fontSize: 14, fontStyle: 'bold', backgroundColor: '#000000', fixedHeight: this.structureBar.height, padding: { x: 8 } })
+            .setDepth(UI_TEXT_DEPTH + 1).setVisible(false)
     }
 
     /**
@@ -78,8 +74,7 @@ export default class PlayerPlate
      */
     public addStrip(scene: Phaser.Scene, color: number)
     {
-        const { x, y } = this.shieldBar
-        scene.add.rectangle(x - PlayerPlate.StripMargin - PlayerPlate.StripWidth, y, PlayerPlate.StripWidth, this.heatBar.height, color).setOrigin(0, 0)
+        scene.add.rectangle(this.x - PlayerPlate.StripMargin - PlayerPlate.StripWidth, this.y, PlayerPlate.StripWidth, PlayerPlate.Height, color).setOrigin(0, 0)
     }
 
     /**
@@ -91,7 +86,15 @@ export default class PlayerPlate
     }
 
     /**
-     * Shows across the bars why the player cannot act.
+     * Has to be called once per frame, after the rooms have run.
+     */
+    public turnTank()
+    {
+        this.tankPlate.turn()
+    }
+
+    /**
+     * Shows over the bar of the structure why the player cannot act.
      */
     public showCondition(isDestroyed: boolean, hasDevice: boolean)
     {

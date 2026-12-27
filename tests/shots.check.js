@@ -3,12 +3,13 @@ const assert = require('assert')
 require('./load')
 
 const { contact, crossing } = require('../src/rules/shots.ts')
+const { AllTemplates } = require('../src/entities/templates/Tanks.ts')
 
 const at = (x, y) => ({ x, y })
 const still = p => ({ from: p, to: p })
 const tank = still(at(100, 100))
-/** Contact of a shot that flies from one point to another in one step. With its thickness the area reaches 40 px forward and 35 px sideways. */
-const hit = (from, to, target = tank, angle = 0) => contact({ from: at(...from), to: at(...to) }, target, angle, { length: 71, width: 61 }, 9)
+/** When a shot touches that flies from one point to another in one step. With its thickness the area reaches 40 px forward and 35 px sideways. */
+const hit = (from, to, target = tank, angle = 0) => contact({ from: at(...from), to: at(...to) }, target, angle, { length: 71, width: 61 }, 9)?.at
 
 // Contact begins where the shot gets into the area.
 assert.strictEqual(hit([0, 100], [100, 100]), 0.6)
@@ -29,6 +30,108 @@ assert.strictEqual(hit([0, 0], [0, 0]), undefined)
 // The movement of the tank counts too.
 assert.strictEqual(hit([0, 100], [0, 100], { from: at(100, 100), to: at(0, 100) }), 0.6, 'driven into a shot')
 assert.strictEqual(hit([0, 100], [50, 100], { from: at(100, 100), to: at(150, 100) }), undefined, 'drives away as fast as the shot')
+
+// F-04 R1: the edge that the centre of a bolt crosses decides the side. For a Broadsword it is 23.5 px in front of and behind the centre and 21.5 px beside it.
+const broadsword = { length: 38, width: 34 }, fighter = { length: 22, width: 36 }
+for(const angle of [0, 30, 90, 170, -100]) {
+    const turned = degrees => (degrees + angle) * Math.PI / 180
+    const place = ([ahead, beside]) => at(300 + ahead * Math.cos(turned(0)) - beside * Math.sin(turned(0)), 200 + ahead * Math.sin(turned(0)) + beside * Math.cos(turned(0)))
+    const move = (p, degrees, way) => at(p.x + way * Math.cos(turned(degrees)), p.y + way * Math.sin(turned(degrees)))
+    const flight = (from, degrees, way) => ({ from, to: move(from, degrees, way) })
+    const centre = place([0, 0])
+    /** Side of a shot that flies through the given point, as seen from the tank. */
+    const through = (point, degrees, area = broadsword) => contact(flight(move(place(point), degrees, -100), degrees, 200), still(centre), angle, area, 9)?.side
+    /** Side of a shot that starts at the given point. */
+    const inside = (point, degrees) => contact(flight(place(point), degrees, 5), still(centre), angle, broadsword, 9)
+    const expectSide = (actual, side, what) => assert.strictEqual(actual, side, `${what}, hull at ${angle}`)
+
+    const expectAngle = (met, steep, what) => assert(Math.abs(met.angle - steep) < 1e-6, `${what}, hull at ${angle}: ${met.angle} instead of ${steep} degrees`)
+
+    for(const [side, flights] of Object.entries({ rear: [0, 42, -42], left: [43, 90, 137], right: [-43, -90, -137], front: [138, -138, 180] }))
+        for(const degrees of flights)
+            expectSide(through([0, 0], degrees), side, `at the centre with ${degrees}`)
+    expectSide(through([0, 0], 55, fighter), 'rear', 'fighter with 55')
+    expectSide(through([0, 0], 56, fighter), 'left', 'fighter with 56')
+    // Flat hits: the direction alone would call both a front hit.
+    expectSide(through([13.5, -21.5], 170), 'left', 'flat, beside')
+    expectSide(through([23.5, -11.5], 170), 'front', 'flat, in front')
+    // Exactly at a corner, and just beside it.
+    for(const [side, beside] of [['right', 1], ['left', -1]]) {
+        expectSide(through([23.5, 21.5 * beside], -135 * beside), 'front', 'front corner')
+        expectSide(through([-23.5, 21.5 * beside], -45 * beside), 'rear', 'rear corner')
+        expectSide(through([23.4, 21.5 * beside], -135 * beside), side, 'beside the front corner')
+        expectSide(through([-23.4, 21.5 * beside], -45 * beside), side, 'beside the rear corner')
+    }
+    for(const [degrees, side, steep] of [[180, 'front', 90], [135, 'front', 45], [90, 'left', 90], [-90, 'right', 90], [0, 'rear', 90], [30, 'rear', 60]]) {
+        const met = inside([10, 0], degrees)
+        assert.deepStrictEqual([met.at, met.side], [0, side], `starts inside with ${degrees}, hull at ${angle}`)
+        expectAngle(met, steep, `starts inside with ${degrees}`)
+    }
+
+    // F-04 R12: the angle between the way of the shot and the edge, through the middle of every edge and from both directions.
+    for(const [side, point, straight] of [['front', [23.5, 0], 180], ['left', [0, -21.5], 90], ['right', [0, 21.5], -90], ['rear', [-23.5, 0], 0]])
+        for(const steep of [90, 60, 45, 30, 15, 5])
+            for(const sign of [1, -1]) {
+                const degrees = straight + sign * (90 - steep)
+                const met = contact(flight(move(place(point), degrees, -100), degrees, 101), still(centre), angle, broadsword, 9)
+                expectSide(met?.side, side, `${steep} degrees`)
+                expectAngle(met, steep, side)
+                // R13: along the edge to where the shot goes, so the same angle lies between both directions.
+                if(steep < 90)
+                    assert(Math.abs(Math.cos((met.along - degrees - angle) * Math.PI / 180) - Math.cos(steep * Math.PI / 180)) < 1e-9, `${side} at ${steep} degrees, hull at ${angle}: along ${met.along}`)
+            }
+
+    // Both move. The bolt is level with the edge of the side at time 0, and 2.5 px in front of the front edge.
+    for(const rate of [30, 60, 144])
+        for(let phase = 0; phase < 1; phase += 0.1) {
+            const metAt = (shotAt, speed) => {
+                for(let i = -10; i < rate; i++) {
+                    const [a, b] = [i + phase, i + phase + 1].map(t => t / rate), tankAt = t => move(centre, 0, speed * t)
+                    const met = contact({ from: shotAt(a), to: shotAt(b) }, { from: tankAt(a), to: tankAt(b) }, angle, broadsword, 9)
+                    if(met) return met
+                }
+            }
+            const sideAt = (...args) => metAt(...args)?.side
+            const what = `${rate} steps, phase ${phase}`
+            const crossing = t => move(place([26, -21.5]), 90, 400 * t)
+            expectSide(sideAt(crossing, 0), undefined, `past the standing tank, ${what}`)
+            expectSide(sideAt(crossing, 65), 'front', `driven into a crossing shot, ${what}`)
+            expectSide(sideAt(t => move(place([26, 0]), 0, 50 * t), 65), 'front', `slow shot, ${what}`)
+            expectSide(sideAt(t => move(place([-5, 8]), 0, 65 * t), 65), 'front', `moves with the tank, ${what}`)
+            // Seen from the driving tank the bolt comes at a slant: flat at the front, almost straight at the side.
+            const slant = Math.atan2(65, 400) * 180 / Math.PI
+            expectAngle(metAt(crossing, 65), slant, `driven into a crossing shot, ${what}`)
+            expectAngle(metAt(t => move(place([0, -21.5]), 90, 400 * t), 65), 90 - slant, `into the side, ${what}`)
+            expectAngle(metAt(t => move(place([26, 0]), 0, 50 * t), 65), 90, `slow shot, ${what}`)
+            expectAngle(metAt(t => move(place([-5, 8]), 0, 65 * t), 65), 90, `moves with the tank, ${what}`)
+        }
+}
+
+// The hull counts with one direction per step, so the length of a step can only change the side of shots whose line of flight
+// passes close to a corner. A flat one can still come in further away from it.
+for(const { modelName, angularSpeed: turn, hitArea } of AllTemplates.filter(t => t.modelName !== 'TEST TEST'))
+    for(let degrees = 0; degrees < 360; degrees += 10)
+        for(let offset = -30; offset <= 30; offset++) {
+            const [cos, sin] = [Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180)]
+            const shotAt = t => at(cos * 400 * t - sin * offset, sin * 400 * t + cos * offset)
+            const first = rate => {
+                for(let i = -Math.ceil(rate / 8); i < rate / 8; i++) {
+                    const path = { from: shotAt(i / rate), to: shotAt((i + 1) / rate) }
+                    const met = contact(path, still(at(0, 0)), turn * i / rate, hitArea, 9)
+                    if(met) return { side: met.side, angle: turn * i / rate * Math.PI / 180 }
+                }
+            }
+            const exact = first(6000)
+            for(const rate of [30, 60, 144]) {
+                const met = first(rate)
+                // Whether a shot at the edge hits at all is not the question here.
+                if(!met || !exact || met.side === exact.side) continue
+                const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * (hitArea.length + 9) / 2, b * (hitArea.width + 9) / 2])
+                    .map(([ahead, beside]) => [ahead * Math.cos(exact.angle) - beside * Math.sin(exact.angle), ahead * Math.sin(exact.angle) + beside * Math.cos(exact.angle)])
+                const distance = Math.min(...corners.map(([x, y]) => Math.abs(y * cos - x * sin - offset)))
+                assert(distance <= (rate === 30 ? 3.5 : 2.5), `${modelName}, flies ${distance} px past a corner, flight ${degrees}, offset ${offset}, ${rate} steps: ${met.side} instead of ${exact.side}`)
+            }
+        }
 
 const speeds = [200, 400, 600], rates = [30, 60, 144]
 for(const angle of [0, 30, 45, 90, 170, -100]) {
@@ -95,7 +198,7 @@ for(const speed of speeds)
                     for(let i = -Math.ceil(rate / 2); i < rate / 4; i++) {
                         const path = { from: shotAt(i), to: shotAt(i + 1) }
                         const line = crossing(path, carrierAt(i), carrierAt(i + 1))
-                        const body = centre === undefined ? undefined : contact(path, still(at(centre, 0)), 0, { length: 38, width: 34 }, 9)
+                        const body = centre === undefined ? undefined : contact(path, still(at(centre, 0)), 0, { length: 38, width: 34 }, 9)?.at
                         if(line !== undefined) events.push([i + line, 'line'])
                         if(body !== undefined) events.push([i + body, 'tank'])
                     }

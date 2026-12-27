@@ -14,6 +14,7 @@ import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import { Vector } from '~/rules/movement'
 import { HitArea } from '~/rules/shots'
+import { Sides } from '~/rules/damage'
 
 export type VisibilityChangedCallback = (_: Enemy, isVisible: boolean) => void
 
@@ -45,7 +46,7 @@ export class Enemy extends PhysicalEntity
                 position: InitialPosition,
                 spriteKey: string, 
                 shields: ClampedNumber, 
-                hull: ClampedNumber, 
+                hull: Sides<ClampedNumber>, 
                 structure: ClampedNumber, 
                 heat: ClampedNumber,
                 hitArea: HitArea,

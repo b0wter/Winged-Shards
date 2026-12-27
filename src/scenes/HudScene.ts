@@ -1,4 +1,4 @@
-import { Scene } from 'phaser'
+import Phaser, { Scene } from 'phaser'
 import { PlayerEntity, PlayerState, TeamKey } from '~/entities/Player'
 import Gamepads, { GamepadsKey } from '~/input/Gamepads'
 import TouchControls, { TouchControlsKey } from '~/input/TouchControls'
@@ -35,6 +35,11 @@ export default class HudScene extends Scene
         const touch = this.registry.get(TouchControlsKey) as TouchControls
         if(touch.isActive)
             this.touchPlate = new TouchPlate(this, touch)
+
+        // This scene is updated before the rooms, so the tanks would be shown in the direction of the frame before.
+        const turnTanks = () => this.plates.forEach(plate => plate.turnTank())
+        this.game.events.on(Phaser.Core.Events.POST_STEP, turnTanks)
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.POST_STEP, turnTanks))
     }
 
     update()

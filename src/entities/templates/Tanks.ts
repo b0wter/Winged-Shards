@@ -11,7 +11,7 @@ export class HeavyTankTemplate extends TankTemplate
     manufacturer = Manufacturers.Roskosmos
     spriteKey = "green_tank"
     turretSpriteKey = "green_tank_turret"
-    hull = 140
+    hull = { front: 140, left: 85, right: 85, rear: 30 }
     structure = 70
     hitArea = { length: 38, width: 34 }
     heatDissipation = 7
@@ -37,7 +37,7 @@ export class MediumTankTemplate extends TankTemplate
     manufacturer = Manufacturers.Roskosmos
     spriteKey = "red_tank"
     turretSpriteKey = "red_tank_turret"
-    hull = 100
+    hull = { front: 100, left: 75, right: 75, rear: 20 }
     structure = 50
     hitArea = { length: 38, width: 34 }
     heatDissipation = 5
@@ -60,7 +60,7 @@ export const MediumTank = new MediumTankTemplate()
 export class TestingTankTemplate extends MediumTankTemplate
 {
     modelName = "TEST TEST"
-    hull = 1000
+    hull = { front: 1000, left: 1000, right: 1000, rear: 500 }
     heatDissipation = 1000
     maxSpeed = 300
     acceleration = 600
@@ -87,7 +87,7 @@ export class HoverScoutTemplate extends TankTemplate
     modelName = "Wasp"
     manufacturer = Manufacturers.RobotOrbit
     spriteKey = "hover_tank_01"
-    hull = 50
+    hull = { front: 50, left: 45, right: 45, rear: 10 }
     structure = 35
     hitArea = { length: 26, width: 24 }
     heatDissipation = 8
@@ -113,7 +113,7 @@ export class SupportHoverTankTemplate extends TankTemplate
     modelName = "Bumblebee"
     manufacturer = Manufacturers.RobotOrbit
     spriteKey = "hover_tank_02"
-    hull = 65
+    hull = { front: 65, left: 50, right: 50, rear: 15 }
     structure = 50
     hitArea = { length: 34, width: 30 }
     heatDissipation = 8
@@ -141,7 +141,7 @@ export class LightHoverTankTemplate extends TankTemplate
     modelName = "Hornet"
     manufacturer = Manufacturers.RobotOrbit
     spriteKey = "hover_tank_03"
-    hull = 100
+    hull = { front: 100, left: 80, right: 80, rear: 35 }
     structure = 35
     hitArea = { length: 24, width: 28 }
     heatDissipation = 6

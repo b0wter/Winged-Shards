@@ -342,7 +342,7 @@ test('triggers held during a room change have to be pressed again', rule, async 
     await game.startTeam('Broadsword', 'Claymore')
     await killEnemies(game)
     await recordShots(game)
-    const points = () => game.page.evaluate(() => room().registry.get('team').map(s => s.shield.current + s.hull.current + s.structure.current))
+    const points = () => game.page.evaluate(() => room().registry.get('team').map(s => s.shield.current + hullOf(s) + s.structure.current))
     const hold = async value => {
         for(const button of ['left', 'right']) await game.page.mouse[value ? 'down' : 'up']({ button })
         for(const button of ['RT', 'LT']) await game.pads.button(0, button, value)

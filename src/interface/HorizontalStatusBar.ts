@@ -20,7 +20,8 @@ export default abstract class HorizontalStatusBar extends StatusBar
         const current = this.current.toFixed().padStart(max.length, " ")
         const content = `${current} / ${max}`
         this.text.text = content
-        this.text.y = y + height / 2 - this.text.height / 2
-        this.text.x = x + width / 2 - this.text.width / 2
+        // Half px would blur the digits.
+        this.text.y = Math.round(y + height / 2 - this.text.height / 2)
+        this.text.x = Math.round(x + width / 2 - this.text.width / 2)
     }
 }

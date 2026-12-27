@@ -2,7 +2,6 @@ import Phaser from 'phaser'
 import HorizontalStatusBar from '~/interface/HorizontalStatusBar'
 import FullscreenStatusBar from '~/interface/FullscreenProgressBar'
 import Color = Phaser.Display.Color
-import ShieldBar from '~/interface/ShieldBar'
 import { FullRessourceList } from './PreloadRessourcePair'
 import TankSelectionScene from './TankSelectionScene'
 

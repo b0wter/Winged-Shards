@@ -36,7 +36,7 @@ Two consequences for this feature:
 | Slow turret (R1 to R3) | yes | no, they have no turret |
 | Inertia (R4, R5, R7) | yes | no, they keep moving as today |
 | Contact between tanks (R8) | yes | yes, towards players |
-| Side of a hit, weak rear (R10, R11) | yes | yes |
+| Side of a hit (R10) | yes | yes |
 | Hits from teammates (R12) | yes | no, enemies cannot hit each other |
 | Hit area (R16) | yes | yes |
 | Body at walls (R17) | yes | no, walls do not stop enemies, they follow their routes |
@@ -70,27 +70,16 @@ Two consequences for this feature:
 
 ### Rear armour
 
-- **R10** (Replaced by F-04 R1 as soon as the first step of F-04 is built: then the edge of the hit area that a shot enters decides, not its direction.) Every hit is a rear, side or front hit. The angle between the projectile's direction of flight and the direction the hull faces decides:
-
-  | Angle | Hit |
-  | --- | --- |
-  | 0 to 45 degrees, inclusive | rear |
-  | more than 45, less than 135 degrees | side |
-  | 135 to 180 degrees, inclusive | front |
-
-  So front and rear are arcs of 90 degrees each, and so are the two sides. Left and right are not told apart. What counts is the direction of flight at the moment of impact, not the point of impact and not the angle of the projectile's image (the Fusion Master spins). The turret does not matter. Homing missiles that curve into the rear count.
-  For now, front and side behave the same. They are told apart because F-04 will give them different strengths.
-- **R11** (Dropped as soon as F-04 is built: the user wants the same damage from all sides, and a rear with fewer points instead.) For a rear hit, the multipliers of hull and structure are doubled for all damage types. The shield protects all round and is unchanged. Damage left over from the shield hits the hull with the doubled multiplier.
-  Example: 20 energy, 5 shield left, rear hit. The shield absorbs 4, the other 16 take 16 x 0.66 x 2 = 21.1 hull.
-  On player tanks, a rear hit on the structure therefore also doubles the chance that it destroys a piece of equipment, because that chance depends on the structure damage. It stays that way.
-- **R12** Hits from teammates follow R10 and R11 like all others. Friendly fire still deals a third of the damage (factor 0.33), and the rear factor applies on top. Without a shield, a teammate's hit in the rear therefore does two thirds of what an enemy's hit does in the front. This is meant to be deadly. With F-04 the rear factor goes here too, and the few points of the rear keep it deadly.
+- **R10** Replaced by [F-04 R1](F-04-armour-per-side.md): the edge of the hit area that a shot enters decides which side it hits, and only that side loses points.
+- **R11** Dropped: at the same angle, a hit does the same damage from every side. The rear is weak because it has fewer points ([F-04 R2](F-04-armour-per-side.md)).
+- **R12** Hits from teammates follow R10 like all others. Friendly fire deals a third of the damage (factor 0.33). It is meant to be deadly in the rear: for tanks without a shield, the few points there are enough for that.
 
 ### What counts as a hit
 
 - **R16** Every player tank and every enemy has a hit area: a rectangle around its centre that turns with the hull. It is separate from the body (R17). A shot hits when its centre gets into this rectangle, enlarged on every side by half the thickness of the shot.
   - Every type has its own length and width, measured at its picture. The yardstick is what the eye sees: never larger than the picture, rather too small than too large. Thin parts that stick out, like barrels and the tips of wings, do not count. Exactly at the edge is a miss.
   - The whole way of the shot counts, not only where it is at the end of a step.
-  - This applies to every shot at every tank, also between teammates. Which side is hit depends on the direction of flight only (R10), with F-04 on the edge that the shot enters. The turret does not matter.
+  - This applies to every shot at every tank, also between teammates. Which side is hit depends on the edge that the shot enters (F-04 R1). The turret does not matter.
   - The shield has the same collision as the hull, as the user has decided: with or without a shield, the same shots hit. Its glow (see Feedback) does not count.
 
   Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many. The user keeps the rectangle for now, although comparing the pictures pixel by pixel would be affordable.
@@ -102,11 +91,13 @@ Two consequences for this feature:
 
 ### Technical requirement
 
-- **R15** The calculations in R1 to R12 and R16 can be made without Phaser and give the same result at 30, 60 and 144 frames per second. Phaser still finds the walls for R7, and R9 is not a calculation.
+- **R15** The calculations in R1 to R8, R10, R12 and R16 can be made without Phaser and give the same result at 30, 60 and 144 frames per second. Phaser still finds the walls for R7, and R9 is not a calculation.
 
 ## Starting values
 
 All values are hypotheses. They start at the strong end on purpose: an effect nobody notices cannot answer the question.
+
+All numbers of shots, times until a tank is destroyed and points per hit in this file hold for hits at a right angle. Flatter hits do less ([F-04 R12](F-04-armour-per-side.md)).
 
 ### Tanks
 
@@ -139,7 +130,7 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 
 - **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
 - **Dodging:** a bolt from 350 px passes after about 0.88 s. A Broadsword or Claymore that drives straight across the line of fire has to get 24 px to the side (R16), one that shows its front 22 px, one that stands diagonally up to 32 px. A Wasp needs 17 to 24 px. From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 27 px/s across the line of fire are enough, which every tank reaches even in reverse.
-- **Run or reverse:** damage taken per distance under steady fire is rear factor / speed. Without a shield, running costs 2 / 1 = 2.0 and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
+- **Run or reverse:** damage per distance is the share of its life that a tank loses, divided by the speed. A Broadsword without a shield lasts 202 raw damage in the front and 80 in the rear (F-04), so running costs 202 / 80 = 2.5 of what facing costs, and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
 
 ### Walls and contact
 
@@ -169,7 +160,7 @@ Compared with the pixels of the pictures, about 2 % of the hits touch no pixel (
 
 Half the thickness of the shot is added: bolt 4.5, bullet 3, missile 6. Before, the square body of 64 px counted, and a bolt could hit with a visible gap of 11 to 29 px.
 
-A shot aimed at the centre of a target that stands still hits as before, so the times in the tables below stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
+A shot aimed at the centre of a target that stands still hits as before, so the times in F-04 stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
 
 | | Bulwark | Light fighter |
 | --- | --- | --- |
@@ -179,63 +170,33 @@ A shot aimed at the centre of a target that stands still hits as before, so the 
 
 So one salvo from behind still destroys the Bulwark at every range if it is well aimed (16 of 20 bullets needed). 2 degrees off at 300 px, it falls short by about one bullet.
 
-### Rear armour
+### Armour
 
-| Value | Start | Reason |
-| --- | --- | --- |
-| Rear arc | 90 degrees | matches the visible back side of the tank |
-| Rear factor on hull and structure | 2 | strong enough to notice; half the points |
+The points of every side, how long a tank lasts against a light fighter and how many bullets of a teammate it takes: [F-04, Starting values](F-04-armour-per-side.md#starting-values).
 
-F-04 replaces the arc, the factor and the numbers for the rear in this section and the next one.
-
-Time for one light fighter (20 energy every 0.67 s, all shots hit, no shield recharge) to destroy a tank. Raw damage needed = shield / 1.25 + hull / 0.66 + structure, with hull and structure halved from the rear:
-
-| Tank | Front or side | Rear |
-| --- | --- | --- |
-| Wasp (200 / 50 / 35) | 14 bolts, 8.7 s | 11 bolts, 6.7 s |
-| Hornet (100 / 100 / 35) | 14 bolts, 8.7 s | 9 bolts, 5.3 s |
-| Bumblebee (100 / 65 / 50, since F-03) | 12 bolts, 7.3 s | 8 bolts, 4.7 s |
-| Broadsword (0 / 100 / 50) | 11 bolts, 6.7 s | 6 bolts, 3.3 s |
-| Claymore (0 / 140 / 70) | 15 bolts, 9.3 s | 8 bolts, 4.7 s |
-
-Friendly fire: bullets of a teammate's heavy autocannon that destroy an undamaged tank. One salvo has 20 bullets and takes 0.6 s.
-
-| Tank | Front or side | Rear |
-| --- | --- | --- |
-| Broadsword | 27, survives a salvo | **14, destroyed by one salvo** |
-| Claymore | 37, survives a salvo | **19, destroyed by one salvo** |
-
-The three tanks with shields survive a full salvo from any side (41 bullets or more from the rear). So an unshielded tank should not drive in front of a teammate's heavy cannon: side by side, or a shielded tank in front, is the safer formation.
+One salvo of a teammate's heavy autocannon (20 bullets, 0.6 s) destroys an undamaged Broadsword or Claymore from behind, but from no other side. The three tanks with shields survive a full salvo from any side (44 bullets or more from the rear). So an unshielded tank should not drive in front of a teammate's heavy cannon: side by side, or a shielded tank in front, is the safer formation.
 
 ### Bulwark
 
 | Value | Bulwark | Light fighter |
 | --- | --- | --- |
-| Shield / hull / structure | 0 / 450 / 100 | 40 / 20 / 10 |
+| Shield / structure (hull points per side: F-04) | 0 / 100 | 40 / 10 |
 | Speed, px/s | 60 | 175 |
 | Turn rate, degrees/s | 30 | 120 |
 | Backs off below | never | 300 px |
 | Weapon, heat, cooling | Light Laser, 100, 10 | the same |
 | Image | `spaceship_01` (already loaded) | `spaceship_02` |
 
-Time to destroy it with one turret weapon, from the first shot, all shots hitting, heat included:
+How long it takes to destroy it from each side: [F-04, How long a fight lasts](F-04-armour-per-side.md#how-long-a-fight-lasts).
 
-| Weapon (tank) | Front or side | Rear |
-| --- | --- | --- |
-| Heavy autocannon (Broadsword, Claymore) | 31 bullets, 2 salvos, 6.4 s | 16 bullets, 1 salvo, 0.5 s |
-| Multi Laser (Wasp) | 14 triggers, 20 s | 7 triggers, 6.9 s |
-| Laser Shotgun, all 5 pellets (Hornet) | 8 triggers, 4.7 s | 4 triggers, 2.0 s |
-| SML-1 (Bumblebee) | 20 missiles, 28.5 s | 10 missiles, 13.5 s |
-
-For comparison, a light fighter takes 4 bolts from the front and 3 from the rear.
-
-Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 degrees/s. From the front to the rear arc (135 degrees) a Wasp needs about 6 s, a Hornet 9 s, a Broadsword 19 s. Light tanks can circle it, heavy tanks need cover or an ambush: a Bulwark that faces away needs 4.5 s to turn its rear out of the line of fire.
+Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 degrees/s. From the front to where shots at its centre hit the rear (135 degrees) a Wasp needs about 6 s, a Hornet 9 s, a Broadsword 19 s. Light tanks can circle it, heavy tanks need cover or an ambush: a Bulwark that faces away needs 4.5 s to turn its rear out of the line of fire.
 
 ## Feedback
 
 - **Aim against turret:** the mouse pointer shows where the player aims. A ring (radius 8 px, player colour with a thin dark outline, so that it stands out on an enemy of the same colour) shows where the turret points: on the turret's line, at the same distance from the tank as the pointer, but between 70 and 450 px. The ring is hollow while the turret is turning and filled when it is within 2 degrees of the aim. The existing turret line stays.
 - **Where the rear is:** every player tank and every enemy has a bar at the rear edge of the hull (about 32 x 4 px, orange, dimmed). It turns with the hull and is hidden together with the enemy.
-- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms and a burst appears at the point of impact. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, neither appears. There is no burst on an enemy that the player cannot see. Front and side hits get no sign of their own.
+- **Rear hit:** if a rear hit damages hull or structure, the bar flashes white at full brightness for 200 ms. This applies to hits taken and hits scored, also between teammates. If the shield absorbs everything, it does not flash. Hits on the other sides do not flash.
+- **Hit on the structure:** a burst appears at the point of impact, whatever side was hit, on players and enemies. There is none for a hit that only takes hull points, and none on an enemy that the player cannot see ([F-04](F-04-armour-per-side.md)).
 - **Shield:** while a tank has shield points, it glows slightly in blue along the outline of its picture, only a few px wide. The strength follows the share of the shield, at 0 there is no glow. This applies to players and visible enemies and replaces the circle.
 - Speed needs no display: the tank's movement shows it.
 
@@ -244,7 +205,7 @@ Getting behind it: a tank circling at 100 px gains (speed / distance) minus 30 d
 - Pushing, ramming damage and enemies blocking each other (the rest of C6).
 - Sideways drift for hover tanks, inertia for turning, tilting or track marks.
 - Turrets or inertia for enemies, enemies that flank or lead their aim.
-- Different strengths for front and side, and strengths per tank: F-04. F-01 only tells the sides apart (R10).
+- Points per side and per tank: F-04.
 - Direction for shields.
 - Gamepad input and the second player (F-02), the barrier (F-03), sound.
 - Changes to weapons, heat, top speeds or other rooms.
@@ -278,9 +239,8 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R7 with R8: a Claymore driven at a standing tank, 10 px off its centre, slides around it and is beside it at most 3.5 s after the first contact (calculated 2.2 s, with 56 px it was 2.9 s).
 - [ ] R8: a regular tank (not the test tank) driven at an enemy for 3 s does not get closer than 42 px to its centre and can always drive away. This also works when the two overlap at the start.
 - [ ] R9: after a room change at full speed, the tank stands still in the new room, and again after returning to the first one.
-- [ ] R10 (with F-04, the criteria for F-04 R1 replace this one): with the hull facing 0 degrees, projectiles flying at 0, 45 and -45 degrees are rear hits, at 46, 90, -90 and 134 side hits, at 135, -135 and 180 front hits. The same holds relative to any other hull direction, also across 180 / -180 degrees. The turret angle does not change this.
-- [ ] R11: 20 energy into the rear of a tank with 5 shield and 100 hull leaves 78.9 hull. The same hit from the front or the side leaves 89.4. A hit that the shield absorbs completely costs the same from every side.
-- [ ] R12: a teammate's bullet (15 physical) takes 6.2 hull from an unshielded tank in the front and 12.4 in the rear. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
+- [ ] R10: see the criteria for [F-04 R1 to R3](F-04-armour-per-side.md).
+- [ ] R12: a teammate's bullet (15 physical) takes 6.2 points from the side of an unshielded tank that it hits, the same on all sides. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
 - [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.
 - [ ] R15: the checks for R1, R4 and R5 pass with steps of 1/30, 1/60 and 1/144 s.
 - [ ] R16, rule check: a shot that passes the centre of a tank hits 0.5 px inside of these distances and misses 0.5 px outside, on both sides, for every direction of the hull and with steps of 1/30, 1/60 and 1/144 s. L and W are length and width of the hit area, t is half the thickness of the shot:
@@ -295,7 +255,7 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R17: driven head-on against walls on all four sides, every tank stops with its centre 22 px from the wall. Turning on the spot there does not move it, also in a corner. The criteria for R7 hold with the new body.
 - [ ] R17, passages: no tank fits through a gap of 32 px. In 64 px nobody gets past a standing tank. In 96 px a player tank gets past another one that stands at the wall, but not past an enemy in the middle. Every tank can always drive back out.
 - [ ] R17, routes, rule check: in all rooms, every place that a body of 44 px can reach is at most 16 px away from a place that one of 64 px can reach. The walkable area itself is no measure, because it has gaps in rooms 1 to 5 (backlog).
-- [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
+- [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those. A burst appears for hits that damage the structure, from every side, and only for those.
 - [ ] Shield: Wasp, Hornet, Bumblebee and light fighter glow with a full shield, visibly less at half and not at all at 0. The glow follows the outline when the hull turns. Broadsword, Claymore and Bulwark never glow. No tank has a circle any more, and the distances of R16 are the same with a full shield and without one.
 - [ ] Room 1 can be played with all five regular tanks without errors.
 
@@ -308,14 +268,14 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Does the tank feel heavy rather than sluggish? | acceleration of the Claymore, 40 to 60 |
 | Do you wait for the turret, or turn the hull to help it, instead of fighting it? | turret rates, up by a third |
 | Did you choose between running and reversing, and did it matter? | reverse factor 0.6: up if you never reverse, down if you always do |
-| Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
+| Did you notice hits in the rear, given and taken, and change your position because of them? | the points of the rear (F-04) |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
 | Is hitting a wall a mistake that you notice, without the tank getting caught on corners? | caught: lower bound while pushing, from half to three quarters. Not noticed: factor on the share left, from 2 to 1.5 (limits from 48 degrees on) |
 | Do shots hit when they look like hits, and miss when they look like misses, with and without a shield? | length and width of that tank, by 4 px. Shots that go through the picture are most likely at the Bulwark |
 | Can you see at a glance whether a shield is online, at your tank and at an enemy? | the strength of the glow, then its width |
 | Does driving along walls and past each other look right, also when the corners of a tank reach over a wall? | the body, from 44 to 48 px |
 | Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
-| Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
+| Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the points of the rear, because they also change fights against enemies |
 
 **Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 27 px/s across the line of fire are enough at 350 px. In fights with scripted players, enemies hit with 31 % of their shots instead of 42 %, and the players last 13.0 s instead of 9.6 s on average. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, and not larger hit areas. The user wants armour per side (F-04) first.
 

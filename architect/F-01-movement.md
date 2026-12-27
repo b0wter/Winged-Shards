@@ -34,16 +34,9 @@ export function drive(motion: Motion, values: DriveValues, input: DriveInput, se
 export function speedAfterObstacles(speed: number, velocityLeft: Vector, values: DriveValues, throttle: number): number  // R7
 export function velocityInContact(position: Vector, velocity: Vector, others: readonly Vector[]): Vector  // R8, plans the next step
 export function movedCloser(from: Vector, to: Vector, others: readonly Vector[]): boolean                 // R8, checks the last step
-
-// src/rules/damage.ts, together with Damage and the multipliers from src/entities/DamageType.ts
-export type HitSide = 'front' | 'side' | 'rear'
-export interface HitPoints { readonly shield: number; readonly hull: number; readonly structure: number }
-
-export function hitSide(flightDirection: number, hullDirection: number): HitSide          // R10
-export function takeHit(points: HitPoints, damage: Damage, side: HitSide): HitPoints      // R11, returns what is left
 ```
 
-The friendly fire factor moves from `GameplayScene.ts:42` to `damage.ts`, next to the rear factor, so that R12 can be checked.
+`src/rules/damage.ts` has `Damage`, its multipliers, the friendly fire factor (R12) and `takeHit`. [F-04](F-04-armour-per-side.md) describes them.
 
 ## Driving
 
@@ -83,7 +76,7 @@ One box of 64 px used to decide hits, walls and what enemies see. These are now 
 - **The contact distance (48 px) is not a size of a tank** but a constant in `movement.ts`. It works between centres, so no body takes part in it.
 - **The body of 44 px depends on the maps.** The walkable area ends 32 px from the walls, and routes reach 16 px beyond it (`Navigation`, [F-02](F-02-local-coop.md)). In a corner of a complete area, a tank of 44 px stands 14.1 px outside. Below about 42 px, enemies would find no route to it. More than 32 px are needed so that gaps of one tile stay closed.
 - **Not every place has a route, before and after R17.** In rooms 1 to 5, some corners have no walkable area at all. Enemies find no route to 0.3 to 1.7 % of the places that a tank can reach there (with 64 px: 0.2 to 1.6 %). That is a gap in the maps, not in the size of the body. So `gameplay.check.js` compares with the old body instead: 44 px may get at most 16 px beyond the places that 64 px reach. It guards the constant, but does not prove that every place has a route.
-- What is drawn around a tank (glow of the shield, later the frame of F-04) follows its picture and belongs to none of the three. The shield has no size of its own: with or without it, the hit area counts.
+- The glow of the shield follows the picture of the tank and belongs to none of the three. The shield has no size of its own: with or without it, the hit area counts.
 
 ## State and rooms (R9)
 
@@ -93,16 +86,16 @@ The room registers the step event once, in the first-time part of `create()`. Ph
 
 ## Hits
 
-- **Who decides the side.** The projectile knows its flight direction (the velocity of its body, not its angle), the target knows where its hull faces. So `takeDamage(damage, flightDirection)` works out the side and hands it to `takeHit`. `DamageDealt` carries the side for the feedback.
-- **F-04** changes this part. [Its design](F-04-armour-per-side.md) replaces `hitSide` and the point above: the edge that a shot enters decides, and `takeDamage` gets the side. It also removes the rear factor and gives every side its own points, which changes `HitPoints`, `takeHit` and what is stored. Until it is built, R10 and R11 stay as described here.
-- **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar, the projectile creates the burst because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
+- **Who decides the side.** The edge of the hit area that a shot enters: `contact` tells it, and everybody after it only passes it on ([F-04](F-04-armour-per-side.md)). `DamageDealt` carries the side for the feedback.
+- **What a side costs** follows from its own points, and a hit does the same damage everywhere ([F-04](F-04-armour-per-side.md)).
+- **Feedback.** Every tank gets the rear bar as a child in `PhysicalEntity`, so it turns and hides with the tank. The target flashes its bar for hits in the rear, the projectile creates the burst for structure damage because it knows the point of impact. A killing hit destroys the target first: the burst still appears, the flash must cope with it. Like the existing effects, there is no burst on an enemy that the player cannot see.
 - The flash must not end through `scene.time`: leaving a room removes all its timers (`GameplayScene.ts:376`), and the bar would stay white.
-- **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes. It does not depend on the frame of [F-04](F-04-armour-per-side.md), nor the frame on it.
+- **Glow of the shield.** Nothing about it is calculated per frame: it is a child of the tank and only changes its strength when the shield changes.
 - **Ring.** It belongs to `PlayerEntity`, like the turret line, and is drawn once per frame. The distance of the aim comes through `PlayerInput`, not from the mouse pointer directly, because a gamepad (F-02) has no pointer.
 
 ## Values
 
-- Tanks: `acceleration` and `braking` are new in `TankTemplate`. `turretAngularSpeed` exists and is finally used. The reverse factor, the contact distance and the rear factor are the same for all tanks and are constants in the rules.
+- Tanks: `acceleration` and `braking` are new in `TankTemplate`. `turretAngularSpeed` exists and is finally used. The reverse factor and the contact distance are the same for all tanks and are constants in the rules.
 - Enemies: `EnemyTemplate` gets the turn rate and the preferred minimum distance, 0 for "never backs off". The AI itself stays fixed in `Enemy` (A11 waits for a second behaviour).
 - The Bulwark is a new template plus one changed map object, in both `campaign_01_room_001.json` and the `.tmx` it is exported from.
 
@@ -123,9 +116,9 @@ Two browser tests are known to break: aiming expects the turret on target after 
 | R1, R2, R4, R5 with steps of 1/30, 1/60 and 1/144 s | R3, R6, and that the values of the templates reach the tank |
 | R7: the limit for a given share of the velocity, with and without pushing, and that the speed does not decay over many steps | R7: head-on, sliding along walls in both axes over several tiles without getting caught, at flat and steep angles, and past the end of a wall |
 | R8: one and two neighbours, same spot, moving away, movement that led closer | R8: against a standing and an approaching enemy, starting inside each other, in a passage and along a wall |
-| R10 to R12, including 180 / -180 degrees | R9: first visit and return; R13, R14 |
+| R12 | R9: first visit and return; R13, R14 |
 | R16: edges of the hit area for every direction of the hull; R17: in every room, the body gets at most 16 px beyond the places that one of 64 px reaches | R16: hit areas drawn over the pictures; R17: stop at walls on all sides, corners, passages of 32, 64 and 96 px, enemies still see and back off as before |
-| Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure |
+| Turret rate at least 30 degrees/s above hull rate, for every tank | Ring, bar, flash only for rear hits that damage hull or structure, burst only for hits that damage the structure |
 
 ## Costs and risks
 
