@@ -38,6 +38,7 @@ Two consequences for this feature:
 | Contact between tanks (R8) | yes | yes, towards players |
 | Side of a hit, weak rear (R10, R11) | yes | yes |
 | Hits from teammates (R12) | yes | no, enemies cannot hit each other |
+| Hit area (R16) | yes | yes |
 
 ### Turret
 
@@ -79,6 +80,15 @@ Two consequences for this feature:
   On player tanks, a rear hit on the structure therefore also doubles the chance that it destroys a piece of equipment, because that chance depends on the structure damage. It stays that way.
 - **R12** Hits from teammates follow R10 and R11 like all others. Friendly fire still deals a third of the damage (factor 0.33), and the rear factor applies on top. Without a shield, a teammate's hit in the rear therefore does two thirds of what an enemy's hit does in the front. This is meant to be deadly.
 
+### What counts as a hit
+
+- **R16** Every player tank and every enemy has a round hit area around its centre. It is separate from the body (64 x 64 px), which still counts for walls, contact (R7, R8) and what enemies see (F-02 R15). A shot hits when the distance between its centre and the centre of the tank gets smaller than the radius of the tank plus half the thickness of the shot.
+  - The whole way of the shot counts, not only where it is at the end of a step.
+  - The hit area is never larger than the picture of the tank. When in doubt, a shot misses: exactly at the edge is a miss.
+  - This applies to every shot at every tank, also between teammates. Which side is hit still depends on the direction of flight only (R10).
+
+  Decided by the user after playing: shots that visibly miss must not hit, rather a few hits too few than too many.
+
 ### Enemies
 
 - **R13** The turn rate becomes a value of the enemy type. The light fighter keeps 120 degrees/s.
@@ -86,7 +96,7 @@ Two consequences for this feature:
 
 ### Technical requirement
 
-- **R15** The calculations in R1 to R12 can be made without Phaser and give the same result at 30, 60 and 144 frames per second. Phaser still finds the walls for R7, and R9 is not a calculation.
+- **R15** The calculations in R1 to R12 and R16 can be made without Phaser and give the same result at 30, 60 and 144 frames per second. Phaser still finds the walls for R7, and R9 is not a calculation.
 
 ## Starting values
 
@@ -122,7 +132,7 @@ What this means (time = speed / rate, distance = speed² / (2 x rate)):
 | Turning circle at full speed, radius in px | 34 | 38 | 33 | 41 | 57 |
 
 - **Hover tanks** (Wasp, Hornet, Bumblebee) start quickly and glide. **Tracked tanks** (Broadsword, Claymore) start slowly and stop quickly.
-- **Dodging:** a bolt from 350 px arrives after about 0.77 s, and 37 to 44 px to the side avoid it. From a standstill a Wasp covers 46 px in that time, a Claymore 12 px. The heavy tank has to be moving already.
+- **Dodging:** a bolt from 350 px passes after about 0.88 s, and 20 to 25 px to the side avoid it (R16). From a standstill a Wasp covers 56 px in that time, a Broadsword 25 px, a Claymore 15 px. The heavy tank has to be moving already, but then 28 px/s across the line of fire are enough, which every tank reaches even in reverse.
 - **Run or reverse:** damage taken per distance under steady fire is rear factor / speed. Without a shield, running costs 2 / 1 = 2.0 and reversing 1 / 0.6 = 1.7. With a shield, running costs 1.0. So shields allow running, bare armour should back off.
 
 ### Walls and contact
@@ -140,6 +150,19 @@ Steady state while the player keeps pushing, speed along the hull / movement alo
 | Wasp | 90 / 78 | 90 / 64 | 90 / 45 | 47 / 12 | 45 / 0 |
 
 After a head-on hit, a Claymore that lets go or reverses has lost its whole momentum (1.5 s to full speed), one that keeps pushing and turns away half of it (0.75 s). For the Wasp it is 0.5 and 0.25 s.
+
+### Hit area
+
+| | Radius, px |
+| --- | --- |
+| Broadsword, Claymore, Bumblebee, test tank | 20 |
+| Wasp | 17 |
+| Hornet | 15 |
+| Light fighter, Bulwark | 20 |
+
+Half the thickness of the shot is added: bolt 4.5, bullet 3, missile 6. Before, the square body counted, and a bolt could hit with a visible gap of 11 to 29 px.
+
+A shot aimed at the centre of a target that stands still hits as before, so the times in the tables below stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 70 px, 3 of them up to about 115 px (before about 125 and 200 px). A salvo of the heavy autocannon still hits completely over its whole range.
 
 ### Rear armour
 
@@ -240,6 +263,8 @@ Times may deviate by 0.05 s and distances by 2 px, unless stated otherwise.
 - [ ] R12: a teammate's bullet (15 physical) takes 6.2 hull from an unshielded tank in the front and 12.4 in the rear. 14 of them in the rear destroy an undamaged Broadsword, 13 do not. A check is enough until F-02 exists.
 - [ ] R13, R14: the Bulwark stands in room 1, turns 90 degrees in 3 s and does not back off at 150 px. 31 bullets from the front or 16 from the rear destroy it.
 - [ ] R15: the checks for R1, R4 and R5 pass with steps of 1/30, 1/60 and 1/144 s.
+- [ ] R16, rule check: a bolt that passes the centre of a Broadsword at 24 px hits, one at 25 px misses. The same for the Wasp at 21 and 22 px, the Hornet at 19 and 20 px, a bullet at the Broadsword at 22 and 24 px, a missile at 25 and 27 px. This holds for every direction of flight and of the hull, and with steps of 1/30, 1/60 and 1/144 s.
+- [ ] R16, in the game: a bolt that passes a Claymore or an enemy at 30 px on either side does not hit it. Aimed at the centre of a target that stands still, every shot hits. Distances to walls and between tanks are the same as before.
 - [ ] The ring shows the turret direction and fills within 2 degrees of the aim. The rear bar flashes for rear hits that damage hull or structure, on players and enemies, and only for those.
 - [ ] Room 1 can be played with all five regular tanks without errors.
 
@@ -255,9 +280,11 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Did you notice hits in the rear, given and taken, and change your position because of them? | rear arc from 90 to 120 degrees, then the rear factor |
 | Do the Wasp and the Claymore ask for a different way of playing? | hull rates |
 | Is hitting a wall a mistake that you notice, without the tank getting caught on corners? | caught: lower bound while pushing, from half to three quarters. Not noticed: factor on the share left, from 2 to 1.5 (limits from 48 degrees on) |
+| Do shots hit when they look like hits, and miss when they look like misses? Also with a shield, whose circle (about 35 px) is larger than the hit area? | the radius of that tank, by 3 px. If only the shield irritates: a smaller circle, not a larger hit area |
+| Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the rear factor, because that also changes fights against enemies |
 
-Also watch whether driving sideways at a distance avoids nearly every shot, because enemies aim at the current position. If it does, facing hardly matters against them, and enemies that lead their aim would be the next feature to consider, not a change of these values.
+**Watch above all whether driving sideways at a distance avoids nearly every shot,** because enemies aim at the current position. With the smaller hit areas this is likely: 28 px/s across the line of fire are enough at 350 px. Then facing hardly matters against enemies, and the rooms get too easy. The answer would be enemies that aim ahead of a moving tank, as the next feature, and not larger hit areas.
 
 ## Open questions
 

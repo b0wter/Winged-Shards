@@ -44,8 +44,7 @@ One tank can hold up a barrier that stops every shot from the front, while the t
   - shots from the back to the front, from the carrier and from everybody else. They cost no heat;
   - shots past the ends of the line. They can still hit whoever is behind it;
   - shots that are already behind the line when it is raised, and shots that start behind it or exactly on it.
-- **R9** What comes first on the way of the shot counts: a tank in front of the line is hit, a tank behind it is protected. A shot never does both, and the result does not depend on the length of a step (30, 60 or 144 steps per second). So a shot hits every tank that its path touches, also between two steps. The body counts, not the centre: a tank whose centre is less than about 44 px behind the line (58 px diagonally) reaches through it and is hit. Whoever is level with the carrier or further back is always completely behind the line.
-  One exception, for firing next to a teammate: in the first 64 px of its flight, a shot does not hit a tank whose centre is level with the point where it was fired or further back, seen in the direction of flight. So firing away from somebody never hurts them, also in contact. Whoever is further forward is hit as before.
+- **R9** What comes first on the way of the shot counts: a tank in front of the line is hit, a tank behind it is protected. A shot never does both, and the result does not depend on the length of a step (30, 60 or 144 steps per second). When a shot hits a tank is defined in F-01 R16. The hit area counts, not only the centre: a tank whose centre is less than about 25 px behind the line reaches through it and is hit. Whoever is level with the carrier or further back is always completely behind the line.
 - **R10** Only shots are stopped. Tanks of both sides drive through, nobody's view is blocked, and walls do not shorten the line. Whoever is in contact with the carrier in front (56 px, F-01 R8) has its centre behind the line, so its shots are not stopped. Getting too close costs the protection.
 
 ### The carrier and the others
@@ -53,10 +52,11 @@ One tank can hold up a barrier that stops every shot from the front, while the t
 - **R11** While the barrier is up, the top speed (forwards and in reverse) and the hull rate of the carrier are 60 % of the normal values. Acceleration, braking and turret rate stay. A tank that is faster at that moment slows down at its braking rate. The lower top speed counts everywhere, also at walls (F-01 R7).
 - **R12** Turret, weapon and shield of the carrier work as always. It can fire out like everybody else.
 - **R13** Enemies do not react to the barrier: they choose their target as before (F-02 R15) and keep firing at it. No enemy carries one.
-- **R14** With one player the same rules apply. The five other tanks, the enemies and the rooms stay as they are after F-02, except for what R9 changes for every tank and enemy:
-  - a shot that only cuts a corner of a tank (10 px of its way at most) can miss today, depending on the step, and always hits from now on;
-  - a shot that reaches two tanks in the same step hits the one that comes first, not the one that comes first in a list;
-  - a shot fired away from a tank in contact never hits it (QA-03-r1-1). Today that happens now and then, because the bodies are squares and the muzzle can already be inside.
+- **R14** With one player the same rules apply. The five other tanks, the enemies and the rooms stay as they are after F-02, except for how hits are judged, for every tank and enemy:
+  - the round hit area and the whole way of a shot count (F-01 R16);
+  - a shot that reaches two tanks in the same step hits the one that comes first, not the one that comes first in a list (R9).
+
+  A shot fired away from a teammate in contact does not hit it (QA-03-r1-1). That needs no rule of its own: the muzzle is at most 20 px in front of the centre of its tank, so it is always outside the hit area of a tank in contact (56 px).
 
 ## Starting values
 
@@ -95,9 +95,9 @@ All values are hypotheses.
 
 So staying close is rewarded, and enemies at different angles get around it.
 
-**Firing out:** a teammate directly behind the carrier hits the carrier. Its line of fire has to pass about 45 px or more beside the centre of the carrier (half the body, half the shot, spread). So the places to fire from are beside the carrier or diagonally behind it.
+**Firing out:** a teammate directly behind the carrier hits the carrier. Its line of fire has to pass about 30 px or more beside the centre of the carrier (hit area 20, half the shot 3 to 6, spread). So the places to fire from are beside the carrier or slightly offset behind it.
 
-**The body** is a square of 64 px that does not turn. Its corners reach 45 px from the centre. The largest shot in use, the small missile (24 x 12 px), touches it when its centre is 58 px away at most. With 60 px the line is in front of that in every direction, also with a smaller body. Only the fusion gun (44 x 44 px), which no tank carries, could touch a corner first.
+**The hit area** of the carrier (F-01 R16) has a radius of 20 px. With half the thickness of the largest shot in use, the small missile, a hit begins 26 px from the centre. The line at 60 px is well in front of that in every direction.
 
 **What the Bumblebee gives up:** without the barrier, one light fighter destroys it from the front with 13 bolts in 8 s (today 18 bolts in 11 s), from the rear with 9 bolts in 5 s. This includes the recharge of the shield, 2 points per s and generator.
 
@@ -120,7 +120,7 @@ Simple shapes, no new pictures. The barrier has the colour of its player.
 - Pushing or stopping tanks with it, ramming, reflecting shots.
 - Effects of overheating on weapons or movement.
 - Damage with a radius. If it is added one day, it needs its own rule here.
-- A different body for tanks (backlog), armour per side (F-04), sound.
+- A different body for driving and contact (backlog), armour per side (F-04), sound.
 - Other changes to the Bumblebee, for example a second weapon.
 
 **F-04:** a stopped shot never reaches the tank, so points per side change nothing in these rules.
@@ -143,9 +143,9 @@ Tolerances as in F-01 (0.05 s, 2 px, 1 degree), heat 1 point. "Bolts" are shots 
 - [ ] R7, movement: a rule check shows that a shot is stopped if the line is turned or driven over it from the front, and is not if the line moves over it from behind.
 - [ ] R8: a Claymore 100 px behind and 60 px beside the carrier fires a salvo of its heavy autocannon straight ahead, through the barrier. All 20 bullets come out in front, and they cost no heat. The missiles of the carrier fly out as well.
 - [ ] R4, R7: a salvo of the heavy autocannon of a teammate 200 px in front, fired at the carrier, hurts nobody and costs 30 heat.
-- [ ] R9: with steps of 1/30, 1/60 and 1/144 s, no shot between 200 and 600 px/s gets through the line, and none is stopped that hits a tank in front of it first. A shot that cuts 5 px of the corner of a tank hits it with all three (R14).
-- [ ] R9, reaching through: a teammate 60 px beside the carrier is protected from a bolt from 0 degrees if its centre is 50 px behind the line, and is hit if it is 30 px behind it.
-- [ ] R9, firing away (QA-03-r1-1): a Wasp with its hull at 45 degrees fires straight ahead, a teammate stands at 90, 120, 150 and 180 degrees from the line of fire, 56.5, 60 and 66 px away. The teammate loses nothing. At 0 degrees and 56.5 px all three bolts hit it. "Level" includes rounding errors. The same for the missile of the Bumblebee at 100 to 260 degrees.
+- [ ] R9: with steps of 1/30, 1/60 and 1/144 s, no shot between 200 and 600 px/s gets through the line, and none is stopped that hits a tank in front of it first. The edge of the hit area is checked in F-01 (R16).
+- [ ] R9, reaching through: a teammate (Broadsword) 60 px beside the carrier is protected from a bolt from 0 degrees if its centre is 30 px behind the line, and is hit if it is 20 px behind it.
+- [ ] R14, firing away (QA-03-r1-1): a Wasp with its hull at 45 degrees fires straight ahead, a teammate stands at 90, 120, 150 and 180 degrees from the line of fire, 56.5, 60 and 66 px away. The teammate loses nothing. At 0 degrees and 56.5 px all three bolts hit it. The same for the missile of the Bumblebee.
 - [ ] R10: a Bulwark (it does not back off) 56 px in front of the carrier hurts it through the raised barrier. Players and enemies drive through the line without being slowed by it. An enemy sees and targets the carrier as without a barrier.
 - [ ] R5: a bolt that arrives at 116 to 118 heat is stopped, and the barrier collapses. The bolt after it hurts the carrier. With the trigger still held it does not come back. A new press at 70 heat does nothing, one at 55 raises it. From the collapse to 60 heat it takes 3.3 s. Rule checks: at 61 heat it is still collapsed, at 60 it is ready, and a barrier that is down does not collapse at 120.
 - [ ] R11: with the barrier up, the Bumblebee reaches 42 px/s forwards and 25 px/s in reverse and turns at 72 degrees/s. Raised at 70 px/s, it is at 42 px/s after 0.4 s. At a wall, the limits of F-01 R7 hold with 42 instead of 70 px/s. After the release, all normal values are back.
@@ -179,7 +179,7 @@ For later: only after F-01 and F-02 have been played, because the barrier builds
 
 Also watch whether the team simply stays behind the barrier at the entrance and shoots everything from there. Enemies keep their distance and do not go around it, so this could work too well. The first thing to turn would be the heat for holding, 25 to 30 per s.
 
-And watch whether a teammate is hit although the tank looks covered. The body (64 px) is larger than the picture (35 to 48 px), so it reaches through the line earlier than it seems (R9). The first thing to turn would be the body of the tanks (backlog), not the barrier.
+And watch whether the barrier is still needed: with the smaller hit areas (F-01 R16), a tank that keeps moving is hit less often. If driving sideways protects better than the barrier, the answer is enemies that aim ahead, see F-01.
 
 ## Assumptions to confirm
 
@@ -195,4 +195,5 @@ Decided without the user, chosen so that they are easy to change.
 | 6 | Shots of teammates from the front are stopped too and cost a third of the heat (R4, R7) | they pass and hurt whoever is behind: more dangerous, but it contradicts "everything from the front is stopped" |
 | 7 | After a collapse it comes back at half the heat, with a new press (R5) | after a fixed time: easier to learn, but the heat exchangers would not matter |
 | 8 | Enemies ignore it (R13) | they get around it: a feature of its own, probably the next one worth doing |
-| 9 | Shots hit everything on their path, so shots at the corner of a tank hit a little more often, for everybody (R9, R14) | hits stay as they are today: nothing changes for the other tanks, but a shot could hit a tank behind the line in the same step in which it crosses it |
+
+**Confirmed by the user:** number 9, the game decides itself what a shot hits, along its whole way (R9, R14). The hit area that goes with it is F-01 R16.

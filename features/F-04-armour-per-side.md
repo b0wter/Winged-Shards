@@ -66,7 +66,7 @@ All values are hypotheses. The front keeps the hull of today, the rear gets half
 | --- | --- | --- | --- | --- | --- |
 | Wasp | 50 | 50 | 45 | 25 | fights while circling, so it shows its sides |
 | Hornet | 100 | 100 | 80 | 50 | the same, less extreme |
-| Bumblebee | 65 | 65 | 50 | 33 | |
+| Bumblebee | 65 | 65 | 50 | 32.5 | exactly half in the rear, shown as 33 |
 | Broadsword | 100 | 100 | 75 | 50 | the middle |
 | Claymore | 140 | 140 | 85 | 70 | strong only where it faces |
 | Test tank | 1000 | 1000 | 1000 | 500 | as today |
@@ -87,7 +87,7 @@ One light fighter (20 energy every 0.67 s, all shots hit, no shield recharge) ag
 | Broadsword | 11 bolts, 6.7 s | 9 bolts, 5.3 s | 6 bolts, 3.3 s |
 | Claymore | 15 bolts, 9.3 s | 10 bolts, 6.0 s | 8 bolts, 4.7 s |
 
-The Bulwark:
+The Bulwark, all shots hitting (what that takes with the Laser Shotgun: F-01, Hit area):
 
 | Weapon | Front | Left or right (new) | Rear |
 | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ Simple shapes, no new pictures. The same colours in the bars and at the tank: **
 
 The block of 300 x 78 px keeps its size and place, so heat, abilities and weapons do not move, with or without the barrier of F-03.
 
-- **On the left, the hull as a plan of 78 x 78 px,** front at the top, in the three rows of today: the front (78 x 24 px), below it left and right (37 x 24 px each), below them the rear (78 x 24 px). Each field is a small hull bar: it is filled by its share, has the colour of its state and shows the points left as a number.
+- **On the left, the hull as a plan of 78 x 78 px,** front at the top, in the three rows of today: the front (78 x 24 px), below it left and right (37 x 24 px each), below them the rear (78 x 24 px). Each field is a small hull bar: it is filled by its share, has the colour of its state and shows the points left as a number. The number is rounded up, so "0" always means broken. Colours follow the exact points.
 - A broken side is black with a red frame and "0". When a side breaks, its field blinks red for 1 s.
 - **To the right of it, shield above structure,** 219 px wide and 37 px high each, with the numbers as today.
 
@@ -162,7 +162,7 @@ To be noted there when F-04 is built:
 - Repair, armour plates or other equipment for the hull, moving points between sides.
 - Shields per side, structure per side, other effects of a broken side (slower, hotter).
 - Enemies that hide a broken side, aim at one or get around a tank.
-- Points of the turret, the point of impact instead of the direction of flight, a different body for tanks (backlog).
+- Points of the turret, the point of impact instead of the direction of flight, other hit areas (F-01 R16).
 - Values for armour in the tank selection, sound.
 
 ### Size
@@ -189,7 +189,7 @@ A "bolt" is a shot of the light laser (20 energy), a "bullet" one of the autocan
 - [ ] R7: four different values are the same in the next room and after the way back. A Bulwark that has lost its left side is still without it when the team returns. After a defeat, the new run starts with full sides.
 - [ ] R8, rule check: 10 % more hull makes 100 / 75 / 50 into 110 / 82.5 / 55.
 - [ ] R9: enemies do what they do today. The tests of F-01 and F-02 that are not about hull points pass with the same expectations.
-- [ ] Bars: four fields with the right numbers for one, two and three players. Heat, abilities and weapons are where they are today, and nothing overlaps, also with 140 points and with the test tank. Of 100 points, 51 are green, 50 yellow, 25 red, 0 black with a red frame. A hit only redraws the field of its side.
+- [ ] Bars: four fields with the right numbers for one, two and three players. Heat, abilities and weapons are where they are today, and nothing overlaps, also with 140 points and with the test tank. Of 100 points, 51 are green, 50 yellow, 25 red, 0 black with a red frame. 0.4 points are shown as "1", "0" only appears on a broken side. A hit only redraws the field of its side.
 - [ ] Ring: all four arcs on players and visible enemies, none on enemies that the player cannot see. They turn with the hull. A broken side has no arc, also after a room change. The arc that is hit flashes for 200 ms (40 ms tolerance), a hit that the shield absorbs flashes nothing.
 - [ ] Burst: for hits in the rear that get through the shield, and for hits on the structure from every side. Not for a hit in the front that only takes hull points.
 - [ ] In Firefox, colours and holes can be told apart on the floor of the rooms, next to all three player colours and with a full shield.
@@ -205,7 +205,8 @@ Only after F-01 and F-02 have been played, because their questions about rear an
 | --- | --- |
 | Did you turn a side away because it was weak, or drive another way round because of it? | the sides, down to half of the front: they are used up earlier |
 | Did you see at the ring which side was weak, without looking down at the bars? | ring thicker (4 to 6 px), then yellow already from 66 % |
-| Is it still as dangerous as before to face several enemies? | all sides of the player tanks, to 80 % |
+| Is it still as dangerous as before to face several enemies? Compare with the game after the smaller hit areas (F-01 R16), they make it easier on their own | all sides of the player tanks, to 80 % |
+| Does it look wrong when a shot crosses the ring (42 px) but misses the tank (20 px)? | the ring closer to the picture, together with the circle of the shield. Not the hit area |
 | Did you only turn when it mattered, instead of spinning all the time? | the rear, down to a third of the front: spinning shows it for a quarter of the time |
 
 **With two,** Broadsword and Claymore:

@@ -105,7 +105,7 @@ All values are hypotheses.
 | Enemies into a wall, at most | 16 px | the route search still finds a way from there, further in it does not (`src/scenes/GameplayScene.ts:150`) |
 | Bars start at x | 32 / 662 / 1292 px | 630 px each. The widest plate (one ability, a weapon shown as destroyed) needs about 618 px |
 
-**Aiming.** An enemy is 64 px wide. At 350 px that is 5 degrees to each side, which a thumb can hold. So there is no aim assist yet.
+**Aiming.** The hit area of an enemy has a radius of 20 px (F-01 R16). With half a bolt added, that is 4 degrees to each side at 350 px and 7 degrees at 200 px. For a thumb that is tight, but should be possible. So there still is no aim assist, the playtest decides.
 
 **Why enemies keep their target.** If they always took the nearest player, whoever tries to get behind them would get their attention on the way. With "half the distance", a Bulwark fighting player 1 at 350 px ignores player 2 down to 175 px. That gives a clear role to both, and the reward is large (F-01, Bulwark):
 
@@ -200,7 +200,7 @@ Two people, keyboard and mouse plus one gamepad, in Firefox. One takes the Claym
 
 | Question | If not, turn first |
 | --- | --- |
-| Can you hit on the gamepad about as well as with the mouse? | nothing to turn yet: the next step would be a small aim assist, a few degrees |
+| Can you hit on the gamepad about as well as with the mouse? | nothing to turn yet: the next step would be a small aim assist of about 3 degrees, only for gamepads. Not larger hit areas, they would bring back hits that look like misses |
 | Did one of you keep the Bulwark busy while the other got behind it, and did you talk about it? | the switch distance: a third instead of half |
 | Did friendly fire make you mind the line of fire, without constantly getting in each other's way? | friendly fire factor, see F-01 |
 | Right after entering a room you stand in a row, one behind the other. Did nobody hit a teammate there? | the start direction: facing into the room (upwards in rooms 2 to 5), so that nobody stands in the line of fire |
