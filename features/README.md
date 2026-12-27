@@ -10,8 +10,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | ID | Title | Lane | Depends on | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
 | [F-01](F-01-movement.md) | Movement: slow turret, inertia, weaker rear armour | foundation | | playtest | user: play it, confirm the architecture and the revised R7 |
-| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | qa r2 | qa: cause of five pauses in scripted runs; designer: QA-02-r2-1 (minor); user: confirm the architecture and the assumptions in the feature file |
-| F-03 | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | design | designer |
+| [F-02](F-02-local-coop.md) | Local co-op: up to three players on one screen | normal | F-01 | qa r2 | qa: cause of five pauses in scripted runs; developer: text at the closed entrance (QA-02-r2-1, minor); user: confirm the architecture and the assumptions in the feature file |
+| [F-03](F-03-barrier.md) | Barrier: hull-fixed shield that builds up heat | normal | F-01, F-02 | architecture | architect; user: confirm the assumptions in the feature file, first 2 (the Bumblebee carries it) and 3 (it can fire meanwhile) |
 | F-04 | Armour per side: own hull points for front, side and rear | foundation | F-01 | planned | |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
@@ -23,9 +23,9 @@ F-04 comes last for now: it keeps the agreed order and can use what playing F-01
 Known issues that no feature covers yet. IDs refer to [the code review](../design/reviews/code-review.md).
 
 - **C6**, what F-01 R8 leaves open: enemies still drive through each other, and no tank can push another one out of the way.
-- **Body of the tanks**: every tank and enemy has a body of 64 x 64 px that does not turn (`src/entities/PhysicalEntity.ts`), but the image of the Claymore is only 44 x 40 px. Tanks stop 10 to 12 px before a wall, get caught on corners that they do not touch (exactly head-on also with the revised F-01 R7), and are hit by shots that visibly miss. Suggestion: a circle of about 48 px in diameter for all. This changes balance: dodging gets easier, and the contact distance (F-01 R8) has to be checked with it. Best after the first playtest of F-01 and before F-03, because the barrier has to fit the body.
+- **Body of the tanks**: every tank and enemy has a body of 64 x 64 px that does not turn (`src/entities/PhysicalEntity.ts`), but the image of the Claymore is only 44 x 40 px. Tanks stop 10 to 12 px before a wall, get caught on corners that they do not touch (exactly head-on also with the revised F-01 R7), and are hit by shots that visibly miss. Suggestion: a circle of about 48 px in diameter for all. This changes balance: dodging gets easier, and the contact distance (F-01 R8) has to be checked with it. Best after the first playtest of F-01. The barrier (F-03) does not depend on it.
 - **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
-- **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. Stays that way until there are supply stops, see "Ideas for later".
+- **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. After that, only its barrier (F-03) is left. Stays that way until there are supply stops, see "Ideas for later".
 - **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user has to say whether that is meant as a shortcut.
 - **Doorway in room 1**: the walkable area of the enemies does not seem to cover the whole doorway at x 1568 to 1664. For moments they find no route to a player there.
 - C17, C18, C20, C21, C23 to C25, C27, C32 to C34 and C36 to C39, lower severity.
@@ -33,6 +33,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 ## Ideas for later
 
 - **Supply stops**: places where tanks can rearm.
+- **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
 

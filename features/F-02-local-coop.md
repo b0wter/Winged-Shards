@@ -82,7 +82,7 @@ Two or three people play the campaign together on one screen. The decision this 
   - Enemies right next to a wall keep their distance instead of pushing (R15, assumption 10). R19 also applies, but with one player it should hardly ever show.
   - An enemy no longer sees the player along the edge of a wall if the line runs through the wall (R15).
   - A trigger that is held during a room change has to be pressed again (R20).
-  - The way back through the entrance opens only after 64 px instead of after the smallest step (R16).
+  - The way back through the entrance opens only after 64 px instead of after the smallest step (R16). Who waits in it for 3 s gets a text (Feedback, Exit).
 - **R19** An enemy never moves more than 16 px into a wall. If its next step would lead further, for example because it slides along a tank, it does not take it and stands still until its way is free. It keeps turning and firing meanwhile. A step that leads back out of the wall is always allowed.
 - **R20** Nobody fires into a new room without a new press. Everything that fires a trigger group (trigger, button, mouse button or key) and is held when the team enters a room, for the first time or again, does nothing until it has been released once. This includes the start of the run. Each control counts separately, and the automatic repeat of a held key is not a new press.
   What a weapon still had to fire when the room changes is lost, also if it was triggered in the very same frame. It goes on neither in the new room nor after a return. Its ammunition and heat are spent.
@@ -126,7 +126,7 @@ All values are hypotheses.
 - **Bars:** with two or more players, a strip in the player's colour (6 px wide, as high as the bars) stands left of each player's bars. The place belongs to the player number and never changes.
 - **Destroyed tank:** its bars stay in every room, dimmed to 30 %, with "TANK DESTROYED" across them.
 - **Lost gamepad:** "NO GAMEPAD, PRESS A BUTTON" across the bars.
-- **Exit:** while some but not all players that count are in an exit, it shows how many, for example "1 / 2".
+- **Exit:** while some but not all players that count are in an exit, it shows how many, for example "1 / 2". If all of them have been in it for 3 s without a break and it does not work because nobody has been 64 px away (R16), the same sign says in two lines "DRIVE OUT / AND BACK IN". The 3 s keep it from appearing at every arrival, the two lines keep it on the screen at the exits near the edge.
 - **Enemy target:** no sign of its own. Enemies face their target.
 
 ## Out of scope
@@ -170,6 +170,7 @@ Gamepads are simulated in the browser tests (`navigator.getGamepads`, standard l
 - [ ] R19: player 1's tank stands next to a long wall, and a light fighter on its way to player 2 slides along it towards the wall. In no frame is the fighter more than 16 px inside the wall (tolerance 1 px). When player 1 drives away, the fighter moves on towards player 2.
 - [ ] R16: one of two players in the exit for 3 s changes nothing and shows "1 / 2". With both in it, the room changes. If player 2 is destroyed or has no gamepad, player 1 alone is enough. With player 1 destroyed and player 2 without a gamepad in the exit, the room does not change and the run goes on. It changes once a gamepad has taken over the tank. Three tanks fit into every exit at the same time.
 - [ ] R16, entrance, in room 2: player 1 drives 100 px out of the entrance, players 2 and 3 stay in it. When player 1 is destroyed, the room has not changed 3 s later. The same when player 2 drives ahead and loses the gamepad while the others wait. If player 1 comes back into the entrance instead, the room changes. With one player: 40 px out (from the edge of the exit to the centre of the tank) and back in changes nothing, 80 px out and back in changes the room.
+- [ ] Closed entrance (QA-02-r2-1): one player who stays at the start point of room 4 sees no text after 2 s and "DRIVE OUT / AND BACK IN" after 3.5 s. It disappears when the tank leaves the entrance. With two players, one of them outside, the sign shows "1 / 2". When that one is destroyed, the text appears 3 s later. At the two exits of room 1 it is completely on the screen.
 - [ ] R20, held triggers: player 1 (Broadsword) holds both mouse buttons, player 2 (Claymore) RT, LT and the left stick up, while the room changes to room 2. Held for 8 s more (longer than any cooldown), neither fires, nobody loses a point, and player 2's tank drives. After letting go and pressing again, both fire. The same on returning to room 1. A key of a trigger group that is held and keeps sending repeated `keydown` events triggers nothing.
 - [ ] R20, running salvo: a heavy autocannon triggered 0.2 s before the room change, and one triggered in the very frame of the change, fire nothing more: not in the new room, and not within 3 s after returning.
 - [ ] R17: player 2 is destroyed in room 2. Room 3, and room 1 on return, contain only player 1's tank. Player 2's bars are dimmed in all of them. When player 1 is destroyed too, the defeat screen follows. The same works with player 1 destroyed first.
