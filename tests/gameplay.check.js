@@ -209,13 +209,15 @@ assert.strictEqual(targetOfMissile(), foes.at(-1))
     assert.strictEqual(shot._target, first, 'the nearest one, once it no longer counts itself')
 }
 
+const mountOf = (owner, position, angle) => ({ owner, position: () => position, angle: () => angle, onShot: () => {} })
+
 // How weapons spread what they launch: places beside each other, a fan, or directions by chance.
 function launches(weapon) {
     const launched = []
     // A single shot, because the later ones need a timer of the scene.
     weapon.shotsPerTrigger = 1
     weapon.projectile = { instantiate: (_, launch) => launched.push(launch) }
-    weapon.trigger(undefined, undefined, () => new Point(100, 200), () => 90, undefined, 1e6, { active: true }, () => {})
+    weapon.trigger(mountOf({ active: true, heatValue: new ClampedNumber(100, 0, 0) }, new Point(100, 200), 90), 1e6)
     return launched.map(({ position: { x, y }, direction }) => [x, y, direction].map(value => Math.round(value * 1000) / 1000))
 }
 assert.deepStrictEqual(launches(new Weapons.LightMultiLaser()), [[110, 200, 90], [100, 200, 90], [90, 200, 90]])
@@ -228,6 +230,16 @@ draws = 1
 assert.deepStrictEqual(launches(new Weapons.SwarmLauncher()), [[100, 200, 90]])
 Math.random = random
 
+// The heat of a shot has to fit in, and only a shot costs it. Only a held trigger fires.
+for(const [left, trigger, time, fires] of [[4, 'held', 1e6, true], [3.5, 'held', 1e6, false], [100, 'free', 1e6, false], [100, 'silent', 1e6, false], [100, 'held', 0, false]]) {
+    const laser = new Weapons.LightLaser(), heatValue = new ClampedNumber(100, 0, 100 - left)
+    let shots = 0
+    laser.projectile = { instantiate: () => shots++ }
+    assert.strictEqual(laser.heatPerTrigger, 4)
+    laser.follow(mountOf({ active: true, team: 1, heatValue }, new Point(0, 0), 0), trigger, time, 1 / 60)
+    assert.deepStrictEqual([shots, heatValue.remaining], fires ? [1, left - 4] : [0, left], `${trigger} with ${left} heat left`)
+}
+
 // F-07 R11: a magazine of two. Frames of 1/60 s, `held` tells for each time whether the trigger is held.
 function shotsOf(ammo, seconds, held) {
     const cannon = new Weapons.HeavyCannon(), shots = []
@@ -236,11 +248,11 @@ function shotsOf(ammo, seconds, held) {
     cannon._shotsLeftInMagazine = 2
     cannon.projectile = { instantiate: () => shots.push(Math.round(t * 100) / 100) }
     let t = 1000
-    const left = []
+    const left = [], mount = mountOf({ active: true, team: 1, heatValue: new ClampedNumber(1e6, 0, 0) }, new Point(0, 0), 0)
     cannon.addNumberOfUsesCallback(() => left.push(cannon.shotsLeftInMagazine))
     for(let frame = 0; frame < seconds * 60; frame++, t += 1000 / 60) {
         cannon.update(t, 1000 / 60)
-        if(held((t - 1000) / 1000)) cannon.trigger(undefined, undefined, () => new Point(0, 0), () => 0, undefined, t, { active: true, team: 1 }, () => {})
+        if(held((t - 1000) / 1000)) cannon.follow(mount, 'held', t, 1 / 60)
     }
     return { at: shots.map(at => Math.round(at - 1000) / 1000), left, rest: [cannon.shotsLeftInMagazine, cannon.ammo.current] }
 }

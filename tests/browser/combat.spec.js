@@ -223,7 +223,7 @@ for(const side of ['player', 'enemy'])
             window.shooter = side === 'player' ? player : enemy
             weapon.lastUsedAt = -1e6
             if(side === 'player')
-                player.triggerEquipmentGroup(player.tank.triggeredEquipmentGroup(0), room().time.now)
+                fireGroup(player, 0)
             else
                 enemy.fireWeapon(room().time.now, weapon)
             return weapon.shotsPerTrigger

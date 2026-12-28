@@ -183,12 +183,12 @@ test('a swarm shares the heat with the barrier', rule, async ({ game }) => {
         bumblebee.barrier.stop = function(...args) { stopped++; return stop.apply(this, args) }
         // Exactly this heat when the trigger is asked, after the cooling of the frame.
         const { handleTriggers } = bumblebee
-        bumblebee.handleTriggers = function(triggers, t) {
+        bumblebee.handleTriggers = function(triggers, ...args) {
             const before = window.heatAtTrigger
-            if(!triggers[0] || before === undefined) return handleTriggers.call(this, triggers, t)
+            if(triggers[0] !== 'held' || before === undefined) return handleTriggers.call(this, triggers, ...args)
             window.heatAtTrigger = undefined
             this.heat = before
-            handleTriggers.call(this, triggers, t)
+            handleTriggers.call(this, triggers, ...args)
             window.heatAfter = this.heat
         }
     })

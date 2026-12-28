@@ -383,8 +383,7 @@ test('triggers held during a room change have to be pressed again', rule, async 
         let frames = 0
         const count = () => { if(!room()?.players?.length) return; frames++; if(frames === 1) window.pads[0].buttons[7].value = 1 }
         game.events.on('poststep', count)
-        const { tank } = game.registry.get('team')[1], original = tank.triggeredEquipmentGroup
-        tank.triggeredEquipmentGroup = group => { window.fired ??= frames; return original.call(tank, group) }
+        watchTriggers((_, player) => { if(player === 1) window.fired ??= frames })
     })
     await game.runUntilActive(secondRoom)
     expect(await game.page.evaluate(() => window.fired)).toBe(1)
@@ -395,8 +394,7 @@ test('the repetition of a held key fires nothing', rule, async ({ game }) => {
     await killEnemies(game)
     await game.page.evaluate(() => {
         window.groups = []
-        const { tank } = room().players[0], original = tank.triggeredEquipmentGroup
-        tank.triggeredEquipmentGroup = group => { groups.push(group); return original.call(tank, group) }
+        watchTriggers(group => groups.push(group))
     })
     const groups = () => game.page.evaluate(() => [...new Set(window.groups.splice(0))].sort())
     const keys = ['KeyQ', 'KeyE', 'KeyF', 'KeyG']
@@ -468,7 +466,7 @@ for(const [what, ms] of [['at once', 0], ['after 8 s', 8000]])
             for(const [owner, direction, providers, colliderFunc] of pairs) {
                 for(const template of [LightLaser, SmallMissile])
                     template.instantiate(r, { position: owner.point, direction, owner, providers, colliderFunc, salvo: [] })
-                new FusionGun().trigger(r, colliderFunc, () => owner.point, () => direction, providers, r.time.now, owner, () => {})
+                new FusionGun().trigger({ scene: r, colliderFunc, providers, owner, position: () => owner.point, angle: () => direction, onShot: () => {} }, r.time.now)
             }
         })
         await game.run(200)

@@ -149,8 +149,7 @@ test('every control of the gamepad has its trigger group', rule, async ({ game }
     await pacify(game)
     await game.page.evaluate(() => {
         window.groups = new Set()
-        const { tank } = room().players[1], original = tank.triggeredEquipmentGroup
-        tank.triggeredEquipmentGroup = group => { groups.add(group); return original.call(tank, group) }
+        watchTriggers((group, player) => { if(player === 1) groups.add(group) })
     })
     const groupsAt = async (button, value) => {
         await game.pads.button(0, button, value)
@@ -272,8 +271,7 @@ test('a tank without its gamepad rolls to a stop until a button takes it over', 
         place(mate, 500, 500)
         place(room().players[0], 300, 300)
         window.salvos = 0
-        const { tank } = mate, original = tank.triggeredEquipmentGroup
-        tank.triggeredEquipmentGroup = group => { salvos++; return original.call(tank, group) }
+        watchTriggers((_, player) => { if(player === 1) salvos++ })
     })
     const salvos = () => game.page.evaluate(() => { const count = salvos; window.salvos = 0; return count })
     const mate = async () => (await tanks(game))[1]

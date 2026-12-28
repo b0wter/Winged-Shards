@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { readPad, reassign, heldButtons, stillSilent, distanceInRoom, AimDistance } = require('../src/rules/input.ts')
+const { readPad, reassign, heldButtons, stillSilent, triggersOf, distanceInRoom, AimDistance } = require('../src/rules/input.ts')
 
 /** A gamepad with the standard layout. `buttons` maps the number of a button to its value. */
 const pad = (axes = [0, 0, 0, 0], buttons = {}) => ({ index: 0, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ value: buttons[i] ?? 0 })) })
@@ -48,6 +48,26 @@ for(const [frames, expected] of [
     [['...', '-', 'x..'], 'x..']
 ])
     assert.strictEqual(silence(...frames), expected, frames.join(' '))
+
+// F-02 R12 and R20, F-09 R7: 'h' is held, 'f' free, 's' silent. A trigger that has done nothing is not let go.
+function words(frames) {
+    let silent = [true]
+    return [...frames].map(frame => {
+        const held = frame === '-' ? undefined : [frame === 'x']
+        const [word] = triggersOf(silent, held)
+        silent = stillSilent(silent, held)
+        return word[0]
+    }).join('')
+}
+for(const [frames, expected] of [
+    ['.x.', 'shf'],         // the first frame of a room is always silent
+    ['xx..x.', 'sssfhf'],
+    ['.x-.x', 'shssh'],     // without a gamepad, and another one takes over
+    ['.x-x.x', 'shsssh'],
+    ['.x.x', 'shfh']
+])
+    assert.strictEqual(words(frames), expected, frames)
+assert.deepStrictEqual(triggersOf([false, true, false], [true, true, false]), ['held', 'silent', 'free'])
 
 // The aim of a gamepad stays 32 px inside a room of 1920 x 1024.
 for(const [x, y, direction, expected] of [[1760, 500, 0, 128], [900, 900, 90, 92], [100, 500, 180, 68], [900, 100, -90, 68], [1760, 900, 45, 92 * Math.SQRT2], [1900, 500, 0, 0]])

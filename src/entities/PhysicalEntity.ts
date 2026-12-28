@@ -58,7 +58,6 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
         this._heat.current = value
     }
     public get heatValue() { return this._heat }
-    public get remainingHeatBudget() { return this.heatValue.remaining }
     private _heat: ClampedNumber
 
     public get point() { return new Phaser.Math.Vector2(this.x, this.y) }

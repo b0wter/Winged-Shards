@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { Tank } from '~/entities/Tank'
-import { PlayerInput } from '~/rules/input'
+import { PlayerInput, Trigger } from '~/rules/input'
 import { Vector } from '~/rules/movement'
 import { NoTouches, Touches, land, lift, move, readTouches, steer } from '~/rules/touch'
 
@@ -96,13 +96,13 @@ export default class TouchControls
      * @param triggers What the tank does, the index is the trigger group.
      * @param isBarrierUp Undefined for a tank without a barrier.
      */
-    public follow(hull: number, triggers: readonly boolean[], isBarrierUp?: boolean)
+    public follow(hull: number, triggers: readonly Trigger[], isBarrierUp?: boolean)
     {
         this._touches = { ...this._touches, isReversing: steer(this._touches, hull).isReversing }
-        this._isFiring = triggers[0] ?? false
+        this._isFiring = triggers[0] === 'held'
         // Triggers that were held during a room change and a barrier that is down take a new press.
         // With a switch that stayed on this would be two taps (F-05 R6).
-        if(!triggers[1] || isBarrierUp === false)
+        if(triggers[1] !== 'held' || isBarrierUp === false)
             this._touches = { ...this._touches, isSwitchOn: false }
     }
 

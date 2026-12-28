@@ -114,10 +114,10 @@ test('heat counts for each rocket launcher', rule, async ({ game }) => {
     await game.page.evaluate(() => {
         // Exactly this heat when the trigger is asked, after the cooling of the frame.
         const { handleTriggers } = lance
-        lance.handleTriggers = function(triggers, t) {
-            if(triggers[1] && window.heatLeft !== undefined) this.heat = 100 - heatLeft
+        lance.handleTriggers = function(triggers, ...args) {
+            if(triggers[1] === 'held' && window.heatLeft !== undefined) this.heat = 100 - heatLeft
             window.heatLeft = undefined
-            handleTriggers.call(this, triggers, t)
+            handleTriggers.call(this, triggers, ...args)
         }
     })
     for(const [left, rockets] of [[15, 0], [25, 1], [40, 2], [45, 2]]) {

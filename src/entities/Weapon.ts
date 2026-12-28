@@ -1,16 +1,11 @@
 import Phaser from 'phaser'
 import { Teams } from './Teams'
-import { TriggeredEquipment, EquipmentPositionCallback, EquipmentAngleCallback, ShotCallback, TriggeredEquipmentTemplate } from './TriggeredEquipment'
-import { AddProjectileFunc } from '~/scenes/ColliderCollection'
+import { Mount, TriggeredEquipment, TriggeredEquipmentTemplate } from './TriggeredEquipment'
 import { MaxStatusChange, CurrentStatusChange } from './StatusChanges'
 import { HardPointType, HardPointSize } from './Hardpoint'
 import { Manufacturers, manufacturerToString } from '~/utilities/Manufacturers'
 import { EquipmentTypes } from './Equipment'
-import GameplayScene from '~/scenes/GameplayScene'
 import ClampedNumber from '~/utilities/ClampedNumber'
-import { IPhysicalEntityProvider, IProviderCollection, IProjectileProvider } from '~/providers/EntityProvider'
-import PhysicalEntity from './PhysicalEntity'
-import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { Projectile, ProjectileTemplate } from './Projectile'
 import { Vector } from '~/rules/movement'
 import { NoRecoil, Recoil } from '~/rules/recoil'
@@ -81,20 +76,16 @@ export abstract class Weapon extends TriggeredEquipment
     /**
      * Triggers this weapon without checking conditions (cooldown, heat, ...).
      */
-    protected internalTrigger(scene: GameplayScene, 
-                              colliderFunc: AddProjectileFunc, 
-                              equipmentPosition: EquipmentPositionCallback, 
-                              angleFunc: EquipmentAngleCallback, 
-                              providerCollection: IProviderCollection,
-                              time: number, owner: PhysicalEntity,
-                              onShot: ShotCallback) {
+    protected internalTrigger(mount: Mount, _time: number)
+    {
+        const { scene, colliderFunc, providers, owner } = mount
         const salvo: Projectile[] = []
         const fire = () => { 
             // The remaining shots of a burst are lost with the tank.
             if(owner.active === false) return
-            const pos = equipmentPosition(angleFunc)
-            const angle = angleFunc()
-            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers: providerCollection, colliderFunc, salvo })
+            const pos = mount.position()
+            const angle = mount.angle()
+            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers, colliderFunc, salvo })
             switch(this.spread.kind)
             {
                 case "None":
@@ -129,7 +120,7 @@ export abstract class Weapon extends TriggeredEquipment
                     }
                     break
             }
-            onShot(this.recoil)
+            mount.onShot(this.recoil)
         }
 
         if(owner.team !== Teams.Players) this.cooldownModifier = 2
@@ -177,9 +168,9 @@ export abstract class ProjectileWeapon extends Weapon
         return this.ammo.current > 0
     }
 
-    protected internalTrigger(scene: GameplayScene, colliderFunc: AddProjectileFunc, equipmentPosition: EquipmentPositionCallback, angleFunc: EquipmentAngleCallback, providerCollection: IProviderCollection, time: number, owner: PhysicalEntity, onShot: ShotCallback)
+    protected internalTrigger(mount: Mount, time: number)
     {
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner, onShot)
+        super.internalTrigger(mount, time)
         this.ammo.current -= 1
         this.triggerNumberOfUsesCallbacks(this.ammo.current)
     }
@@ -225,11 +216,11 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
         return super.canBeTriggered && this._isReloadingMagazine === false && this._shotsLeftInMagazine !== 0
     }
 
-    protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, owner, onShot: ShotCallback)
+    protected internalTrigger(mount: Mount, time: number)
     {
         // First, because the bars ask for it as soon as the ammunition changes.
         this._shotsLeftInMagazine--
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner, onShot)
+        super.internalTrigger(mount, time)
         if(this._shotsLeftInMagazine === 0 && this.ammo.current !== 0)
             this.reload(time)
     }
