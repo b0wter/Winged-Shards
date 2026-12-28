@@ -132,7 +132,7 @@
   <object id="43" x="448" y="864" width="736" height="96"/>
   <object id="44" x="992" y="608" width="192" height="256"/>
   <object id="45" x="1184" y="448" width="288" height="64"/>
-  <object id="46" x="768" y="576" width="224" height="64"/>
+  <object id="46" x="768" y="607" width="224" height="2"/>
   <object id="47" x="1472" y="448" width="384" height="512"/>
  </objectgroup>
  <objectgroup id="3" name="entities">

@@ -847,7 +847,7 @@
                         {
                          "name":"target",
                          "type":"string",
-                         "value":"Campaign_01_Room_001"
+                         "value":"Campaign_01_Room_005"
                         }],
                  "rotation":0,
                  "type":"objectives_change_room",
@@ -864,7 +864,7 @@
                         {
                          "name":"target",
                          "type":"string",
-                         "value":"Campaign_01_Room_005"
+                         "value":"Campaign_01_Room_001"
                         }],
                  "rotation":0,
                  "type":"objectives_change_room",
