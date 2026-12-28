@@ -2,7 +2,7 @@
 
 - **Lane:** normal
 - **Depends on:** [ADR-003](../architect/ADR-003-projectile-flight.md) (steps 1 and 2), F-03, F-04
-- **Status of the design:** rocket and swarm agreed. The new tank for the rocket (R10 to R12) is open, see the questions at the end
+- **Status of the design:** agreed
 
 ## Goal
 
@@ -44,7 +44,7 @@ Two weapons that ask for a position instead of a quick aim. The rocket brings a 
 - **R8** Everything else is as for other shots: sides and angle (F-04), barriers, walls, friendly fire with a factor of 0.33, no damage with a radius. Missiles never choose a teammate as a target, but hit whoever is in the way.
 - **R9** Enemies carry neither.
 
-### Lance (open)
+### Lance
 
 - **R10** A new tracked tank in the selection, chosen like the others. It has no shield and three hardpoints: turret (large), and two on the hull (small) where a Broadsword has them.
 - **R11** Its turret carries the **heavy cannon** (group 0): a magazine of two shells. Every press fires one, a held trigger the second one as soon as possible. Reloading starts when both are fired, and always takes as long.
@@ -181,8 +181,3 @@ Two steps that can each be played: 1. `engine`, the rocket and the Lance (R1 to 
 | 2 | It is fixed to the hull (R1) | on the turret: easier to aim, no commitment |
 | 3 | The swarm shares out all enemies by itself (R5) | only enemies in front of the turret: more control, less to look at the room for |
 | 4 | The swarm has ammunition and heat | heat only: the Bumblebee never runs dry |
-
-## Open questions
-
-1. **Is the Lance the right tank for the rocket (R10)?** Suggestion: yes, a fragile tank for long range, because no other tank has that role. The alternative is a sturdy tank for close range with the same rockets: easier to play alone, but close to Claymore and Broadsword.
-2. **What sits in its turret (R11)?** Suggestion: the heavy cannon with two shells. With F-08, the first shell kicks the turret away, and the player has to wait for it or fire the second one wide. The alternatives: one big shell with a long pause, where the kick is only to be seen, because the turret is back long before the next shot. Or the medium autocannon: no new weapon, but then nothing in the game has a jump, and the reach ends at 400 px.

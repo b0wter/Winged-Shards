@@ -117,7 +117,7 @@ The Bulwark, all shots hitting (what that takes with the Laser Shotgun: F-01, Hi
 | Heavy autocannon | 31 bullets, 6.4 s | 23 bullets, 6.2 s | 16 bullets, 0.5 s |
 | Multi Laser (Wasp) | 14 triggers, 20 s | 10 triggers, 12.5 s | 6 triggers, 5.0 s (today 7, 6.9 s) |
 | Laser Shotgun (Hornet) | 8 triggers, 4.7 s | 6 triggers, 3.3 s | 4 triggers, 2.0 s |
-| SML-1 (Bumblebee) | 20 missiles, 28.5 s | 15 missiles, 21 s | 10 missiles, 13.5 s |
+| Swarm (Bumblebee, F-07) | 53 missiles, 24.3 s | 38 missiles, 18.1 s | 24 missiles, 6.7 s |
 
 A light fighter still takes 4 bolts from the front or side and 3 from the rear. Bullets of a teammate's heavy autocannon (20 per salvo) that destroy a tank:
 
