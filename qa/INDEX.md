@@ -18,3 +18,4 @@ QA reports for Winged Shards, written by `game-qa-engineer`: one report per feat
 | [ADR-003-projectile-flight-r2.md](ADR-003-projectile-flight-r2.md) | [ADR-003](../architect/ADR-003-projectile-flight.md) Projectile flight, steps 1 and 2 | 2 | 2026-12-27 | ready | 0 | 0 | closed |
 | [F-07-swarm-r1.md](F-07-swarm-r1.md) | [F-07](../features/F-07-rocket-and-swarm.md) Swarm (R4 to R9) | 1 | 2026-12-28 | ready | 0 | 0 | closed |
 | [F-07-lance-r1.md](F-07-lance-r1.md) | [F-07](../features/F-07-rocket-and-swarm.md) Lance, rocket and heavy cannon (R1 to R3, R8 to R12) | 1 | 2026-12-28 | ready | 0 | 0 | closed |
+| [F-08-recoil-r1.md](F-08-recoil-r1.md) | [F-08](../features/F-08-recoil.md) Recoil | 1 | 2026-12-28 | ready | 0 | 0 | closed |
