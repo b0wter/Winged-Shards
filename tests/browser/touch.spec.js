@@ -275,6 +275,39 @@ test('the right stick charges at its edge and fires when it comes back or is lif
     }
 })
 
+test('a charge is lost without a shot when the touch ends for another reason than lifting the finger', async ({ game }) => {
+    const fingers = await start(game, 'Hornet')
+    await setUp(game)
+    const level = () => game.page.evaluate(() => room().players[0]._mounted[0].equipment.charge)
+    const push = async () => { await fingers.down(2, 1500, 700); await fingers.move(2, 1650, 700) }
+    for(const [what, interrupt] of [
+        ['cancelled', () => fingers.cancel()],
+        ['hidden', () => game.page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+            document.dispatchEvent(new Event('visibilitychange'))
+            delete document.hidden
+        })],
+        ['resized', () => game.page.setViewportSize({ width: 850, height: 370 })],
+        ['turned', () => game.page.setViewportSize({ width: 390, height: 850 })]
+    ]) {
+        await push()
+        await game.run(900)
+        expect(await level(), what).toBeGreaterThan(0.5)
+        await interrupt()
+        await game.run(1000)
+        expect([await shots(game), await level()], what).toEqual([0, undefined])
+        if(fingers.points.size > 0) await fingers.up(2)
+        await game.run(100)
+        expect(await shots(game), `${what}, then lifted`).toBe(0)
+        await push()
+        await game.run(300)
+        await fingers.up(2)
+        await game.run(100)
+        expect(await shots(game), `${what}, pressed again`).toBe(1)
+        await game.run(1000)
+    }
+})
+
 test('the switch fires the hull cannons while both sticks are in use', async ({ game }) => {
     const fingers = await start(game, 'Broadsword')
     await setUp(game)
@@ -349,7 +382,7 @@ test('nothing is held after a room change, a cancelled touch, a hidden page or a
         expect(await isUp(game)).toBe(true)
     }
 
-    const input = () => game.page.evaluate(() => { const { throttle, triggers } = room().players[0]._input.request(); return [Math.round(throttle * 100) / 100, triggers.includes(true)] })
+    const input = () => game.page.evaluate(() => { const { throttle, triggers } = room().players[0]._input.request(); return [Math.round(throttle * 100) / 100, triggers?.includes(true) ?? false] })
     expect(await input()).toEqual([1, true])
     await fingers.cancel()
     await game.run(17)

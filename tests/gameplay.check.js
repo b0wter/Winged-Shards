@@ -230,10 +230,11 @@ draws = 1
 assert.deepStrictEqual(launches(new Weapons.SwarmLauncher()), [[100, 200, 90]])
 Math.random = random
 
-// The heat of a shot has to fit in, and only a shot costs it. Only a held trigger fires.
-for(const [left, trigger, time, fires] of [[4, 'held', 1e6, true], [3.5, 'held', 1e6, false], [100, 'free', 1e6, false], [100, 'silent', 1e6, false], [100, 'held', 0, false]]) {
+// The heat of a shot has to fit in, and only a shot costs it. Only a held trigger fires, and no destroyed weapon.
+for(const [left, trigger, time, fires, isDestroyed] of [[4, 'held', 1e6, true], [3.5, 'held', 1e6, false], [100, 'free', 1e6, false], [100, 'silent', 1e6, false], [100, 'held', 0, false], [100, 'held', 1e6, false, 'destroyed']]) {
     const laser = new Weapons.LightLaser(), heatValue = new ClampedNumber(100, 0, 100 - left)
     let shots = 0
+    if(isDestroyed) laser.destroy()
     laser.projectile = { instantiate: () => shots++ }
     assert.strictEqual(laser.heatPerTrigger, 4)
     laser.follow(mountOf({ active: true, team: 1, heatValue }, new Point(0, 0), 0), trigger, time, 1 / 60)

@@ -23,8 +23,11 @@ export interface PlayerInput
     readonly steering: number
     /** `direction` in the room in degrees, `distance` from the tank to the aim point in pixels. Without it the last aim stays. */
     readonly aim?: { readonly direction: number, readonly distance: number }
-    /** Whether the trigger is held. That does not mean that it fires, see `triggersOf`. The index is the trigger group. */
-    readonly triggers: readonly boolean[]
+    /**
+     * Whether the trigger is held. That does not mean that it fires, see `triggersOf`. The index is the trigger group.
+     * Undefined if the device cannot tell right now. That is not the same as letting go.
+     */
+    readonly triggers?: readonly boolean[]
 }
 
 /** What a trigger says to its equipment. `silent` is not the same as `free`: letting go means something only after `held`. */
@@ -88,7 +91,7 @@ export function stillSilent(silent: readonly boolean[], held: readonly boolean[]
  * @param wasSilent The silent triggers of the last frame. In the frame in which `stillSilent` ends the silence,
  * the trigger has been let go without having done anything, so it is not free yet.
  */
-export function triggersOf(wasSilent: readonly boolean[], held: readonly boolean[] | undefined) : readonly Trigger[]
+export function triggersOf(wasSilent: readonly boolean[], held: PlayerInput['triggers']) : readonly Trigger[]
 {
     return wasSilent.map((isSilent, group) => held === undefined || isSilent ? 'silent' : held[group] ? 'held' : 'free')
 }

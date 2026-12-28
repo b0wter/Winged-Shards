@@ -17,7 +17,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
 | [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | playtest | user: play swarm and Lance (merged into `master`). Do hits on teammates annoy, is the Lance too sluggish, is a Bulwark from far away too easy (QA-07-r1-6), are the aiming marks too short for the cannon (QA-07-r1-5)? |
 | [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | playtest | user: play it (merged into `master`). Is the rocking of the Claymore easy to see? May recoil push a tank through a door (QA-08-r1-2)? |
-| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | playtest | user: play it (merged into `master`). Is the weak shot of a hot Hornet all right? Developer: the small findings of QA (branch `f-09-input`) |
+| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | playtest | user: play it (merged into `master`). Is the weak shot of a hot Hornet all right? Alt+Tab with the button held and a real phone are only simulated so far |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -29,7 +29,6 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 - **C6**, what F-01 R8 leaves open: enemies still drive through each other, and no tank can push another one out of the way.
 - **Shots at walls**: the box of a shot does not turn with it either, so a bolt that flies downwards is stopped by a wall up to 11 px beside it. Seen in the code, not yet in the game.
-- **Short clicks**: a mouse button that is pressed and released between two frames fires nothing (older than F-02).
 - **Ammunition**: tanks keep their ammunition between rooms, so the Bumblebee has 36 missiles for the whole campaign and no second weapon. After that, only its barrier (F-03) is left. Stays that way until there are supply stops, see "Ideas for later".
 - **Room 6 to room 1** is one-way: room 1 has no exit to room 6. The user leaves it like that for now (27 Dec 2026).
 - **Gaps in the walkable areas of rooms 1 to 5**: some corners there have no walkable area, so enemies find no route to 0.3 to 1.7 % of the places a tank can reach (0.2 to 1.6 % with the old body). Rooms 6 and 7 have no gaps. An enemy that sees a tank there stands still and keeps firing, one that loses sight of it gives up. So such a corner is a safe place to hide. The doorway in room 1 at x 1568 to 1664 is probably part of this. Suggestion: extend the walkable areas in the maps up to 32 px from the walls, small lane. The check can then use the walkable area itself, at most 16 px outside. (F-01 R17)

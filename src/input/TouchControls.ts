@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { Tank } from '~/entities/Tank'
+import EventInput from './EventInput'
 import { PlayerInput, Trigger } from '~/rules/input'
 import { Vector } from '~/rules/movement'
 import { NoTouches, Touches, land, lift, move, readTouches, steer } from '~/rules/touch'
@@ -22,7 +23,7 @@ export interface Tap
  * Reads the touchscreen for player number 0. There is one per game, because fingers stay on the glass when the room changes.
  * Not Phaser's touch input: that one only sees the canvas, and its first finger counts as the mouse.
  */
-export default class TouchControls
+export default class TouchControls extends EventInput
 {
     /**
      * Whether the current run uses these controls.
@@ -61,18 +62,14 @@ export default class TouchControls
 
     constructor(events: Phaser.Events.EventEmitter, private readonly scale: Phaser.Scale.ScaleManager)
     {
-        events.on(Phaser.Core.Events.PRE_STEP, () => {
-            this._taps = this.nextTaps
-            this.nextTaps = []
-        })
+        super(events)
         // On the window, because the sticks also work on the black strips beside the canvas.
         window.addEventListener('touchstart', e => this.start(e), { passive: false })
         window.addEventListener('touchmove', e => this.move(e), { passive: false })
         window.addEventListener('touchend', e => this.end(e))
-        window.addEventListener('touchcancel', () => this.release())
+        window.addEventListener('touchcancel', () => this.interrupt())
         // The centres of the sticks would be somewhere else on the glass.
-        scale.on(Phaser.Scale.Events.RESIZE, () => this.release())
-        document.addEventListener('visibilitychange', () => { if(document.hidden) this.release() })
+        scale.on(Phaser.Scale.Events.RESIZE, () => this.interrupt())
     }
 
     public startRun(tank: Tank)
@@ -87,7 +84,8 @@ export default class TouchControls
      */
     public request(hull: number) : PlayerInput
     {
-        return readTouches(this._touches, hull)
+        const input = readTouches(this._touches, hull)
+        return this.isInterrupted ? { ...input, triggers: undefined } : input
     }
 
     /**
@@ -138,7 +136,13 @@ export default class TouchControls
         this._touches = lift(this._touches, [...event.touches].map(t => t.identifier))
     }
 
-    private release()
+    protected startFrame()
+    {
+        this._taps = this.nextTaps
+        this.nextTaps = []
+    }
+
+    protected release()
     {
         this.landed.clear()
         this._touches = NoTouches

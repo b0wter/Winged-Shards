@@ -161,7 +161,7 @@ export default class TankSelectionScene extends InterfaceScene
     {
         const { steering, triggers } = this.keyboardMouse.request()
         // The first two trigger groups are the mouse buttons.
-        return { push: Math.sign(steering) as MenuInput['push'], confirm: triggers.slice(2).includes(true), leave: false }
+        return { push: Math.sign(steering) as MenuInput['push'], confirm: triggers?.slice(2).includes(true) ?? false, leave: false }
     }
 
     private updateGraphics()
