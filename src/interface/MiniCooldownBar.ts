@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import HorizontalStatusBar from './HorizontalStatusBar';
 import { TriggeredEquipment } from '~/entities/TriggeredEquipment';
-import { MagazineProjectileWeapon, Weapon, ProjectileWeapon } from '~/entities/Weapon';
+import { ChargeWeapon, MagazineProjectileWeapon, Weapon, ProjectileWeapon } from '~/entities/Weapon';
 import { INFINITY_SYMBOL } from '~/utilities/Constants';
 
 const DefaultBarHeight = 12
@@ -9,6 +9,7 @@ const DefaultBorderSize = 0
 const DefaultBackground = Phaser.Display.Color.HexStringToColor("#2E3436") //new Phaser.Display.Color(200, 200, 200) // new Color(200, 200, 200)
 const DefaultForeground = Phaser.Display.Color.HexStringToColor("#808080") //new Phaser.Display.Color(40, 40, 40)
 const DefaultReloadForeground = Phaser.Display.Color.HexStringToColor("#B2B000")
+const DefaultFullForeground = Phaser.Display.Color.HexStringToColor("#FFFFFF")
 const DefaultDestroyedColor = Phaser.Display.Color.HexStringToColor("#7F0000")
 const DefaultBorder = Phaser.Display.Color.HexStringToColor("#A0A0A0")
 const DefaultBarWidth = 100
@@ -18,6 +19,7 @@ export default class MiniCooldownBar extends HorizontalStatusBar
     private _ammoCounter: Phaser.GameObjects.Text
     private _equipmentIsReloading = false
     private _equipmentIsDestroyed = false
+    private _chargeIsFull = false
 
     constructor(scene: Phaser.Scene, x, y, equipment: TriggeredEquipment) // min, max, current = -1)
     {
@@ -67,6 +69,14 @@ export default class MiniCooldownBar extends HorizontalStatusBar
             this.draw()
         })
 
+        if(equipment instanceof ChargeWeapon)
+            equipment.addChargeChangedCallback(level => {
+                this._chargeIsFull = level === 1
+                this.max = level === undefined ? equipment.completeCooldown : 1
+                this.current = level ?? 0
+                this.draw()
+            })
+
         const showDestroyed = () => {
             this._equipmentIsDestroyed = equipment.isDestroyed
             this._ammoCounter.text = "DESTROYED"
@@ -110,7 +120,7 @@ export default class MiniCooldownBar extends HorizontalStatusBar
         this.fillRect(this._border, this._border, this.width - (2 * this._border), this.height - (2 * this._border))
 
         // actual content
-        this.fillStyle(this._equipmentIsReloading ? DefaultReloadForeground.color : this._foregroundColor.color)
+        this.fillStyle((this._equipmentIsReloading ? DefaultReloadForeground : this._chargeIsFull ? DefaultFullForeground : this._foregroundColor).color)
 
         this.fillBar(this._border, this._border, this.width - (2 * this._border), this.height - (2 * this._border))
         // The text is offset independently from the actual status bar and as such needs the global coordinates of the content!

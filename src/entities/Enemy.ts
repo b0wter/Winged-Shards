@@ -4,7 +4,7 @@ import PhysicalEntity from './PhysicalEntity'
 import { PlayerEntity } from './Player'
 import ClampedNumber from './../utilities/ClampedNumber'
 import DefaultEnemyAi, { AimAhead } from '~/ai/DefaultEnemyAi'
-import { TriggeredEquipment } from './TriggeredEquipment'
+import { Mount, TriggeredEquipment } from './TriggeredEquipment'
 import { Weapon } from './Weapon'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import GameplayScene from '~/scenes/GameplayScene'
@@ -37,6 +37,11 @@ export class Enemy extends PhysicalEntity
     public get equipment() { return this._equipment }
 
     private _desiredVelocity: Vector = { x: 0, y: 0 }
+
+    /**
+     * The same for all weapons.
+     */
+    private readonly _mount: Mount
 
     private _debugRouteElements : Phaser.GameObjects.Line[] = []
     private _debugColor = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
@@ -75,6 +80,15 @@ export class Enemy extends PhysicalEntity
               collider,
              )
         this.visible = false
+        this._mount = {
+            scene,
+            colliderFunc: _projectileCollider,
+            providers: _providerCollection,
+            owner: this,
+            position: () => this.point,
+            angle: () => this.angle,
+            onShot: () => {}
+        }
     }
 
     /**
@@ -166,14 +180,7 @@ export class Enemy extends PhysicalEntity
 
     private fireWeapon(t: number, e: TriggeredEquipment)
     {
-        const angle = () => this.angle
-        const position = (_: any) => new Phaser.Math.Vector2(this.x, this.y)
-
-        if(this.remainingHeatBudget >= e.heatPerTrigger)
-        {
-            const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, position, angle, this._providerCollection, t, this, () => {})
-            this.heatValue.add(heatGenerated)
-        }
+        e.trigger(this._mount, t)
     }
 
     private debugRouteElements(start: Phaser.Math.Vector2, route: Phaser.Math.Vector2[])

@@ -120,7 +120,7 @@ export class LightHoverTank extends PrefitTank
         () => new HeatExchangers.SmallHeatExchanger(),
     ]
     triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
-        [Weapons.SpreadLaserTemplate, 0]
+        [Weapons.ChargeLaserTemplate, 0]
     ]
 }
 

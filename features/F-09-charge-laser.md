@@ -30,7 +30,7 @@ The Wasp keeps its Multi Laser and its role. They ask for opposite things:
 ## Rules
 
 - **R1** The Hornet carries the charge laser in its turret in place of the Laser Shotgun (group 0: left mouse button, RT). The Laser Shotgun then belongs to no tank until equipment can be chosen.
-- **R2** Pressing starts the charge, if the weapon is ready and its first heat fits in. If the trigger is already held when the weapon gets ready, the charge starts then.
+- **R2** Pressing starts the charge, if the weapon is ready and its first heat fits in. If the trigger is already held when the weapon gets ready, the charge starts then. A press whose first heat does not fit is used up: it takes a new press.
 - **R3** Letting go fires one bolt in the direction of the turret at that moment (F-01 R3). Its damage grows evenly with the time held, from the damage of a tap to six times as much at full charge. Holding longer adds nothing.
 - **R4** The charge costs heat for as long as the trigger is held, also after it is full. The tank keeps cooling meanwhile. The shot itself costs nothing more.
 - **R5** When the heat reaches the maximum, the weapon **fires by itself** with the charge it has. That can hit a teammate. After that it takes a new press, like a collapsed barrier (F-03 R2).

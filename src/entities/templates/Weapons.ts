@@ -1,5 +1,5 @@
 import * as Projectiles from './Projectiles'
-import { NoSpread, Weapon, AngularSpread, ParallelSpread, RandomSpread, WeaponTemplate, ProjectileWeapon, MagazineProjectileWeapon } from '../Weapon'
+import { ChargeWeapon, NoSpread, Weapon, AngularSpread, ParallelSpread, RandomSpread, WeaponTemplate, ProjectileWeapon, MagazineProjectileWeapon } from '../Weapon'
 import { HardPointSize, HardPointType } from '../Hardpoint'
 import { Manufacturers } from '~/utilities/Manufacturers'
 import { Projectile } from '../Projectile'
@@ -82,6 +82,25 @@ export class SpreadLaser extends Weapon{
     price = 10
 }
 export const SpreadLaserTemplate : WeaponTemplate = () => new SpreadLaser()
+
+export class ChargeLaser extends ChargeWeapon
+{
+    cooldown = 500
+    projectile = Projectiles.ChargeBolt
+    shotsPerTrigger = 1
+    projectilesPerShot = 1
+    charging = { fullAfter: 1.5, firstHeat: 4, heatPerSecond: 25 }
+    fullFactors = { damage: 6, picture: 1.6 }
+    spread = NoSpread
+    initialDelay = 0
+    delayBetweenShots = 0
+    hardPointSize = HardPointSize.Medium
+    hardPointType = HardPointType.WithoutExtras
+    manufacturer = Manufacturers.BattlePrep
+    modelName = "Charge Laser A"
+    price = 20
+}
+export const ChargeLaserTemplate : WeaponTemplate = () => new ChargeLaser()
 
 export class FusionGun extends Weapon{
     cooldown = 3000

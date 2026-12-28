@@ -134,6 +134,16 @@ class Game {
                 room().players.push(mate)
                 return mate
             }
+            // Pulls the trigger of a group once, whatever the input device says.
+            window.fireGroup = (player, group) => player._mounted.filter(m => m.group === group).forEach(({ equipment, mount }) => equipment.trigger(mount, room().time.now))
+            // Calls `onHeld(group, playerNumber)` in every frame for every trigger that does something, whether or not it has equipment.
+            window.watchTriggers = onHeld => {
+                const player = room().players[0].constructor.prototype, { handleTriggers } = player
+                player.handleTriggers = function(triggers, ...args) {
+                    triggers.forEach((trigger, group) => { if(trigger === 'held') onHeld(group, this.playerNumber) })
+                    return handleTriggers.call(this, triggers, ...args)
+                }
+            }
             // Counts what is added to a projectile group from now on.
             window.countShots = group => {
                 const counter = { shots: 0 }, add = group.add

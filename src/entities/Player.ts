@@ -1,14 +1,15 @@
 import Phaser from 'phaser'
 import PhysicalEntity from './PhysicalEntity'
 import { Teams } from  './Teams'
-import { AimDistance, PlayerInput, distanceInRoom, stillSilent } from '~/rules/input'
-import { TriggeredEquipment, EquipmentAngleCallback } from './TriggeredEquipment'
+import { AimDistance, PlayerInput, Trigger, distanceInRoom, stillSilent, triggersOf } from '~/rules/input'
+import { Mount, TriggeredEquipment } from './TriggeredEquipment'
 import { Damage, HitSide, Sides, eachSide } from '~/rules/damage'
 import ClampedNumber from '~/utilities/ClampedNumber'
 import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
 import { BarrierGenerator } from './BarrierGenerator'
 import BarrierLine from './BarrierLine'
+import ChargeBall from './ChargeBall'
 import { HardPoint, HardPointPosition } from './Hardpoint'
 import GameplayScene from '~/scenes/GameplayScene'
 import PlayerColor from '~/utilities/PlayerColor'
@@ -19,8 +20,9 @@ import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/provider
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import { slowedDown } from '~/rules/barrier'
+import { isCloseToFiring } from '~/rules/charge'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
-import { NoKick, NoRocking, Recoil, both, kickOf, kicked, rockedBy, shiftOf } from '~/rules/recoil'
+import { NoKick, NoRocking, both, kickOf, kicked, rockedBy, shiftOf } from '~/rules/recoil'
 
 export class PlayerEntity extends PhysicalEntity
 {
@@ -77,10 +79,15 @@ export class PlayerEntity extends PhysicalEntity
      */
     private _silent = PlayerEntity.AllSilent
     /**
-     * What the tank is told to do in this frame, without the silent ones. The index is the trigger group.
+     * What the tank is told to do in this frame. The index is the trigger group.
      */
     public get triggers() { return this._triggers }
-    private _triggers: readonly boolean[] = []
+    private _triggers: readonly Trigger[] = []
+    /**
+     * Built once, because the equipment does not change during a run.
+     */
+    private readonly _mounted: readonly { readonly group: number, readonly equipment: TriggeredEquipment, readonly mount: Mount }[]
+    private readonly _chargeBalls = new Map<TriggeredEquipment, ChargeBall>()
 
     /**
      * Relative to the hull, like the image of the turret.
@@ -127,34 +134,33 @@ export class PlayerEntity extends PhysicalEntity
             this._aimCross = scene.add.container(position.x, position.y, cross.map(([width, height, fill]) => scene.add.rectangle(0, 0, width, height, fill))).setDepth(1)
         }
 
+        this._mounted = PlayerEntity.AllSilent.flatMap((_, group) => _tank.triggeredEquipmentGroup(group).map(([equipment, hardpoint]) => ({ group, equipment, mount: this.mountAt(scene, hardpoint) })))
+
         if(_state.barrier)
             this.barrier = new BarrierLine(scene, this, _state.barrier.generator, color)
     }
 
-    private triggerEquipmentGroup(group: [TriggeredEquipment, HardPoint][], t: number)
+    private mountAt(scene: GameplayScene, hardpoint: HardPoint) : Mount
     {
-        function turretAngleCallbackFunc(p: PlayerEntity, hardPointAngle: number) : EquipmentAngleCallback { return () => p.angle + p.turretAngle + hardPointAngle }
-        function hullAngleCallbackFunc (p: PlayerEntity, hardPointAngle: number) : EquipmentAngleCallback  { return () => p.angle + hardPointAngle }
-
-        group.forEach(([e, h]) => { 
-            const isHullMounted = h.position === HardPointPosition.Hull
-            if(e.heatPerTrigger <= this.remainingHeatBudget)
-            {
-                const positionCallback = (angleCallback: EquipmentAngleCallback) => { 
-                    const offsetPoint = isHullMounted ? new Phaser.Math.Vector2(h.offsetX, h.offsetY) : new Phaser.Math.Vector2(h.offsetX + this.tank.turretOffset.x, h.offsetY + this.tank.turretOffset.y)
-                    const offset = Phaser.Math.Rotate(offsetPoint, angleCallback() * Phaser.Math.DEG_TO_RAD)
-                    return new Phaser.Math.Vector2(this.x + offset.x, this.y + offset.y)
-                }
-                const angle = isHullMounted ? hullAngleCallbackFunc(this, h.angle) : turretAngleCallbackFunc(this, h.angle)
-                const onShot = (recoil: Recoil) => {
-                    const gun = angle() - this.angle
-                    this._kick = both(this._kick, kickOf(recoil, gun, !isHullMounted, Math.random()))
-                    this._rocking = rockedBy(this._rocking, recoil, gun)
-                }
-                const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, positionCallback, angle, this._providerCollection, t, this, onShot)
-                this.heatValue.add(heatGenerated)
+        const isHullMounted = hardpoint.position === HardPointPosition.Hull
+        const angle = () => this.angle + (isHullMounted ? 0 : this.turretAngle) + hardpoint.angle
+        return {
+            scene,
+            colliderFunc: this._projectileCollider,
+            providers: this._providerCollection,
+            owner: this,
+            angle,
+            position: () => {
+                const { x, y } = isHullMounted ? { x: 0, y: 0 } : this.tank.turretOffset
+                const offset = Phaser.Math.Rotate(new Phaser.Math.Vector2(hardpoint.offsetX + x, hardpoint.offsetY + y), angle() * Phaser.Math.DEG_TO_RAD)
+                return new Phaser.Math.Vector2(this.x + offset.x, this.y + offset.y)
+            },
+            onShot: recoil => {
+                const gun = angle() - this.angle
+                this._kick = both(this._kick, kickOf(recoil, gun, !isHullMounted, Math.random()))
+                this._rocking = rockedBy(this._rocking, recoil, gun)
             }
-        })
+        }
     }
 
     public update(t: number, dt: number)
@@ -163,10 +169,11 @@ export class PlayerEntity extends PhysicalEntity
         this._state.angle = this.angle
         this.updateEquipment(t, dt, this.x, this.y, this.angle)
         const held = this.requestInput()?.triggers
+        this._triggers = triggersOf(this._silent, held)
         this._silent = stillSilent(this._silent, held)
-        this._triggers = held?.map((isHeld, group) => isHeld && !this._silent[group]) ?? []
-        this.barrier?.update(this._triggers[this._state.barrier!.group] ?? false, dt / 1000)
-        this.handleTriggers(this._triggers, t)
+        this.barrier?.update(this._triggers[this._state.barrier!.group] === 'held', dt / 1000)
+        this.handleTriggers(this._triggers, t, dt / 1000)
+        this.showCharges(dt)
         this.showAim()
         this.rock(dt / 1000)
     }
@@ -233,10 +240,25 @@ export class PlayerEntity extends PhysicalEntity
         //TODO: speed bonus is not included!
     }
 
-    private handleTriggers(triggers: readonly boolean[], t: number)
+    private handleTriggers(triggers: readonly Trigger[], t: number, seconds: number)
     {
-        const equipment = triggers.flatMap((isTriggered, group) => isTriggered ? this.tank.triggeredEquipmentGroup(group) : [])
-        this.triggerEquipmentGroup(equipment, t)
+        this._mounted.forEach(({ group, equipment, mount }) => equipment.follow(mount, triggers[group], t, seconds))
+    }
+
+    private showCharges(ms: number)
+    {
+        for(const { equipment, mount } of this._mounted)
+        {
+            const { charge } = equipment, ball = this._chargeBalls.get(equipment)
+            if(charge === undefined) {
+                ball?.hide()
+                continue
+            }
+            const shown = ball ?? new ChargeBall(this.scene, this)
+            this._chargeBalls.set(equipment, shown)
+            const muzzle = mount.position().subtract(this.point).rotate(-this.rotation)
+            shown.show(charge, muzzle, isCloseToFiring(this.heatValue), ms)
+        }
     }
 
     /**
@@ -292,6 +314,8 @@ export class PlayerEntity extends PhysicalEntity
     protected killInternal()
     {
         this._state.isDestroyed = true
+        // Their bars would keep showing a charge.
+        this._mounted.forEach(({ equipment, mount }) => equipment.follow(mount, 'silent', 0, 0))
         this._turretRing.destroy()
         this._aimCross?.destroy()
         this.barrier?.destroy()

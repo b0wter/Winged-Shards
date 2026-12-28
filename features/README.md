@@ -17,7 +17,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
 | [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | playtest | user: play swarm and Lance (merged into `master`). Do hits on teammates annoy, is the Lance too sluggish, is a Bulwark from far away too easy (QA-07-r1-6), are the aiming marks too short for the cannon (QA-07-r1-5)? |
 | [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | playtest | user: play it (merged into `master`). Is the rocking of the Claymore easy to see? May recoil push a tank through a door (QA-08-r1-2)? |
-| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | implementation | Developer (branch `f-09-charge-laser`) |
+| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | playtest | user: play it (merged into `master`). Is the weak shot of a hot Hornet all right? Developer: the small findings of QA (branch `f-09-input`) |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 
@@ -43,7 +43,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **An enemy with a turret** that shows a corner on purpose, so that players have to go round it. Suggested by the designer, because flat hits (F-04 R12) only help the players so far: enemies always turn their front to their target.
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
-- **A weapon that does not fire because of heat** should show it in the bars. So far it looks ready, for example the swarm above about 80 heat while the barrier is up (QA-07-r1-2).
+- **A weapon that does not fire because of heat** should show it in the bars. So far it looks ready, for example the swarm above about 80 heat while the barrier is up (QA-07-r1-2), and a charge laser from 96 heat on (F-09).
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
 
 ## Decision log

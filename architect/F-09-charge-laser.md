@@ -1,6 +1,6 @@
 # F-09 Charge laser: architecture
 
-- **Status:** draft
+- **Status:** accepted, built
 - **Feature:** [F-09](../features/F-09-charge-laser.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [ADR-003](ADR-003-projectile-flight.md) (factors in `Launch`), [F-03](F-03-barrier.md) (a trigger as a value per frame), [F-08](F-08-recoil.md) (`onShot`)
 

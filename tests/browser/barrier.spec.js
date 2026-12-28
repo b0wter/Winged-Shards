@@ -202,7 +202,7 @@ test('the team shoots out through the barrier', rule, async ({ game }) => {
         room().events.on('postupdate', () => shots.forEach(s => { s.furthest = Math.max(s.furthest ?? 0, s.active ? s.x : 0) }))
         const [[weapon]] = mate.tank.triggeredEquipmentGroup(0)
         weapon.lastUsedAt = -1e6
-        mate.triggerEquipmentGroup(mate.tank.triggeredEquipmentGroup(0), room().time.now)
+        fireGroup(mate, 0)
         return weapon.shotsPerTrigger
     })
     await game.run(1800)
@@ -240,7 +240,7 @@ for(const [tank, shots, away] of [['Wasp', 3, around(90, 120, 150, 180, -90, -12
                 mate.heat = 0
                 place(carrier, 1000 + Math.cos(radians) * distance, 700 + Math.sin(radians) * distance)
                 group.forEach(([weapon]) => { weapon.lastUsedAt = -1e6 })
-                mate.triggerEquipmentGroup(group, room().time.now)
+                fireGroup(mate, 0)
             }, [direction, distance])
             // The salvo of a Bumblebee takes 0.7 s.
             await game.run(1200)
@@ -261,7 +261,7 @@ test('a salvo of a teammate from the front costs a third of the heat', rule, asy
         window.hull = [hullOf(mate), hullOf(carrier)]
         const [[weapon]] = mate.tank.triggeredEquipmentGroup(0)
         weapon.lastUsedAt = -1e6
-        mate.triggerEquipmentGroup(mate.tank.triggeredEquipmentGroup(0), room().time.now)
+        fireGroup(mate, 0)
     })
     await game.run(1800)
     expect(await game.page.evaluate(() => stops.length)).toBe(20)
