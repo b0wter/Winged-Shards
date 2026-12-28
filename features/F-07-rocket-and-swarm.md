@@ -61,12 +61,14 @@ All values are hypotheses.
 | Hull front / left and right / rear | 80 / 45 / 15 | 100 / 75 / 20 | 140 / 85 / 30 |
 | Structure | 45 | 50 | 70 |
 | Top speed, acceleration, braking | 55 px/s, 50, 100 px/s² | 65, 65, 130 | 60, 40, 100 |
-| Hull, turret | 60, 60 degrees/s | 90, 120 | 60, 90 |
+| Hull, turret | 45, 75 degrees/s | 90, 120 | 60, 90 |
 | Heat, cooling | 100, 5 per s | 100, 5 | 135, 7 |
 | Hit area | 38 x 34 px | the same | the same |
 | Bolts of one light fighter from front / side / rear until destroyed | 9 / 6 / 4 | 11 / 9 / 5 | 15 / 10 / 6 |
 | Reach | cannon 700 px, rocket 1200 px | 400 px | 400 px |
 | Raw damage per second, everything hits | about 80 until it gets hot | about 90 | about 110 |
+
+**Hull and turret** are the slowest of all tanks, slower than on a Claymore: turning round takes 4 s, so whoever gets behind a Lance has it. The turret still turns 30 degrees/s faster than the hull (F-01 R2).
 
 Description in the selection: "Long range". Pictures: `yellow_tank`, `yellow_tank_turret`.
 
@@ -102,7 +104,15 @@ Description in the selection: "Long range". Pictures: `yellow_tank`, `yellow_tan
 
 - One hit destroys a light fighter from any side, unless it is flatter than about 40 degrees (78 raw damage needed from the front). Both together, nearly straight into the rear, destroy a Bulwark (240 needed). From the front that takes 5 rockets.
 - Per second it does what the two light autocannons of a Broadsword do (250 / 6 = 42 raw damage, 41), but in one blow and at three times the range.
-- With the pair, an aim that is up to about 10 px off still hits with both, one that is up to about 35 px off with one.
+- **Aiming with the hull.** At a standing light fighter, the hull may be off by this much (measured):
+
+  | Distance | Both hit | One hits | Lead for one that crosses at 175 px/s |
+  | --- | --- | --- | --- |
+  | 300 px | 2 degrees | 7.25 | about 30 degrees |
+  | 600 px | 1 degree | 3.5 | about 22 degrees |
+  | 900 px | 0.5 degrees | 2.25 | about 20 degrees |
+
+  At 45 degrees/s, a short tap on a key (about 0.05 s, estimated) turns the hull by 2.25 degrees, so short taps bring it to within about 1.1 degrees of any direction: enough for both up to about 550 px, and for one up to 900 px and more. A lead of 20 to 30 degrees takes about half a second of turning. Rockets are meant for enemies that stand, come straight closer or turn slowly: light fighters drive straight at a standing Lance.
 
 **Swarm.** About 1.0 s to 350 px, the last missile 0.7 s later. What twelve missiles (120 raw damage) do to light fighters from the front:
 
@@ -152,10 +162,10 @@ Two steps that can each be played: 1. `engine`, the rocket and the Lance (R1 to 
 - [ ] R5: a salvo at one standing light fighter, 350 px away: at least 10 of 12 missiles hit, and it is destroyed. The same at 150 px, number to be reported. With two, three and four in sight, the targets chosen differ by at most one missile.
 - [ ] R5: an enemy behind a wall gets no missile.
 - [ ] R6: when one of two targets is destroyed in flight, its missiles turn to the other one.
-- [ ] R7: a swarm costs 40 heat and leaves the raised barrier without extra heat. At 80 heat it makes the barrier collapse, at 81 it does not fire.
+- [ ] R7: a swarm costs 40 heat and leaves the raised barrier without extra heat. Just below 80 heat it makes the barrier collapse, at 81 it does not fire (QA-07-r1-2: the barrier adds its heat first).
 - [ ] R8: both rockets into the rear of a standing Broadsword of a teammate destroy it.
 - [ ] A Bumblebee fires with three players and 7 enemies in the room, once with targets and once without: the time per drawn frame in Firefox, before and after, to be reported (ADR-003, limits).
-- [ ] R10: the Lance can be chosen with keyboard, gamepad and touch, all seven tanks are fully visible in the selection. 9, 6 and 4 bolts at a right angle into front, side and rear destroy it.
+- [ ] R10: the Lance can be chosen with keyboard, gamepad and touch, all seven tanks are fully visible in the selection. 9, 6 and 4 bolts at a right angle into front, side and rear destroy it. Its hull turns at 45 and its turret at 75 degrees/s, and it passes the check of F-01 R2 without an exception.
 - [ ] R11: a held trigger fires two shells 0.3 s apart (within 0.05), then nothing for 5.5 s (within 0.1). With one shell fired and the trigger let go, the second one is ready for as long as the player likes. The same after a room change.
 - [ ] R11: one shell destroys a light fighter 600 px away from the front at a right angle, two destroy a Bulwark from straight behind.
 - [ ] Broadsword and Claymore fire, hit and heat up as before.
@@ -169,7 +179,9 @@ Two steps that can each be played: 1. `engine`, the rocket and the Lance (R1 to 
 | Does the late start of the engine feel right, and can you still hit? | start of the engine, 0.4 to 0.25 s |
 | Did you look for long lines of fire? | top speed of the rocket, 700 to 850 px/s |
 | Lance alone: hard, but possible? | hull in front, 80 to 100 |
-| Lance with a teammate: did you stay behind, and did you care about the line of fire between you? | if you fought at the front: turning of the hull, 60 to 45 degrees/s |
+| Lance with a teammate: did you stay behind, and did you care about the line of fire between you? | if you fought at the front: top speed, 55 to 45 px/s |
+| Could you bring the hull onto a target for the rocket, without waiting for it too long? | too slow: hull 45 to 60 and turret 75 to 90 degrees/s (always both, F-01 R2). Not fine enough: a line along the hull of the Lance that shows where the rockets go |
+| A rocket can hit an enemy that the team does not see at that moment, for example after the Lance has moved behind a wall. Did that feel right? | nothing to turn: a rocket would have to end when nobody sees its way, a new rule |
 | Did you wait for the right moment for the swarm, instead of firing whenever it was ready? | heat, 40 to 60 |
 | Did you ever have to choose between swarm and barrier? | heat, 40 to 60 |
 | With two: did the swarm help the other one noticeably? | damage per missile, 10 to 13: four then take the shield off |

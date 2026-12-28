@@ -43,7 +43,7 @@ All values are hypotheses, at the strong end on purpose.
 
 | Weapon | Tank, place | Jump | Push per shot | Spread |
 | --- | --- | --- | --- | --- |
-| Heavy cannon, two shells | Lance, turret (F-07 R11) | 30 degrees, so 15 to 30 | 50 px/s | none |
+| Heavy cannon, two shells | Lance, turret (F-07 R11) | 40 degrees, so 20 to 40 | 50 px/s | none |
 | Heavy autocannon, 20 shots | Claymore, Broadsword, turret | 0 | 4 px/s | 6 degrees, unchanged |
 | Medium autocannon, 10 shots | Claymore, hull, two of them | 0 | 2 px/s | 5, unchanged |
 | Light autocannon, 5 shots | Broadsword, hull, two of them | 0 | 2 px/s | 4, unchanged |
@@ -59,12 +59,14 @@ The weapons on the hull point straight ahead, so they never rock it.
 
 **Autocannons lose no hits:** their spread is their recoil. A rocket pushes itself, so its launcher does not kick.
 
-**Jump of the cannon.** The Lance turns its turret back by 60 degrees/s, so it needs 0.25 to 0.5 s. The second shell is ready after 0.3 s. How often does it hit a standing light fighter (36 px wide), whether the gun points ahead or to the side?
+**Jump of the cannon.** The Lance turns its turret back by 75 degrees/s, so it needs 0.27 to 0.53 s. The second shell is ready after 0.3 s. How often does it hit a standing light fighter (36 px wide), whether the gun points ahead or to the side?
 
 | Second shell | 150 px | 300 px | 500 px |
 | --- | --- | --- | --- |
-| at once | 70 % | 45 % | 35 % |
-| after waiting, 0.5 s at most | 100 % | 100 % | 100 % |
+| at once | 50 % | 30 % | 25 % |
+| after waiting, 0.53 s at most | 100 % | 100 % | 100 % |
+
+That holds while the hull is still. If the hull turns away from the target at the same time, for example to aim a rocket at another one, only 30 degrees/s are left and the wait grows to 1.3 s at most.
 
 So waiting is nearly always right from far away, and it is short. This is a rhythm to learn more than a hard choice. It becomes a choice when the target is about to disappear, or is close. Without the first shell, nothing changes: it always goes where the turret points.
 
@@ -90,8 +92,8 @@ Recoil that moves the tank sideways or turns the hull, recoil when hit, recoil f
 
 ## Acceptance criteria
 
-- [ ] R2, R3, rule check: with random numbers handed in, a jump of +30 degrees on a Lance (60 degrees/s) is back to 12 after 0.3 s and to 0 after 0.5 s. Two jumps of +30 with 0.3 s between them add up to 42.
-- [ ] R1, R2: 100 single shells with a still aim: every one leaves exactly in the direction of the turret, every jump is between 15 and 30 degrees, 35 to 65 of them to the left. The same limits with the gun at 90 degrees to the hull.
+- [ ] R2, R3, rule check: with random numbers handed in, a jump of +40 degrees on a Lance (75 degrees/s) is back to 17.5 after 0.3 s and to 0 after 0.54 s. Two jumps of +40 with 0.3 s between them add up to 57.5.
+- [ ] R1, R2: 100 single shells with a still aim: every one leaves exactly in the direction of the turret, every jump is between 20 and 40 degrees, 35 to 65 of them to the left. The same limits with the gun at 90 degrees to the hull.
 - [ ] R4: a shell changes neither direction nor place of the rockets on the hull, except by the movement of the tank.
 - [ ] Heavy autocannon: the turret does not move while it fires, and over 20 salvos as many bullets hit a standing Bulwark at 300 px as before (within 5 points).
 - [ ] R5, R6, in the running game: a standing Claymore moves back 10 px in a salvo straight ahead (within 3), a Lance 13 px per shell (within 3). At top speed, a Claymore is down to 3 px/s at the end of the salvo (within 5). With the turret at 90 degrees to the hull, both stay where they are (within 1 px).
@@ -105,8 +107,8 @@ Recoil that moves the tank sideways or turns the hull, recoil when hit, recoil f
 
 | Question | If not, turn first |
 | --- | --- |
-| Does the cannon feel heavy, rather than broken? | jump, 30 to 20 degrees |
-| Did you wait for the ring before the second shell from far away, and fire at once from close by? | if you never waited: jump, 30 to 40 degrees |
+| Does the cannon feel heavy, rather than broken? | jump, 40 to 30 degrees |
+| Did you wait for the ring before the second shell from far away, and fire at once from close by? | if you never waited: jump, 40 to 50 degrees |
 | Did the push change when you fired, or in which direction you drove? | push of the heavy autocannon, 4 to 5 px/s |
 | Did you ever lose control of the tank? If so: | push of the medium autocannons, 2 to 1 px/s |
 | Broadside: did you see that big guns shake the tank? | rocking, at most 6 to 8 px |
