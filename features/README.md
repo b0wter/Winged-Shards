@@ -16,8 +16,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
 | [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | playtest | user: play swarm and Lance (merged into `master`). Do hits on teammates annoy, is the Lance too sluggish, is a Bulwark from far away too easy (QA-07-r1-6), are the aiming marks too short for the cannon (QA-07-r1-5)? |
-| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | implementation | Developer (branch `f-08-recoil`) |
-| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | built after F-08 |
+| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | playtest | user: play it (merged into `master`). Is the rocking of the Claymore easy to see? May recoil push a tank through a door (QA-08-r1-2)? |
+| [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | implementation | Developer (branch `f-09-charge-laser`) |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
 

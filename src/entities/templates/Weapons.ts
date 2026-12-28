@@ -3,6 +3,7 @@ import { NoSpread, Weapon, AngularSpread, ParallelSpread, RandomSpread, WeaponTe
 import { HardPointSize, HardPointType } from '../Hardpoint'
 import { Manufacturers } from '~/utilities/Manufacturers'
 import { Projectile } from '../Projectile'
+import { NoRecoil, Recoil } from '~/rules/recoil'
 import { SmallMissile, SmallDummyMissile, SwarmMissile, Rocket } from './Missiles'
 
 export class LightLaser extends Weapon {
@@ -153,6 +154,7 @@ export class LightAutoCannon extends ProjectileWeapon
     hardPointType = HardPointType.WithAmmoBox
     manufacturer = Manufacturers.Gunnerr
     modelName = "AC5"
+    recoil: Recoil = { ...NoRecoil, push: 2 }
     maxAmmo = 200
     price = 100
 }
@@ -175,6 +177,7 @@ export class HeavyAutoCannon extends LightAutoCannon
 {
     cooldown = 5500
     shotsPerTrigger = 20
+    recoil = { jump: 0, push: 4, rocking: 2 }
     heatPerTrigger = 12
     spread = RandomSpread(6)
     delayBetweenShots = 30
@@ -294,6 +297,7 @@ export class HeavyCannon extends MagazineProjectileWeapon
     hardPointType = HardPointType.WithAmmoBox
     manufacturer = Manufacturers.Gunnerr
     modelName = "HC2"
+    recoil = { jump: 40, push: 50, rocking: 3 }
     maxAmmo = 60
     magazineReload = 5500
     shotsPerMagazine = 2

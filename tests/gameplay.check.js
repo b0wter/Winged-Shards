@@ -215,7 +215,7 @@ function launches(weapon) {
     // A single shot, because the later ones need a timer of the scene.
     weapon.shotsPerTrigger = 1
     weapon.projectile = { instantiate: (_, launch) => launched.push(launch) }
-    weapon.trigger(undefined, undefined, () => new Point(100, 200), () => 90, undefined, 1e6, { active: true })
+    weapon.trigger(undefined, undefined, () => new Point(100, 200), () => 90, undefined, 1e6, { active: true }, () => {})
     return launched.map(({ position: { x, y }, direction }) => [x, y, direction].map(value => Math.round(value * 1000) / 1000))
 }
 assert.deepStrictEqual(launches(new Weapons.LightMultiLaser()), [[110, 200, 90], [100, 200, 90], [90, 200, 90]])
@@ -240,7 +240,7 @@ function shotsOf(ammo, seconds, held) {
     cannon.addNumberOfUsesCallback(() => left.push(cannon.shotsLeftInMagazine))
     for(let frame = 0; frame < seconds * 60; frame++, t += 1000 / 60) {
         cannon.update(t, 1000 / 60)
-        if(held((t - 1000) / 1000)) cannon.trigger(undefined, undefined, () => new Point(0, 0), () => 0, undefined, t, { active: true, team: 1 })
+        if(held((t - 1000) / 1000)) cannon.trigger(undefined, undefined, () => new Point(0, 0), () => 0, undefined, t, { active: true, team: 1 }, () => {})
     }
     return { at: shots.map(at => Math.round(at - 1000) / 1000), left, rest: [cannon.shotsLeftInMagazine, cannon.ammo.current] }
 }
