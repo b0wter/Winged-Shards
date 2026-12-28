@@ -57,13 +57,14 @@ All values are hypotheses, at the strong end on purpose.
 
 The weapons on the hull point straight ahead, so they never rock it.
 
-**Autocannons lose no hits:** their spread is their recoil. A rocket pushes itself, so its launcher does not kick.
+**Autocannons lose no hits:** their spread is their recoil (measured with all guns, 250 to 390 px, before and after: Claymore 56.9 and 56.0 %, Broadsword 63.4 and 62.9 %). A rocket pushes itself, so its launcher does not kick.
+Accepted exception (QA-08-r1-1): at the end of their range, at 410 to 425 px, they lose hits because the tank rolls out of reach, at worst from 24 to 12 % (Claymore in reverse, all guns, 425 px).
 
 **Jump of the cannon.** The Lance turns its turret back by 75 degrees/s, so it needs 0.27 to 0.53 s. The second shell is ready after 0.3 s. How often does it hit a standing light fighter (36 px wide), whether the gun points ahead or to the side?
 
 | Second shell | 150 px | 300 px | 500 px |
 | --- | --- | --- | --- |
-| at once | 50 % | 30 % | 25 % |
+| at once (measured) | 65 % | 43 % | 27 % |
 | after waiting, 0.53 s at most | 100 % | 100 % | 100 % |
 
 That holds while the hull is still. If the hull turns away from the target at the same time, for example to aim a rocket at another one, only 30 degrees/s are left and the wait grows to 1.3 s at most.
@@ -112,6 +113,7 @@ Recoil that moves the tank sideways or turns the hull, recoil when hit, recoil f
 | Did the push change when you fired, or in which direction you drove? | push of the heavy autocannon, 4 to 5 px/s |
 | Did you ever lose control of the tank? If so: | push of the medium autocannons, 2 to 1 px/s |
 | Broadside: did you see that big guns shake the tank? | rocking, at most 6 to 8 px |
+| Recoil can push a tank through an exit, for example a lone Claymore with its rear to the door that fires all guns. Accepted for now, because moving is moving (R8, QA-08-r1-2). Is that all right for you? | no value: an exit would only count for a tank that drives into it by itself, a new rule for F-02 R16 |
 
 ## Assumptions
 
