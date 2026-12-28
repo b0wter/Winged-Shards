@@ -38,7 +38,7 @@ SmallMissile:          velocity = 450   stages = [{ from: 0.35, turnRate: 80 }]
                        homing = { acquisitionRange: 1000 }
 Rocket:                velocity = 150   stages = [{ from: 0.4, engine: { acceleration: 900, topSpeed: 700 } }]
 Swarm missile:         velocity = 200   stages = [{ from: 0.25, engine: { acceleration: 800, topSpeed: 450 }, turnRate: 140 }]
-                       homing = { acquisitionRange: 1000, spread: true }
+                       homing = { acquisitionRange: 750, spread: true }
   its launcher:        shotsPerTrigger = 12, delayBetweenShots = 60, spread = RandomSpread(50)      // the weapon can do this today
 ```
 
