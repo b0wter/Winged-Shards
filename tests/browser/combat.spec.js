@@ -248,6 +248,39 @@ test('places out of sight no longer count as visible', rule, async ({ game }) =>
     expect(await isVisible(200, 850)).toBe(false)
 })
 
+test('shots fired next to a wall into it do not pass through', rule, async ({ game }) => {
+    await game.start('Broadsword')
+    await game.page.evaluate(async () => {
+        const { LightLaser, HeavyShell, FusionGun } = await import('/entities/templates/Projectiles.ts')
+        const r = room(), [player] = r.players, enemy = keepOneEnemy()
+        // Vertical 1-tile wall at column 14 (x in [448, 480], y in [544, 928]).
+        place(player, 580, 700)
+        place(enemy, 446, 700)
+        toughen(player)
+        window.initialHull = hullOf(player)
+        window.shotsPassed = 0
+        window.tracked = []
+        for(const [template, dist] of [[LightLaser, 2], [LightLaser, 0], [HeavyShell, 2], [FusionGun, 8]]) {
+            const shot = template.instantiate(r, {
+                position: { x: 448 - dist, y: 700 },
+                direction: 0,
+                owner: enemy,
+                providers: r.enemyProviderCollection,
+                colliderFunc: r.colliders.addEnemyProjectileFunc,
+                salvo: []
+            })
+            tracked.push(shot)
+        }
+        r.physics.world.on('worldstep', () => {
+            for(const shot of tracked)
+                if(shot.active && shot.body.center.x > 480) shotsPassed++
+        })
+    })
+    await game.run(800)
+    expect(await game.page.evaluate(() => shotsPassed)).toBe(0)
+    expect(await game.page.evaluate(() => hullOf(room().players[0]))).toBe(await game.page.evaluate(() => initialHull))
+})
+
 test('shots leave nothing behind', rule, async ({ game }) => {
     await game.start('Wasp')
     const colliders = () => game.page.evaluate(() => room().physics.world.colliders.getActive().length)
