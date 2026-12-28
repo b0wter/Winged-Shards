@@ -2,6 +2,8 @@
 
 A top-down tank shooter built with [Phaser 4](https://phaser.io), TypeScript and [Vite](https://vite.dev).
 
+**[Play it in the browser](https://b0wter.github.io/Winged-Shards/)**
+
 ## Getting started
 
 Requires Node.js 22.13 or newer.
