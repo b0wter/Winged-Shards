@@ -15,7 +15,7 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: is the sine rule (R12) too strong? Merged into `master` |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
-| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | qa r1 | QA: the swarm (branch `f-07-swarm`). Developer: the rocket on the Lance (branch `f-07-rocket`) |
+| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | qa r1 | user: play the swarm (merged into `master`; do its hits on teammates annoy?). Developer: the rocket on the Lance (branch `f-07-rocket`), with the shorter search range of the swarm (QA-07-r1-1) |
 | [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | design | built after F-07 |
 | [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | built after F-08 |
 
@@ -43,6 +43,7 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **An enemy with a turret** that shows a corner on purpose, so that players have to go round it. Suggested by the designer, because flat hits (F-04 R12) only help the players so far: enemies always turn their front to their target.
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
+- **A weapon that does not fire because of heat** should show it in the bars. So far it looks ready, for example the swarm above about 80 heat while the barrier is up (QA-07-r1-2).
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
 
 ## Decision log
