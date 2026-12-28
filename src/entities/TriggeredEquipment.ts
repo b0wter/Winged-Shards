@@ -6,12 +6,15 @@ import GameplayScene from '~/scenes/GameplayScene'
 import PhysicalEntity from './PhysicalEntity'
 import { IPhysicalEntityProvider, IProviderCollection } from '~/providers/EntityProvider'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
+import { Recoil } from '~/rules/recoil'
 
 export type EquipmentCooldownChangedCallback = (equipment: TriggeredEquipment, remainingCooldown: number) => void
 export type EquipmentCooldownFinishedCallback = (equipment: TriggeredEquipment) => void
 
 export type EquipmentAngleCallback = () => number
 export type EquipmentPositionCallback = (angle: EquipmentAngleCallback) => Phaser.Math.Vector2
+/** Has to be called once per shot, after everything in it has been launched. */
+export type ShotCallback = (recoil: Recoil) => void
 export type EquipmentNumberOfUsageCallback = (equipment: TriggeredEquipment, usesLeft: number) => void
 
 export abstract class TriggeredEquipment extends Equipment
@@ -54,11 +57,12 @@ export abstract class TriggeredEquipment extends Equipment
                    angle: EquipmentAngleCallback, 
                    providerCollection: IProviderCollection,
                    time: number, 
-                   owner: PhysicalEntity) : number
+                   owner: PhysicalEntity,
+                   onShot: ShotCallback) : number
     {
         const passed = time - this.lastUsedAt
         if(passed > this.completeCooldown * this.cooldownModifier && this.canBeTriggered && this.isDestroyed === false) {
-            this.internalTrigger(scene, colliderFunc, equipmentPosition, angle, providerCollection, time, owner)
+            this.internalTrigger(scene, colliderFunc, equipmentPosition, angle, providerCollection, time, owner, onShot)
             this.lastUsedAt = time
             this.cooldownFinishedOnPreviousUpdate = false
             return this.heatPerTrigger
@@ -91,7 +95,8 @@ export abstract class TriggeredEquipment extends Equipment
                                        equipmentPosition: EquipmentPositionCallback, 
                                        angle: EquipmentAngleCallback, 
                                        providerCollection: IProviderCollection,
-                                       time, owner: PhysicalEntity)
+                                       time, owner: PhysicalEntity,
+                                       onShot: ShotCallback)
 
     protected mountOffset()
     {

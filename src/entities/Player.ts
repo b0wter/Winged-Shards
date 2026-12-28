@@ -20,6 +20,7 @@ import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import { slowedDown } from '~/rules/barrier'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
+import { NoKick, NoRocking, Recoil, both, kickOf, kicked, rockedBy, shiftOf } from '~/rules/recoil'
 
 export class PlayerEntity extends PhysicalEntity
 {
@@ -53,6 +54,12 @@ export class PlayerEntity extends PhysicalEntity
      * Along the hull, negative in reverse.
      */
     private _speed = 0
+
+    /**
+     * What the shots since the last step of the physics do to the tank. The next step applies it.
+     */
+    private _kick = NoKick
+    private _rocking = NoRocking
 
     /**
      * The last aim of the input device. Without one the turret points straight ahead.
@@ -134,12 +141,17 @@ export class PlayerEntity extends PhysicalEntity
             if(e.heatPerTrigger <= this.remainingHeatBudget)
             {
                 const positionCallback = (angleCallback: EquipmentAngleCallback) => { 
-                    const offsetPoint = isHullMounted ? new Phaser.Math.Vector2(h.offsetX, h.offsetY) : new Phaser.Math.Vector2(h.offsetX + this._turretSprite.x, h.offsetY + this._turretSprite.y)
+                    const offsetPoint = isHullMounted ? new Phaser.Math.Vector2(h.offsetX, h.offsetY) : new Phaser.Math.Vector2(h.offsetX + this.tank.turretOffset.x, h.offsetY + this.tank.turretOffset.y)
                     const offset = Phaser.Math.Rotate(offsetPoint, angleCallback() * Phaser.Math.DEG_TO_RAD)
                     return new Phaser.Math.Vector2(this.x + offset.x, this.y + offset.y)
                 }
                 const angle = isHullMounted ? hullAngleCallbackFunc(this, h.angle) : turretAngleCallbackFunc(this, h.angle)
-                const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, positionCallback, angle, this._providerCollection, t, this)
+                const onShot = (recoil: Recoil) => {
+                    const gun = angle() - this.angle
+                    this._kick = both(this._kick, kickOf(recoil, gun, !isHullMounted, Math.random()))
+                    this._rocking = rockedBy(this._rocking, recoil, gun)
+                }
+                const heatGenerated = e.trigger(this.scene as GameplayScene, this._projectileCollider, positionCallback, angle, this._providerCollection, t, this, onShot)
                 this.heatValue.add(heatGenerated)
             }
         })
@@ -156,6 +168,7 @@ export class PlayerEntity extends PhysicalEntity
         this.barrier?.update(this._triggers[this._state.barrier!.group] ?? false, dt / 1000)
         this.handleTriggers(this._triggers, t)
         this.showAim()
+        this.rock(dt / 1000)
     }
 
     private requestInput() : PlayerInput | undefined
@@ -181,7 +194,10 @@ export class PlayerEntity extends PhysicalEntity
         // Walls and contact with other tanks have reduced the velocity since the last step, not the speed.
         const speedLeft = speedAfterObstacles(this._speed, (this.body as Phaser.Physics.Arcade.Body).velocity, values, driveInput.throttle)
 
-        const { speed, hull, turret } = drive({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, values, driveInput, seconds)
+        // Not earlier, otherwise the push would look like a speed that an obstacle has taken.
+        const motion = kicked({ speed: speedLeft, hull: this.angle, turret: this.turretAngle }, this._kick, values)
+        this._kick = NoKick
+        const { speed, hull, turret } = drive(motion, values, driveInput, seconds)
         this._speed = speed
         this.setAngle(hull)
         this.turretAngle = turret
@@ -190,7 +206,7 @@ export class PlayerEntity extends PhysicalEntity
     }
 
     /**
-     * Neither motion nor held triggers nor a tank that has been destroyed in another room survive a room change.
+     * Neither motion nor recoil nor held triggers nor a tank that has been destroyed in another room survive a room change.
      */
     public enterRoom()
     {
@@ -199,6 +215,8 @@ export class PlayerEntity extends PhysicalEntity
             return
         }
         this._speed = 0
+        this._kick = NoKick
+        this._rocking = NoRocking
         this.setVelocity(0, 0)
         this.turretAngle = 0
         this._aim = undefined
@@ -219,6 +237,18 @@ export class PlayerEntity extends PhysicalEntity
     {
         const equipment = triggers.flatMap((isTriggered, group) => isTriggered ? this.tank.triggeredEquipmentGroup(group) : [])
         this.triggerEquipmentGroup(equipment, t)
+    }
+
+    /**
+     * Only the pictures move, along the side axis of the hull. What shows a rule stays in place.
+     */
+    private rock(seconds: number)
+    {
+        this._rocking = { ...this._rocking, age: this._rocking.age + seconds }
+        const shift = shiftOf(this._rocking)
+        this.mainSprite.y = shift
+        this._shieldGlow.y = shift
+        this._turretSprite.y = this.tank.turretOffset.y + 2 * shift
     }
 
     private showAim()

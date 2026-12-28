@@ -66,7 +66,7 @@ export default abstract class PhysicalEntity extends Phaser.GameObjects.Containe
     public get vector() { return new Phaser.Math.Vector2(this.x, this.y) }
 
     public readonly mainSprite: Phaser.Physics.Arcade.Sprite
-    private readonly _shieldGlow: Phaser.GameObjects.Image
+    protected readonly _shieldGlow: Phaser.GameObjects.Image
 
     private static readonly RearBarColor = 0xff8800
     private static readonly RearBarAlpha = 0.6

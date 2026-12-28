@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { Teams } from './Teams'
-import { TriggeredEquipment, EquipmentPositionCallback, EquipmentAngleCallback, TriggeredEquipmentTemplate } from './TriggeredEquipment'
+import { TriggeredEquipment, EquipmentPositionCallback, EquipmentAngleCallback, ShotCallback, TriggeredEquipmentTemplate } from './TriggeredEquipment'
 import { AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { MaxStatusChange, CurrentStatusChange } from './StatusChanges'
 import { HardPointType, HardPointSize } from './Hardpoint'
@@ -13,6 +13,7 @@ import PhysicalEntity from './PhysicalEntity'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { Projectile, ProjectileTemplate } from './Projectile'
 import { Vector } from '~/rules/movement'
+import { NoRecoil, Recoil } from '~/rules/recoil'
 
 export interface None { kind: string }
 export interface Angular { degreesDistance: number, kind: string }
@@ -61,6 +62,10 @@ export abstract class Weapon extends TriggeredEquipment
      */
     public abstract readonly projectilesPerShot: number
     public abstract readonly spread: WeaponSpread
+    /**
+     * Of every shot, however many projectiles it has.
+     */
+    public readonly recoil: Recoil = NoRecoil
     public abstract readonly initialDelay: number
     public abstract readonly delayBetweenShots: number
     public abstract readonly hardPointSize: HardPointSize
@@ -81,7 +86,8 @@ export abstract class Weapon extends TriggeredEquipment
                               equipmentPosition: EquipmentPositionCallback, 
                               angleFunc: EquipmentAngleCallback, 
                               providerCollection: IProviderCollection,
-                              time: number, owner: PhysicalEntity) {
+                              time: number, owner: PhysicalEntity,
+                              onShot: ShotCallback) {
         const salvo: Projectile[] = []
         const fire = () => { 
             // The remaining shots of a burst are lost with the tank.
@@ -123,6 +129,7 @@ export abstract class Weapon extends TriggeredEquipment
                     }
                     break
             }
+            onShot(this.recoil)
         }
 
         if(owner.team !== Teams.Players) this.cooldownModifier = 2
@@ -170,9 +177,9 @@ export abstract class ProjectileWeapon extends Weapon
         return this.ammo.current > 0
     }
 
-    protected internalTrigger(scene: GameplayScene, colliderFunc: AddProjectileFunc, equipmentPosition: EquipmentPositionCallback, angleFunc: EquipmentAngleCallback, providerCollection: IProviderCollection, time: number, owner: PhysicalEntity)
+    protected internalTrigger(scene: GameplayScene, colliderFunc: AddProjectileFunc, equipmentPosition: EquipmentPositionCallback, angleFunc: EquipmentAngleCallback, providerCollection: IProviderCollection, time: number, owner: PhysicalEntity, onShot: ShotCallback)
     {
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
+        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner, onShot)
         this.ammo.current -= 1
         this.triggerNumberOfUsesCallbacks(this.ammo.current)
     }
@@ -218,11 +225,11 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
         return super.canBeTriggered && this._isReloadingMagazine === false && this._shotsLeftInMagazine !== 0
     }
 
-    protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, owner)
+    protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, owner, onShot: ShotCallback)
     {
         // First, because the bars ask for it as soon as the ammunition changes.
         this._shotsLeftInMagazine--
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
+        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner, onShot)
         if(this._shotsLeftInMagazine === 0 && this.ammo.current !== 0)
             this.reload(time)
     }
