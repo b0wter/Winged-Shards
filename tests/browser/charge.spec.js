@@ -108,6 +108,26 @@ test('holding charges, letting go fires, and the ball and the bar show the charg
     expect(white.length).toBeLessThan(9)
 })
 
+test('the ball stays at the muzzle when the hull has turned', rule, async ({ game }) => {
+    await game.start('Hornet')
+    await setUp(game)
+    for(const hull of [50, -120]) {
+        await game.page.evaluate(hull => { hornet.setAngle(hull); hornet.turretAngle = 70 }, hull)
+        await game.aim(1400, 500)
+        await game.page.mouse.down()
+        await game.run(100)
+        const { off, turned } = await game.page.evaluate(() => {
+            const { x, y } = hornet._chargeBalls.get(gun).ball.getWorldPoint()
+            const direction = (hornet.angle + hornet.turretAngle) * Math.PI / 180
+            return { off: Math.hypot(x - hornet.x - 20 * Math.cos(direction), y - hornet.y - 20 * Math.sin(direction)), turned: hornet.angle }
+        })
+        expect(turned).toBeCloseTo(hull, 5)
+        expect(off, `${off} px off with the hull at ${hull}`).toBeLessThan(0.01)
+        await game.page.mouse.up()
+        await game.run(800)
+    }
+})
+
 test('at the maximum heat it fires by itself, and blinks before', rule, async ({ game }) => {
     await game.start('Hornet')
     await setUp(game)
