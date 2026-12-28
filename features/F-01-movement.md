@@ -160,7 +160,7 @@ Compared with the pixels of the pictures, about 2 % of the hits touch no pixel (
 
 Half the thickness of the shot is added: bolt 4.5, bullet 3, missile 6. Before, the square body of 64 px counted, and a bolt could hit with a visible gap of 11 to 29 px.
 
-A shot aimed at the centre of a target that stands still hits as before, so the times in F-04 stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. All 5 pellets of the Laser Shotgun (Hornet) now only hit up to about 75 px, 3 of them up to about 115 px (before about 125 and 200 px), at an enemy that shows its front. A salvo of the heavy autocannon at a target that stands still (measured):
+A shot aimed at the centre of a target that stands still hits as before, so the times in F-04 stay right. What changes is everything that is not aimed at the centre: moving targets, and weapons that spread. A salvo of the heavy autocannon at a target that stands still (measured):
 
 | | Bulwark | Light fighter |
 | --- | --- | --- |
@@ -274,7 +274,7 @@ Play room 1 with the Wasp, the Broadsword and the Claymore (not the test tank).
 | Do shots hit when they look like hits, and miss when they look like misses, with and without a shield? | length and width of that tank, by 4 px. Shots that go through the picture are most likely at the Bulwark |
 | Can you see at a glance whether a shield is online, at your tank and at an enemy? | the strength of the glow, then its width |
 | Does driving along walls and past each other look right, also when the corners of a tank reach over a wall? | the body, from 44 to 48 px |
-| Do you still hit moving enemies often enough, also with the Hornet, whose shots spread? | the spread of the Laser Shotgun, from 15 to 10 degrees between two pellets |
+| Do you still hit moving enemies often enough? | the speed of the shots of that weapon. For the Hornet, whose one shot has to hit, see [F-09](F-09-charge-laser.md#playtest-questions) |
 | Once F-02 exists: does deadly friendly fire make you mind the line of fire, without two players constantly getting in each other's way? | friendly fire factor 0.33: up if nobody cares, down if driving one behind the other becomes impossible. Not the points of the rear, because they also change fights against enemies |
 
 **Driving sideways at a distance avoided nearly every shot** after the hit areas got smaller (R16). The answer is light fighters that aim ahead of a moving tank, and not larger hit areas: [F-06](F-06-enemies-aim-ahead.md), with its own playtest questions.

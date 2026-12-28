@@ -24,7 +24,7 @@ The Wasp keeps its Multi Laser and its role. They ask for opposite things:
 | A weapon only hears that its trigger is held, never that it is let go. What is held already fires again and again | `handleTriggers` in `src/entities/Player.ts` |
 | Triggers that are held through a room change or a change of the gamepad stay silent until they are let go (F-02 R12, R20) | `stillSilent` in `src/rules/input.ts` |
 | The Fusion Gun fires one second after the press. That is a delay and no charge, and no tank carries it | `initialDelay` in `src/entities/templates/Weapons.ts` |
-| The Hornet has one weapon, the Laser Shotgun: 5 bolts, 15 degrees apart, 100 energy and 10 heat every 0.67 s, up to 300 px. All five only hit up to about 75 px, beyond 115 px it is one (F-01), and light fighters hold 300 to 400 px | `LightHoverTank` in `src/entities/templates/PrefitTanks.ts` |
+| The Hornet has one weapon, the Laser Shotgun: 5 bolts, 15 degrees apart, 100 energy and 10 heat every 0.67 s, up to 300 px. All five only hit up to about 75 px, beyond 115 px it is one, and light fighters hold 300 to 400 px | `LightHoverTank` in `src/entities/templates/PrefitTanks.ts` |
 | Its heat (100, cools 11 per s with the heat exchanger) hardly ever matters | `src/entities/templates/Tanks.ts`, `HeatExchangers.ts` |
 
 ## Rules
@@ -107,6 +107,7 @@ A charge for other weapons, slower driving or turning while charging, letting a 
 | Did you ever let go early on purpose, or fire later than you wanted to? | heat while holding, 25 to 30 per s |
 | Did you see without looking at the bars how far the charge was? | size of the ball, 7 to 10 px |
 | Was it clear why it fired by itself? | the blinking, from 80 to 65 % heat |
+| With a hot Hornet: from about 82 heat on, a held trigger fires by itself within a second (R5), from 96 on a press does nothing and gives no sign (R2). Was that all right, and did you understand it? | nothing to turn at first: a sign at the tank when a press does not fit in, a new rule |
 | Did a missed full charge annoy you more than it should? | speed of the bolt, 600 to 750 px/s |
 | Hornet and Wasp: did you drive them differently? | full charge, 1.5 to 2 s, with the damage at 150 |
 
