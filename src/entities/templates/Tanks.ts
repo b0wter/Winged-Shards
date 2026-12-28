@@ -57,6 +57,32 @@ export class MediumTankTemplate extends TankTemplate
 }
 export const MediumTank = new MediumTankTemplate()
 
+export class LongRangeTankTemplate extends TankTemplate
+{
+    modelName = "Lance"
+    manufacturer = Manufacturers.Roskosmos
+    spriteKey = "yellow_tank"
+    turretSpriteKey = "yellow_tank_turret"
+    hull = { front: 80, left: 45, right: 45, rear: 15 }
+    structure = 45
+    hitArea = { length: 38, width: 34 }
+    heatDissipation = 5
+    maxHeat = 100
+    maxSpeed = 55
+    acceleration = 50
+    braking = 100
+    angularSpeed = 45
+    turretAngularSpeed = 75
+    hardpoints = [
+        HardPoint.empty(HardPointSize.Large, HardPointType.WithoutExtras, HardPointPosition.Turret, 10, 0, 0),
+        HardPoint.empty(HardPointSize.Small, HardPointType.WithoutExtras, HardPointPosition.Hull, 5, -13, 0),
+        HardPoint.empty(HardPointSize.Small, HardPointType.WithoutExtras, HardPointPosition.Hull, 5,  13, 0)
+    ]
+    turretOffset = new Point(0, 0)
+    description = "Long range"
+}
+export const LongRangeTank = new LongRangeTankTemplate()
+
 export class TestingTankTemplate extends MediumTankTemplate
 {
     modelName = "TEST TEST"
@@ -162,4 +188,4 @@ export class LightHoverTankTemplate extends TankTemplate
 }
 export const LightHoverTank = new LightHoverTankTemplate()
 
-export const AllTemplates : TankTemplate[] = [ TestingTank, MediumTank, HeavyTank, LightHoverTank, SupportHoverTank, HoverScout ]
+export const AllTemplates : TankTemplate[] = [ TestingTank, MediumTank, HeavyTank, LongRangeTank, LightHoverTank, SupportHoverTank, HoverScout ]

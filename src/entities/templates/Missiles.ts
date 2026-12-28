@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Homing, ProjectileTemplate } from '../Projectile';
 import { Damage } from '~/rules/damage';
+import { Stage } from '~/rules/flight';
 import { Manufacturers } from '~/utilities/Manufacturers';
 import Vector2 = Phaser.Math.Vector2
 
@@ -16,7 +17,7 @@ export class SmallMissileTemplate extends ProjectileTemplate
     public innerRotationSpeed = 0
     public size = new Vector2(24, 12)
     public velocity = 450
-    public stages = [ { from: 0.35, turnRate: 80 } ]
+    public stages: readonly Stage[] = [ { from: 0.35, turnRate: 80 } ]
     public homing?: Homing = { acquisitionRange: 1000 }
     public explosion: ProjectileTemplate['explosion'] = 'explosionRegular'
     public spriteKey = "small-missile"
@@ -39,9 +40,21 @@ export class SwarmMissileTemplate extends SmallMissileTemplate
     pictureScale = 14 / 24
     velocity = 200
     stages = [ { from: 0.25, engine: { acceleration: 800, topSpeed: 450 }, turnRate: 140 } ]
-    homing = { acquisitionRange: 1000, spread: true }
+    // Less than its range, so that it reaches what it chooses.
+    homing = { acquisitionRange: 750, spread: true }
     explosion = 'explosionSmall' as const
     damage = new Damage(0, 0, 10, 0)
     range = 800
 }
 export const SwarmMissile = new SwarmMissileTemplate()
+
+export class RocketTemplate extends SmallMissileTemplate
+{
+    modelName = "Rocket"
+    velocity = 150
+    stages = [ { from: 0.4, engine: { acceleration: 900, topSpeed: 700 } } ]
+    homing = undefined
+    flashes = true
+    damage = new Damage(0, 0, 125, 0)
+}
+export const Rocket = new RocketTemplate()

@@ -66,3 +66,11 @@ export class MediumBulletTemplate extends BulletTemplate
     size = new Vector2(16,8)
 }
 export const MediumBullet = new MediumBulletTemplate()
+
+export class HeavyShellTemplate extends MediumBulletTemplate
+{
+    velocity = 700
+    damage = new Damage(120, 0, 0, 0)
+    range = 700
+}
+export const HeavyShell = new HeavyShellTemplate()

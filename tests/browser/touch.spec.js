@@ -62,7 +62,7 @@ const overlay = game => game.page.evaluate(() => {
     return plate && { left: plate.left.map(look), right: plate.right.map(look), switch: look(plate.switch) }
 })
 
-for(const tank of ['Claymore', 'Broadsword', 'TEST TEST', 'Wasp', 'Bumblebee', 'Hornet'])
+for(const tank of ['Claymore', 'Broadsword', 'Lance', 'TEST TEST', 'Wasp', 'Bumblebee', 'Hornet'])
     test(`the ${tank} can be chosen by touch`, async ({ game }) => {
         await start(game, tank)
         const state = await game.page.evaluate(() => ({ tank: room().players[0].tank.modelName, zoom: room().cameras.main.zoom, fullscreens }))

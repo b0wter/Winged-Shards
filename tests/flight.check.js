@@ -3,7 +3,7 @@ const assert = require('assert')
 require('./load')
 
 const { fly, hasEnded, stageAt } = require('../src/rules/flight.ts')
-const { SwarmMissile } = require('../src/entities/templates/Missiles.ts')
+const { Rocket, SwarmMissile } = require('../src/entities/templates/Missiles.ts')
 
 const near = (value, expected, tolerance, what) => assert(Math.abs(value - expected) <= tolerance, `${what}: ${value} instead of ${expected}`)
 const launch = (speed, direction) => ({ speed, direction, age: 0, way: 0 })
@@ -48,9 +48,9 @@ for(const rate of [30, 60, 144]) {
 }
 
 // With an engine the place does not depend on the step rate either: rocket and swarm missile of F-07.
-const rocket = { launch: 150, from: 0.4, acceleration: 900, topSpeed: 700 }, { velocity, stages } = SwarmMissile
-const swarm = { launch: velocity, from: stages[0].from, ...stages[0].engine }
-assert.deepStrictEqual(swarm, { launch: 200, from: 0.25, acceleration: 800, topSpeed: 450 })
+const [rocket, swarm] = [Rocket, SwarmMissile].map(({ velocity, stages: [{ from, engine }] }) => ({ launch: velocity, from, ...engine }))
+assert.deepStrictEqual([rocket, swarm], [{ launch: 150, from: 0.4, acceleration: 900, topSpeed: 700 }, { launch: 200, from: 0.25, acceleration: 800, topSpeed: 450 }])
+assert.deepStrictEqual([Rocket.homing, Rocket.stages.some(stage => stage.turnRate)], [undefined, false])
 for(const { launch: speed, from, acceleration, topSpeed } of [rocket, swarm]) {
     const accelerating = (topSpeed - speed) / acceleration
     const placeAt = time => {

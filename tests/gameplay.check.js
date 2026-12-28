@@ -228,6 +228,33 @@ draws = 1
 assert.deepStrictEqual(launches(new Weapons.SwarmLauncher()), [[100, 200, 90]])
 Math.random = random
 
+// F-07 R11: a magazine of two. Frames of 1/60 s, `held` tells for each time whether the trigger is held.
+function shotsOf(ammo, seconds, held) {
+    const cannon = new Weapons.HeavyCannon(), shots = []
+    // Set by a timer in the game.
+    cannon.ammo.setMax(ammo, true)
+    cannon._shotsLeftInMagazine = 2
+    cannon.projectile = { instantiate: () => shots.push(Math.round(t * 100) / 100) }
+    let t = 1000
+    const left = []
+    cannon.addNumberOfUsesCallback(() => left.push(cannon.shotsLeftInMagazine))
+    for(let frame = 0; frame < seconds * 60; frame++, t += 1000 / 60) {
+        cannon.update(t, 1000 / 60)
+        if(held((t - 1000) / 1000)) cannon.trigger(undefined, undefined, () => new Point(0, 0), () => 0, undefined, t, { active: true, team: 1 })
+    }
+    return { at: shots.map(at => Math.round(at - 1000) / 1000), left, rest: [cannon.shotsLeftInMagazine, cannon.ammo.current] }
+}
+const always = shotsOf(60, 13, () => true)
+assert.deepStrictEqual(always.left, [1, 0, 1, 0, 1, 0])
+always.at.forEach((at, i) => assert(Math.abs(at - [0, 0.3, 5.8, 6.1, 11.6, 11.9][i]) < 0.1, `shell ${i} after ${at} s`))
+// Whoever lets go after the first shell keeps the second one, and reloads only after it.
+const later = shotsOf(60, 16, at => at < 0.1 || at > 9).at
+later.forEach((at, i) => assert(Math.abs(at - [0, 9, 14.5, 14.8][i]) < 0.1, `shell ${i} after ${at} s`))
+assert.strictEqual(later.length, 4)
+// An odd number: the last magazine has one shell, then nothing is left to reload.
+const odd = shotsOf(3, 20, () => true)
+assert.deepStrictEqual([odd.at.length, odd.left, odd.rest], [3, [1, 0, 0], [0, 0]])
+
 const Step = 2
 /** Every place that the centre of a square body can get to from the given points, on a grid of 2 px. */
 function reachable(walls, width, size, starts) {

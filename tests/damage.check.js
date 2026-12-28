@@ -5,8 +5,8 @@ require('./load')
 const { Damage, FriendlyFireFactor, angleFactor, condition, eachSide, glancesOff, hullPoints, takeHit } = require('../src/rules/damage.ts')
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
-const { Bullet } = require('../src/entities/templates/Projectiles.ts')
-const { SwarmMissile } = require('../src/entities/templates/Missiles.ts')
+const { Bullet, HeavyShell } = require('../src/entities/templates/Projectiles.ts')
+const { Rocket, SwarmMissile } = require('../src/entities/templates/Missiles.ts')
 const { EnemyTemplates } = require('../src/entities/templates/Enemies.ts')
 const PhysicalEntity = require('../src/entities/PhysicalEntity.ts').default
 
@@ -92,7 +92,7 @@ function hitsToDestroy(points, damage, side) {
 const fighterGun = EnemyTemplates.light_fighter.equipment[0]()
 for(const [name, front, beside, rear, times] of [
     ['Wasp', 14, 14, 11, [8.7, 8.7, 8.7, 6.7]], ['Hornet', 14, 12, 9, [8.7, 7.3, 7.3, 5.3]], ['Bumblebee', 12, 11, 8, [7.3, 6.7, 6.7, 4.7]],
-    ['Broadsword', 11, 9, 5, [6.7, 5.3, 5.3, 2.7]], ['Claymore', 15, 10, 6, [9.3, 6, 6, 3.3]]
+    ['Broadsword', 11, 9, 5, [6.7, 5.3, 5.3, 2.7]], ['Claymore', 15, 10, 6, [9.3, 6, 6, 3.3]], ['Lance', 9, 6, 4, [5.3, 3.3, 3.3, 2]]
 ]) {
     const bolts = sides.map(side => hitsToDestroy(players[name].points, fighterGun.projectile.damage, side))
     assert.deepStrictEqual(bolts, [front, beside, beside, rear], `bolts against a ${name}`)
@@ -111,6 +111,15 @@ for(const [name, structure] of [['Broadsword', 25.5], ['Claymore', 58]]) {
     const left = afterSwarm(players[name].points, 12, 'rear', SwarmMissile.damage.scale(FriendlyFireFactor))
     assert.deepStrictEqual([left.hull.rear, Math.round(left.structure * 10) / 10], [0, structure], name)
 }
+
+// F-07: rockets and shells that hit at a right angle, against enemies and against teammates from behind.
+for(const [name, { damage }, target, expected] of [
+    ['rockets', Rocket, enemy('light_fighter'), [1, 1, 1, 1]], ['rockets', Rocket, enemy('bulwark'), [5, 4, 4, 2]],
+    ['shells', HeavyShell, enemy('light_fighter'), [1, 1, 1, 1]], ['shells', HeavyShell, enemy('bulwark'), [4, 3, 3, 2]]
+])
+    assert.deepStrictEqual(sides.map(side => hitsToDestroy(target, damage, side)), expected, name)
+const afterTwo = ({ damage }) => ['Broadsword', 'Claymore'].map(name => Math.round([0, 0].reduce(left => takeHit(left, damage.scale(FriendlyFireFactor), 'rear'), players[name].points).structure))
+assert.deepStrictEqual([Rocket, HeavyShell].map(afterTwo), [[0, 4], [0, 15]])
 
 /** How many triggers and shots destroy the target, and after how many seconds, with cooldown and heat of the player tank. */
 function duration(name, points, side) {

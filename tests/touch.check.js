@@ -71,11 +71,11 @@ const stickAt = (direction, isReversing = false) => {
 }
 const byRate = [...AllTemplates].sort((a, b) => a.angularSpeed - b.angularSpeed), [slowest, fastest] = [byRate[0], byRate[byRate.length - 1]]
 
-/** Holds the stick for 4 seconds, like the scene with one step per frame. */
+/** Holds the stick for 6 seconds, enough for the slowest tank, like the scene with one step per frame. */
 function hold(tank, hull, direction, step) {
     let motion = { speed: 0, hull, turret: 0 }, touches = stickAt(direction), turned = 0
     const modes = new Set()
-    for(let time = 0; time < 4; time += step) {
+    for(let time = 0; time < 6; time += step) {
         const input = steer(touches, motion.hull), next = drive(motion, tank, input, step)
         modes.add(input.isReversing)
         turned += Math.abs(next.hull - motion.hull)

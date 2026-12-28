@@ -6,7 +6,7 @@
 
 ## Goal
 
-A tool for testing: one person with a phone can choose a tank, play rooms 1 to 7 and use everything on every tank. The left stick points to where the tank should go on the screen, the right one aims and fires. Gamepads and keyboard stay as they are (F-02). Trigger group 0 is the left mouse button, group 1 the right one (hull cannons of Broadsword and Claymore, barrier of the Bumblebee, ability of the test tank).
+A tool for testing: one person with a phone can choose a tank, play rooms 1 to 7 and use everything on every tank. The left stick points to where the tank should go on the screen, the right one aims and fires. Gamepads and keyboard stay as they are (F-02). Trigger group 0 is the left mouse button, group 1 the right one (hull cannons of Broadsword and Claymore, rockets of the Lance, barrier of the Bumblebee, ability of the test tank).
 
 ## Rules
 
@@ -57,7 +57,7 @@ Settings, movable controls, co-op on a phone, groups 2 to 5 (unused today), larg
 
 ## Acceptance criteria
 
-- [ ] R1: each of the six tanks can start a run by touch alone. Confirmed with a key, the whole room shows, no sticks appear, and the existing browser tests pass.
+- [ ] R1: every tank in the selection can start a run by touch alone. Confirmed with a key, the whole room shows, no sticks appear, and the existing browser tests pass.
 - [ ] R3: with the stick to the right, a tank whose hull faces up ends up driving to the right on the screen. With the thumb 40 px off to the side while pushing up, it drives straight in that direction. With the stick pulled back it backs off at 0.6 of the top speed, and its front stays within 15 degrees of the enemy. From the side on to the back, it turns round.
 - [ ] R2, R3: left stick straight up gives the top speed of W (within 2 %). Meanwhile the right stick at 0.7 aims where it is pushed (within 2 degrees), and the aim stays after letting go.
 - [ ] R3: a push of the right stick by 5 px changes nothing, by 12 px it turns the turret there without firing.

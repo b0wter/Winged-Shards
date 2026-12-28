@@ -3,7 +3,7 @@ import { NoSpread, Weapon, AngularSpread, ParallelSpread, RandomSpread, WeaponTe
 import { HardPointSize, HardPointType } from '../Hardpoint'
 import { Manufacturers } from '~/utilities/Manufacturers'
 import { Projectile } from '../Projectile'
-import { SmallMissile, SmallDummyMissile, SwarmMissile } from './Missiles'
+import { SmallMissile, SmallDummyMissile, SwarmMissile, Rocket } from './Missiles'
 
 export class LightLaser extends Weapon {
     cooldown = 333
@@ -260,3 +260,43 @@ export class SwarmLauncher extends ProjectileWeapon
     price = 200
 }
 export const SwarmLauncherTemplate : WeaponTemplate = () => new SwarmLauncher()
+
+export class RocketLauncher extends ProjectileWeapon
+{
+    cooldown = 6000
+    projectile = Rocket
+    shotsPerTrigger = 1
+    projectilesPerShot = 1
+    heatPerTrigger = 20
+    spread = NoSpread
+    initialDelay = 0
+    delayBetweenShots = 0
+    hardPointSize = HardPointSize.Small
+    hardPointType = HardPointType.WithAmmoBox
+    manufacturer = Manufacturers.BattlePrep
+    modelName = "Rocket 1"
+    maxAmmo = 20
+    price = 200
+}
+export const RocketLauncherTemplate : WeaponTemplate = () => new RocketLauncher()
+
+export class HeavyCannon extends MagazineProjectileWeapon
+{
+    cooldown = 300
+    projectile = Projectiles.HeavyShell
+    shotsPerTrigger = 1
+    projectilesPerShot = 1
+    heatPerTrigger = 10
+    spread = NoSpread
+    initialDelay = 0
+    delayBetweenShots = 0
+    hardPointSize = HardPointSize.Large
+    hardPointType = HardPointType.WithAmmoBox
+    manufacturer = Manufacturers.Gunnerr
+    modelName = "HC2"
+    maxAmmo = 60
+    magazineReload = 5500
+    shotsPerMagazine = 2
+    price = 400
+}
+export const HeavyCannonTemplate : WeaponTemplate = () => new HeavyCannon()

@@ -206,7 +206,10 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
         if(this._isReloadingMagazine)
         {
             const passedSinceReload = t - this._startedReloadAt
-            this.triggerReloadChangedCallback(passedSinceReload)
+            if(passedSinceReload >= this.magazineReload)
+                this.finishReload()
+            else
+                this.triggerReloadChangedCallback(passedSinceReload)
         }
     }
 
@@ -217,8 +220,9 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
 
     protected internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection: IProviderCollection, time, owner)
     {
-        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
+        // First, because the bars ask for it as soon as the ammunition changes.
         this._shotsLeftInMagazine--
+        super.internalTrigger(scene, colliderFunc, equipmentPosition, angleFunc, providerCollection, time, owner)
         if(this._shotsLeftInMagazine === 0 && this.ammo.current !== 0)
             this.reload(time)
     }
@@ -227,11 +231,13 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
     {
         this._isReloadingMagazine = true
         this._startedReloadAt = time
-        setTimeout(() => { 
-            this._shotsLeftInMagazine = Math.min(this.ammo.current, this.shotsPerMagazine) //, this.magazineReload
-            this._isReloadingMagazine = false
-            this.triggerReloadFinishedCallback()
-        }, this.magazineReload)
+    }
+
+    private finishReload()
+    {
+        this._shotsLeftInMagazine = Math.min(this.ammo.current, this.shotsPerMagazine)
+        this._isReloadingMagazine = false
+        this.triggerReloadFinishedCallback()
     }
 
     public addReloadChangedCallback(c: EquipmentReloadChangedCallback)
@@ -260,7 +266,6 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
 
     private triggerReloadFinishedCallback()
     {
-        console.log("trigger reload", this.reloadFinishedCallbacks.length)
         this.reloadFinishedCallbacks.forEach(c => c(this))
     }
 
