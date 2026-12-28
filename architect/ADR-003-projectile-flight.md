@@ -93,7 +93,7 @@ Explosion and engine flame are created and removed by `Projectile`. A flame need
 
 ## What else it has to fit
 
-- **Charging (F-09):** the weapon launches later and with a larger factor. The factor belongs into `damage` of the projectile, because a barrier works out its heat from that, too. Not answered here: a weapon only hears that its trigger is held, not that it is let go. That needs a design of its own with F-09.
+- **Charging (F-09):** the weapon launches later and with a larger factor. The factor belongs into `damage` of the projectile, because a barrier works out its heat from that, too. How a weapon hears that its trigger is let go is decided in [F-09](F-09-charge-laser.md).
 - **Recoil ([F-08](../features/F-08-recoil.md))** is a matter between weapon and tank. Projectiles are not involved.
 - **Aiming ahead (F-06)** uses the launch speed. That is right for everything without an engine, so for all enemies of today. An enemy with a rocket would need to know how far it gets in a given time. `fly` can answer that without Phaser, but it is only built with such an enemy.
 - **Network co-op:** `fly` has no randomness and no clock. Whoever knows launch and target can calculate the flight. The spread is random, but it is decided in the weapon, before the launch.

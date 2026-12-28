@@ -1,6 +1,6 @@
 # F-08 Recoil: architecture
 
-- **Status:** draft
+- **Status:** accepted, built
 - **Feature:** [F-08](../features/F-08-recoil.md)
 - **Builds on:** [ADR-001](ADR-001-game-rules.md) (rules apart from Phaser), [F-01](F-01-movement.md) (order within a step)
 
