@@ -15,8 +15,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: is the sine rule (R12) too strong? Merged into `master` |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
-| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | qa r1 | QA: the swarm (branch `f-07-swarm`). user: the Lance and its cannon, for the rocket |
-| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | design | user: shots to the side (R12 to R15). Built after F-07 |
+| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | qa r1 | QA: the swarm (branch `f-07-swarm`). Developer: the rocket on the Lance (branch `f-07-rocket`) |
+| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | design | built after F-07 |
 | [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | built after F-08 |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
@@ -49,6 +49,8 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **28 Dec 2026, shots to the side**: they only show, the tank rocks visibly. It does not skid and nothing else changes, because that might be too much to handle. "For now", so it can come back after playing. (F-08)
+- **28 Dec 2026, the Lance**: agreed as designed. A fragile tank for long range, with two rocket launchers on its hull and a heavy cannon with two shells in its turret, which gets the random horizontal recoil. (F-07, F-08)
 - **27 Dec 2026, Multi Laser stays**: the user likes it, so the Wasp keeps it. The charge laser replaces the Laser Shotgun of the Hornet instead, because there is hardly a use for a spread shot. The swarm replaces the single homing missiles of the Bumblebee, as planned. Replaces a part of "new weapons" below. (F-07, F-09)
 - **27 Dec 2026, autocannons stay**: the user likes them, with their long salvo and their spread. So the rocket comes on a new tank and the Broadsword keeps its weapons. Autocannons get no horizontal recoil, because they already have their spread. Replaces a part of "new weapons" below. (F-07, F-08)
 - **27 Dec 2026, shots to the side**: big guns should make the tank a little unstable, also when they fire sideways, and it may be funny. How is still open. (F-08)
