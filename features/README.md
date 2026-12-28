@@ -15,8 +15,8 @@ Each `F-NN-*.md` file is one feature: goal, rules, starting values, out of scope
 | [F-04](F-04-armour-per-side.md) | Armour per side: own hull points for front, left, right and rear | foundation | F-01, F-02 | playtest | user: is the sine rule (R12) too strong? Merged into `master` |
 | [F-05](F-05-touch-controls.md) | Touch controls for testing on a phone | normal | F-02 | done | |
 | [F-06](F-06-enemies-aim-ahead.md) | Light fighters aim ahead of a moving target | normal | F-01, F-04 | playtest | user: play it. Merged into `master` |
-| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | in progress | Developer: the swarm (R4 to R7), because it does not need the new tank. user: the Lance and its cannon, for the rocket. The flight (ADR-003, steps 1 and 2) is merged into `master` |
-| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | design | user: shots to the side (R12 to R15). Built after F-07 |
+| [F-07](F-07-rocket-and-swarm.md) | Rocket and swarm: two weapons with an engine | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-03, F-04 | qa r1 | user: play the swarm (merged into `master`; do its hits on teammates annoy?). Developer: the rocket on the Lance (branch `f-07-rocket`), with the shorter search range of the swarm (QA-07-r1-1) |
+| [F-08](F-08-recoil.md) | Recoil: the turret jumps, the tank is pushed | normal | F-01, F-04, F-07 | design | built after F-07 |
 | [F-09](F-09-charge-laser.md) | Charge laser: hold, drive, let go | normal | [ADR-003](../architect/ADR-003-projectile-flight.md), F-01, F-04 | design | built after F-08 |
 
 F-01 is in the foundation lane because it brings the first game rules that run without Phaser, which network co-op will need later.
@@ -43,12 +43,15 @@ Known issues that no feature covers yet. IDs refer to [the code review](../desig
 - **An enemy with a turret** that shows a corner on purpose, so that players have to go round it. Suggested by the designer, because flat hits (F-04 R12) only help the players so far: enemies always turn their front to their target.
 - **Enemies that react to a barrier**: go around it, or wait until it collapses. Probably the next step after F-03, because a team could simply camp behind the barrier at the entrance.
 - **Recovery of destroyed tanks**: the user has ideas and will share them. Until then, dead is dead.
+- **A weapon that does not fire because of heat** should show it in the bars. So far it looks ready, for example the swarm above about 80 heat while the barrier is up (QA-07-r1-2).
 - **Defense mode**: so far a quick test, but worth following up. It needs rules (what is defended, waves with an end, C15). The bars already stay on the screen when the camera moves.
 
 ## Decision log
 
 Newest first. One entry per decision by the user, with the features it affects.
 
+- **28 Dec 2026, shots to the side**: they only show, the tank rocks visibly. It does not skid and nothing else changes, because that might be too much to handle. "For now", so it can come back after playing. (F-08)
+- **28 Dec 2026, the Lance**: agreed as designed. A fragile tank for long range, with two rocket launchers on its hull and a heavy cannon with two shells in its turret, which gets the random horizontal recoil. (F-07, F-08)
 - **27 Dec 2026, Multi Laser stays**: the user likes it, so the Wasp keeps it. The charge laser replaces the Laser Shotgun of the Hornet instead, because there is hardly a use for a spread shot. The swarm replaces the single homing missiles of the Bumblebee, as planned. Replaces a part of "new weapons" below. (F-07, F-09)
 - **27 Dec 2026, autocannons stay**: the user likes them, with their long salvo and their spread. So the rocket comes on a new tank and the Broadsword keeps its weapons. Autocannons get no horizontal recoil, because they already have their spread. Replaces a part of "new weapons" below. (F-07, F-08)
 - **27 Dec 2026, shots to the side**: big guns should make the tank a little unstable, also when they fire sideways, and it may be funny. How is still open. (F-08)

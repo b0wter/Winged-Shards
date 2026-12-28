@@ -172,6 +172,43 @@ assert.strictEqual(targetOfMissile(), undefined)
 foes.push(enemyAt(999, 0))
 assert.strictEqual(targetOfMissile(), foes.at(-1))
 
+// F-07 R5 and R6: a salvo shares out what it sees. Whoever has hit still counts, whoever chooses again no longer counts for its old target.
+{
+    const enemies = [enemyAt(300, 0), enemyAt(400, 0), enemyAt(500, 0)], salvo = [], lost = new Set()
+    const launch = { position: new Point(0, 0), salvo, providers: { foes: { all: () => enemies.filter(e => e.active) }, los: { seesPoint: () => true, isVisiblePoint: point => seen(lost, point) } } }
+    const next = () => {
+        const shot = Object.assign(Object.create(Projectile.prototype), missile, { _template: { ...missile._template, homing: { acquisitionRange: 1000, spread: true } }, _launch: launch, _target: undefined })
+        salvo.push(shot)
+        shot.step(1 / 60)
+        return shot
+    }
+    const chosen = () => enemies.map(e => salvo.filter(shot => shot._target === e).length)
+    for(let i = 0; i < 4; i++) next()
+    assert.deepStrictEqual(chosen(), [2, 1, 1])
+    // Two have hit.
+    salvo[0].active = salvo[1].active = false
+    for(let i = 0; i < 5; i++) next()
+    assert.deepStrictEqual(chosen(), [3, 3, 3])
+    // The farthest one is destroyed, its missiles go to the others.
+    enemies[2].active = false
+    salvo.slice(2).forEach(shot => shot.step(1 / 60))
+    assert.deepStrictEqual(chosen().slice(0, 2).sort(), [4, 5])
+    // Nobody left, then the same one again: it must not count itself.
+    const [first, second] = [enemyAt(300, 0), enemyAt(310, 0)]
+    enemies.splice(0, 3, first, second)
+    salvo.length = 0
+    const shot = next()
+    assert.strictEqual(shot._target, first)
+    lost.add(first)
+    second.active = false
+    shot.step(1 / 60)
+    assert.strictEqual(shot._target, first)
+    assert.deepStrictEqual(chosen(), [1, 0])
+    second.active = true
+    shot.step(1 / 60)
+    assert.strictEqual(shot._target, first, 'the nearest one, once it no longer counts itself')
+}
+
 // How weapons spread what they launch: places beside each other, a fan, or directions by chance.
 function launches(weapon) {
     const launched = []
@@ -187,6 +224,8 @@ const { random } = Math, chances = [0, 0.5, 0.9]
 let draws = 0
 Math.random = () => chances[draws++]
 assert.deepStrictEqual(launches(new Weapons.Shotgun()), [75, 90, 102].map(direction => [100, 200, direction]))
+draws = 1
+assert.deepStrictEqual(launches(new Weapons.SwarmLauncher()), [[100, 200, 90]])
 Math.random = random
 
 const Step = 2

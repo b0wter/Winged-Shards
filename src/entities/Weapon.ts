@@ -11,7 +11,7 @@ import ClampedNumber from '~/utilities/ClampedNumber'
 import { IPhysicalEntityProvider, IProviderCollection, IProjectileProvider } from '~/providers/EntityProvider'
 import PhysicalEntity from './PhysicalEntity'
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
-import { ProjectileTemplate } from './Projectile'
+import { Projectile, ProjectileTemplate } from './Projectile'
 import { Vector } from '~/rules/movement'
 
 export interface None { kind: string }
@@ -82,12 +82,13 @@ export abstract class Weapon extends TriggeredEquipment
                               angleFunc: EquipmentAngleCallback, 
                               providerCollection: IProviderCollection,
                               time: number, owner: PhysicalEntity) {
+        const salvo: Projectile[] = []
         const fire = () => { 
             // The remaining shots of a burst are lost with the tank.
             if(owner.active === false) return
             const pos = equipmentPosition(angleFunc)
             const angle = angleFunc()
-            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers: providerCollection, colliderFunc })
+            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers: providerCollection, colliderFunc, salvo })
             switch(this.spread.kind)
             {
                 case "None":

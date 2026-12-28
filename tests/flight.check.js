@@ -3,6 +3,7 @@ const assert = require('assert')
 require('./load')
 
 const { fly, hasEnded, stageAt } = require('../src/rules/flight.ts')
+const { SwarmMissile } = require('../src/entities/templates/Missiles.ts')
 
 const near = (value, expected, tolerance, what) => assert(Math.abs(value - expected) <= tolerance, `${what}: ${value} instead of ${expected}`)
 const launch = (speed, direction) => ({ speed, direction, age: 0, way: 0 })
@@ -45,6 +46,27 @@ for(const rate of [30, 60, 144]) {
     while(!hasEnded(flight, 100, 1200) && steps < 10 * rate) { flight = fly(flight, missile, flight.direction + 90, 1 / rate); steps++ }
     near(steps / rate, 5.333, 1 / rate, `end at ${rate} steps`)
 }
+
+// With an engine the place does not depend on the step rate either: rocket and swarm missile of F-07.
+const rocket = { launch: 150, from: 0.4, acceleration: 900, topSpeed: 700 }, { velocity, stages } = SwarmMissile
+const swarm = { launch: velocity, from: stages[0].from, ...stages[0].engine }
+assert.deepStrictEqual(swarm, { launch: 200, from: 0.25, acceleration: 800, topSpeed: 450 })
+for(const { launch: speed, from, acceleration, topSpeed } of [rocket, swarm]) {
+    const accelerating = (topSpeed - speed) / acceleration
+    const placeAt = time => {
+        const running = Math.max(0, time - from), during = Math.min(running, accelerating)
+        return speed * (time - running + during) + acceleration * during ** 2 / 2 + topSpeed * (running - during)
+    }
+    if(speed === rocket.launch) [[0.4, 60, 0.01], [1.01, 320, 5]].forEach(([time, place, tolerance]) => near(placeAt(time), place, tolerance, 'the rocket of F-07'))
+    for(const rate of [30, 60, 144])
+        for(let steps = 1; steps <= 2 * rate; steps++) {
+            const { x, speed: next } = flown(launch(speed, 0), [{ from, engine: { acceleration, topSpeed } }], steps / rate, rate)
+            near(x, placeAt(steps / rate), 1, `place after ${steps} of ${rate} steps`)
+            if(steps / rate >= from + accelerating) assert.strictEqual(next, topSpeed)
+        }
+}
+// A stage without an engine keeps the speed that the one before has reached.
+near(flown(launch(150, 0), [{ from: 0.4, engine: rocket }, { from: 0.6 }], 2, 60).speed, 150 + 900 * 0.2, 900 / 60, 'speed after the engine')
 
 // The range is measured in a straight line.
 const way = way => ({ ...launch(400, 0), way })

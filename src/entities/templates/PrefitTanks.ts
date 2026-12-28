@@ -96,7 +96,7 @@ export class SupportHoverTank extends PrefitTank
         () => new HeatExchangers.SmallHeatExchanger()
     ]
     triggeredEquipment : [() => Equipment, number][] = [
-        [Weapons.SmallHomingMissleLauncherTemplate, 0],
+        [Weapons.SwarmLauncherTemplate, 0],
         [() => new BarrierGenerator(), 1]
     ]
 }

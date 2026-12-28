@@ -6,6 +6,7 @@ const { Damage, FriendlyFireFactor, angleFactor, condition, eachSide, glancesOff
 const ClampedNumber = require('../src/utilities/ClampedNumber.ts').default
 const { AllPrefits } = require('../src/entities/templates/PrefitTanks.ts')
 const { Bullet } = require('../src/entities/templates/Projectiles.ts')
+const { SwarmMissile } = require('../src/entities/templates/Missiles.ts')
 const { EnemyTemplates } = require('../src/entities/templates/Enemies.ts')
 const PhysicalEntity = require('../src/entities/PhysicalEntity.ts').default
 
@@ -102,6 +103,15 @@ for(const [name, ...expected] of [['Broadsword', 27, 23, 23, 14], ['Claymore', 3
     assert.deepStrictEqual(sides.map(side => hitsToDestroy(players[name].points, teammate, side)), expected, `bullets of a teammate against a ${name}`)
 assert.deepStrictEqual(sides.map(side => hitsToDestroy(enemy('light_fighter'), laser, side)), [4, 4, 4, 3])
 
+// F-07: what the missiles of a swarm do to a light fighter from the front, and all twelve to a teammate from behind.
+const afterSwarm = (points, missiles, side, damage = SwarmMissile.damage) => Array.from({ length: missiles }).reduce(left => takeHit(left, damage, side), points)
+assert.deepStrictEqual([12, 8, 7, 6, 4, 3].map(missiles => afterSwarm(enemy('light_fighter'), missiles, 'front')).map(({ shield, hull, structure }) => [shield, hull.front, structure]),
+    [[0, 0, 0], [0, 0, 0], [0, 0, 10], [0, 10, 10], [8, 20, 10], [16, 20, 10]])
+for(const [name, structure] of [['Broadsword', 25.5], ['Claymore', 58]]) {
+    const left = afterSwarm(players[name].points, 12, 'rear', SwarmMissile.damage.scale(FriendlyFireFactor))
+    assert.deepStrictEqual([left.hull.rear, Math.round(left.structure * 10) / 10], [0, structure], name)
+}
+
 /** How many triggers and shots destroy the target, and after how many seconds, with cooldown and heat of the player tank. */
 function duration(name, points, side) {
     const { tank, weapon } = players[name], step = 1 / 60
@@ -121,7 +131,7 @@ function duration(name, points, side) {
 }
 for(const [name, count, front, beside, rear] of [
     ['Broadsword', 'shots', [31, 6.4], [23, 6.2], [16, 0.5]], ['Claymore', 'shots', [31, 6.4], [23, 6.2], [16, 0.5]],
-    ['Wasp', 'triggers', [14, 20], [10, 12.5], [6, 5]], ['Hornet', 'triggers', [8, 4.7], [6, 3.3], [4, 2]], ['Bumblebee', 'triggers', [20, 28.5], [15, 21], [10, 13.5]]
+    ['Wasp', 'triggers', [14, 20], [10, 12.5], [6, 5]], ['Hornet', 'triggers', [8, 4.7], [6, 3.3], [4, 2]], ['Bumblebee', 'shots', [53, 24.3], [38, 18.1], [24, 6.7]]
 ])
     [front, beside, beside, rear].forEach(([expected, seconds], i) => {
         const result = duration(name, enemy('bulwark'), sides[i])

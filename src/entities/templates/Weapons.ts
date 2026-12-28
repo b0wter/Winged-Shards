@@ -3,7 +3,7 @@ import { NoSpread, Weapon, AngularSpread, ParallelSpread, RandomSpread, WeaponTe
 import { HardPointSize, HardPointType } from '../Hardpoint'
 import { Manufacturers } from '~/utilities/Manufacturers'
 import { Projectile } from '../Projectile'
-import { SmallMissile, SmallDummyMissile } from './Missiles'
+import { SmallMissile, SmallDummyMissile, SwarmMissile } from './Missiles'
 
 export class LightLaser extends Weapon {
     cooldown = 333
@@ -240,3 +240,23 @@ export class SmallSpreadDummyMissileLauncher extends ProjectileWeapon
     price = 200
 }
 export const SmallSpreadDummyMissleLauncherTemplate : WeaponTemplate = () => new SmallSpreadDummyMissileLauncher()
+
+export class SwarmLauncher extends ProjectileWeapon
+{
+    // Together with the salvo 6 s.
+    cooldown = 5340
+    projectile = SwarmMissile
+    shotsPerTrigger = 12
+    projectilesPerShot = 1
+    heatPerTrigger = 40
+    spread = RandomSpread(50)
+    initialDelay = 0
+    delayBetweenShots = 60
+    hardPointSize = HardPointSize.Small
+    hardPointType = HardPointType.WithAmmoBox
+    manufacturer = Manufacturers.BattlePrep
+    modelName = "Swarm 12"
+    maxAmmo = 24
+    price = 200
+}
+export const SwarmLauncherTemplate : WeaponTemplate = () => new SwarmLauncher()

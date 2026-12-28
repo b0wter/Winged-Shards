@@ -17,7 +17,7 @@ One tank can hold up a barrier that stops every shot from the front, while the t
 | Abilities have a slot, heat per use, an icon and a place in the bars, but no effect. They can only be triggered, not held | `src/entities/AbilityEquipment.ts`, `src/entities/templates/Abilities.ts` |
 | Trigger groups report what is held, without the groups that are silent after a room change (F-02 R20) | `src/entities/Player.ts:129-137` |
 | The Bumblebee ("Support") has one weapon, which makes no heat, and two heat exchangers that cool nothing. Trigger group 1 is free | `src/entities/templates/PrefitTanks.ts:86-98` |
-| A shot damages only the tank it touches. The explosion of a missile is only a picture, so there is no damage with a radius | `src/entities/Projectile.ts:105-117`, `src/entities/Missile.ts:121-127` |
+| A shot damages only the tank it touches. The explosion of a missile is only a picture, so there is no damage with a radius | `hit` and `kill` in `src/entities/Projectile.ts` |
 | Enemies only have the light laser (20 energy, one bolt every 0.67 s) and aim at the centre of their target, light fighters ahead of it since [F-06](F-06-enemies-aim-ahead.md) | `src/entities/templates/Enemies.ts`, `src/entities/Enemy.ts` |
 
 ## Rules

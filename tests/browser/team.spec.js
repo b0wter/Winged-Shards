@@ -467,7 +467,7 @@ for(const [what, ms] of [['at once', 0], ['after 8 s', 8000]])
             const pairs = [[player, 0, r.playerProviderCollection, r.colliders.addPlayerProjectileFunc], [enemy, 180, r.enemyProviderCollection, r.colliders.addEnemyProjectileFunc]]
             for(const [owner, direction, providers, colliderFunc] of pairs) {
                 for(const template of [LightLaser, SmallMissile])
-                    template.instantiate(r, { position: owner.point, direction, owner, providers, colliderFunc })
+                    template.instantiate(r, { position: owner.point, direction, owner, providers, colliderFunc, salvo: [] })
                 new FusionGun().trigger(r, colliderFunc, () => owner.point, () => direction, providers, r.time.now, owner)
             }
         })

@@ -29,6 +29,30 @@ export abstract class ParticleHelpers
     }
 
     /**
+     * For missiles that come in swarms: a tenth of the particles of a regular one, all at once.
+     */
+    public static explosionSmall(scene: Phaser.Scene, x: number, y: number)
+    {
+        const lifespan = 250
+        const particles = scene.add.particles(x, y, 'particle_red', { speed: { min: 20, max: 90 }, lifespan, scale: { start: 1, end: 0.3 }, alpha: { start: 1, end: 0 }, emitting: false })
+        particles.explode(4)
+        setTimeout(() => particles.destroy(), lifespan * 2)
+    }
+
+    /**
+     * Burns at the given object until it is destroyed. The caller moves its `followOffset` to the tail.
+     */
+    public static flame(scene: Phaser.Scene, object: Phaser.Physics.Arcade.Sprite) : Phaser.GameObjects.Particles.ParticleEmitter
+    {
+        // Falls behind slowly. Particles that stand still would be a row of dots at this speed.
+        const velocity = () => (object.body as Phaser.Physics.Arcade.Body).velocity
+        return scene.add.particles(0, 0, 'particle_red', {
+            speedX: { onEmit: () => velocity().x * 0.7 }, speedY: { onEmit: () => velocity().y * 0.7 },
+            lifespan: 100, frequency: 20, scale: { start: 0.5, end: 0.1 }, alpha: { start: 0.9, end: 0 }
+        }).startFollow(object, 0, 0, true)
+    }
+
+    /**
      * A short burst that differs from explosions by its colour. Automatic weapons cause many at once, so it is small.
      */
     public static structureHit(scene: Phaser.Scene, x: number, y: number)
