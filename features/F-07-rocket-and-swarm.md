@@ -87,6 +87,7 @@ Description in the selection: "Long range". Pictures: `yellow_tank`, `yellow_tan
 | Turning | none | 140 degrees/s | small missile 80 |
 | Damage | 125 explosion | 10 explosion | small missile 30 in total |
 | Range | 1200 px | 800 px | bolt 500, bullet 400 |
+| Chooses targets up to | never | 750 px away, so that it reaches them (QA-07-r1-1) | small missile 1000 |
 | Size | 24 x 12 px, like the small missile | 14 x 7 px, the same picture | |
 
 | Value | Rocket launcher, each | Swarm launcher |

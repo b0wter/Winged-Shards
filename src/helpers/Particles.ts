@@ -40,7 +40,7 @@ export abstract class ParticleHelpers
     }
 
     /**
-     * Burns at the given object until it is destroyed. The caller moves its `followOffset` to the tail.
+     * Burns at the given object until it is destroyed, in the scale of its picture. The caller moves its `followOffset` to the tail.
      */
     public static flame(scene: Phaser.Scene, object: Phaser.Physics.Arcade.Sprite) : Phaser.GameObjects.Particles.ParticleEmitter
     {
@@ -48,8 +48,17 @@ export abstract class ParticleHelpers
         const velocity = () => (object.body as Phaser.Physics.Arcade.Body).velocity
         return scene.add.particles(0, 0, 'particle_red', {
             speedX: { onEmit: () => velocity().x * 0.7 }, speedY: { onEmit: () => velocity().y * 0.7 },
-            lifespan: 100, frequency: 20, scale: { start: 0.5, end: 0.1 }, alpha: { start: 0.9, end: 0 }
+            lifespan: 100, frequency: 20, scale: { start: 0.85 * object.scale, end: 0.17 * object.scale }, alpha: { start: 0.9, end: 0 }
         }).startFollow(object, 0, 0, true)
+    }
+
+    /**
+     * When the engine of a rocket starts.
+     */
+    public static flash(scene: Phaser.Scene, x: number, y: number)
+    {
+        const circle = scene.add.circle(x, y, 10, 0xffffcc)
+        scene.tweens.add({ targets: circle, scale: 0.3, alpha: 0, duration: 150, onComplete: () => circle.destroy() })
     }
 
     /**

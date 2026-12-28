@@ -62,6 +62,17 @@ export class HeavyTank extends PrefitTank
     ]
 }
 
+export class LongRangeTank extends PrefitTank
+{
+    tank = Tanks.LongRangeTank
+    equipment = []
+    triggeredEquipment : [TriggeredEquipmentTemplate, number][] = [
+        [Weapons.HeavyCannonTemplate, 0],
+        [Weapons.RocketLauncherTemplate, 1],
+        [Weapons.RocketLauncherTemplate, 1]
+    ]
+}
+
 export class TestingTank extends PrefitTank
 {
     tank = Tanks.TestingTank
@@ -113,4 +124,4 @@ export class LightHoverTank extends PrefitTank
     ]
 }
 
-export const AllPrefits = [ new TestingTank(), new MediumTank(), new HeavyTank(), new HoverScout(), new SupportHoverTank(), new LightHoverTank() ]
+export const AllPrefits = [ new TestingTank(), new MediumTank(), new HeavyTank(), new LongRangeTank(), new HoverScout(), new SupportHoverTank(), new LightHoverTank() ]

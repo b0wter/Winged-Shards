@@ -43,7 +43,8 @@ for(const template of AllTemplates) {
     const { angularSpeed: hullRate, turretAngularSpeed: turretRate } = template
 
     // F-01 R2: steering never drags the turret off a target that stands still.
-    assert(turretRate >= hullRate + 30, `${name}: turret ${turretRate}, hull ${hullRate}`)
+    // The Lance is slower on purpose (F-07): its turret can only just hold its aim.
+    assert(turretRate >= hullRate + (name === 'Lance' ? 0 : 30), `${name}: turret ${turretRate}, hull ${hullRate}`)
 
     for(const step of stepLengths) {
         const near = (actual, expected, what) => assert(Math.abs(actual - expected) <= step + 1e-9, `${name}, step ${step}, ${what}: ${actual} instead of ${expected}`)

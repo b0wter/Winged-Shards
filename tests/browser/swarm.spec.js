@@ -127,6 +127,12 @@ test('a salvo spares enemies behind walls and teammates, but hits who is in the 
     expect(await game.page.evaluate(() => chosen(tanks))).toEqual([12, 0])
     await game.run(2000)
 
+    // One in sight that is too far away gets none either (QA-07-r1-1).
+    await game.page.evaluate(() => { tanks.forEach(tank => tank.kill()); bumblebee.heat = 0; window.tanks = fighters([900, 500], [1450, 450]); tanks.forEach(toughen) })
+    await fire(game, 1000)
+    expect(await game.page.evaluate(() => [chosen(tanks), tanks[1].visible])).toEqual([[12, 0], true])
+    await game.run(2000)
+
     // A teammate alone is no target. One in front of the enemy gets what is meant for it.
     await game.page.evaluate(() => {
         tanks.forEach(tank => tank.kill())

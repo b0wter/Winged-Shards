@@ -75,8 +75,13 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         this.setVelocity(speed * Math.cos(radians), speed * Math.sin(radians))
         this.setAngle(direction + this._template.innerRotationSpeed * age)
         if(stageAt(this._template.stages, age)?.engine) {
-            this._flame ??= ParticleHelpers.flame(this.scene, this)
-            this._flame.followOffset.setToPolar(radians, -this.displayWidth / 2)
+            const tail = -this.displayWidth / 2
+            if(!this._flame) {
+                this._flame = ParticleHelpers.flame(this.scene, this)
+                if(this._template.flashes && this.visible)
+                    ParticleHelpers.flash(this.scene, this.x + tail * Math.cos(radians), this.y + tail * Math.sin(radians))
+            }
+            this._flame.followOffset.setToPolar(radians, tail)
         }
         else
             this.removeFlame()
@@ -205,6 +210,10 @@ export abstract class ProjectileTemplate
      * Without it, it never has a target.
      */
     public homing?: Homing
+    /**
+     * Whether its engine starts with a flash.
+     */
+    public flashes = false
     public explosion?: 'explosionRegular' | 'explosionSmall'
     public abstract damage: Damage
     public abstract friendlyFire: boolean

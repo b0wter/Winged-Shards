@@ -26,7 +26,11 @@ export default class MiniCooldownBar extends HorizontalStatusBar
         if((equipment as MagazineProjectileWeapon).shotsPerMagazine !== undefined)
         {
             const weapon = equipment as MagazineProjectileWeapon
-            this._ammoCounter.text = weapon.shotsLeftInMagazine.toFixed() + " / " + (weapon.ammo.current - weapon.shotsLeftInMagazine).toFixed()
+            const showAmmo = () => {
+                if(!this._equipmentIsDestroyed)
+                    this._ammoCounter.text = weapon.shotsLeftInMagazine.toFixed() + " / " + (weapon.ammo.current - weapon.shotsLeftInMagazine).toFixed()
+            }
+            showAmmo()
             weapon.addReloadChangedCallback((w, remaining) => {
                 if(this._equipmentIsReloading === false)
                 {
@@ -37,17 +41,13 @@ export default class MiniCooldownBar extends HorizontalStatusBar
                 this.draw()
             })
             weapon.addReloadFinishedCallback((w) => {
-                this._ammoCounter.text = w.shotsLeftInMagazine.toFixed() + " / " + (w.ammo.current - w.shotsLeftInMagazine).toFixed()
+                showAmmo()
                 this._equipmentIsReloading = false
                 this.max = w.completeCooldown
                 this.current = 0
                 this.draw()
             })
-            weapon.addNumberOfUsesCallback((e) => {
-                const w = e as MagazineProjectileWeapon
-                // -1 because the callback is triggered before shotsLeftInMagazine is reduced
-                this._ammoCounter.text = (w.shotsLeftInMagazine - 1).toFixed() + " / " + (w.ammo.current - w.shotsLeftInMagazine + 1).toFixed() 
-            })
+            weapon.addNumberOfUsesCallback(showAmmo)
         }
         else
         {
@@ -61,6 +61,8 @@ export default class MiniCooldownBar extends HorizontalStatusBar
         }
 
         equipment.addCooldownChangedCallback((e, remaining) => {
+            // The pause after the last shot of a magazine is part of the reload.
+            if(this._equipmentIsReloading) return
             this.current = remaining
             this.draw()
         })
