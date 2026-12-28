@@ -140,13 +140,34 @@ function duration(name, points, side) {
 }
 for(const [name, count, front, beside, rear] of [
     ['Broadsword', 'shots', [31, 6.4], [23, 6.2], [16, 0.5]], ['Claymore', 'shots', [31, 6.4], [23, 6.2], [16, 0.5]],
-    ['Wasp', 'triggers', [14, 20], [10, 12.5], [6, 5]], ['Hornet', 'triggers', [8, 4.7], [6, 3.3], [4, 2]], ['Bumblebee', 'shots', [53, 24.3], [38, 18.1], [24, 6.7]]
+    ['Wasp', 'triggers', [14, 20], [10, 12.5], [6, 5]], ['Bumblebee', 'shots', [53, 24.3], [38, 18.1], [24, 6.7]]
 ])
     [front, beside, beside, rear].forEach(([expected, seconds], i) => {
         const result = duration(name, enemy('bulwark'), sides[i])
         assert.strictEqual(result[count], expected, `${name} against the Bulwark, ${sides[i]}`)
         assert(Math.abs(result.seconds - seconds) <= 0.1 + seconds * 0.01, `${name} against the Bulwark, ${sides[i]}: ${result.seconds} s instead of ${seconds}`)
     })
+
+// F-09: full charges of a Hornet, the first one charged in cover. Whoever would get too hot before the charge is full waits.
+function chargesOf(points, side) {
+    const { tank, weapon } = players.Hornet, step = 1 / 60, cooling = tank.heatDissipation
+    const { firstHeat, heatPerSecond, fullAfter } = weapon.charging, damage = weapon.projectile.damage.scale(weapon.fullFactors.damage)
+    let heat = 0, t = -fullAfter
+    for(let shots = 1; ; shots++) {
+        heat += firstHeat + (heatPerSecond - cooling) * fullAfter
+        t += fullAfter
+        points = takeHit(points, damage, side)
+        if(points.structure <= 0) return [shots, Math.round(t * 10) / 10]
+        const pause = Math.max(weapon.completeCooldown / 1000, Math.ceil((heat + firstHeat + (heatPerSecond - cooling) * fullAfter - tank.maxHeat) / cooling / step) * step)
+        heat = Math.max(0, heat - cooling * pause)
+        t += pause
+    }
+}
+assert.deepStrictEqual(sides.map(side => chargesOf(enemy('bulwark'), side)), [[7, 15.8], [5, 8.3], [5, 8.3], [3, 4]])
+assert.deepStrictEqual(sides.map(side => chargesOf(enemy('light_fighter'), side)[0]), [1, 1, 1, 1])
+// One of 0.8 s is enough from the front, one of 0.5 s is not.
+const afterCharge = seconds => { const { damage } = players.Hornet.weapon.projectile; return takeHit(enemy('light_fighter'), damage.scale(1 + 5 * seconds / 1.5), 'front').structure }
+assert.deepStrictEqual([afterCharge(0.8), afterCharge(0.5)], [0, 10])
 
 // "Does the game get easier?": raw energy damage until the tank is destroyed, in tiny hits.
 for(const [name, front, beside, rear, spread] of [['Broadsword', 202, 164, 80, 331], ['Claymore', 282, 199, 115, 468], ['Wasp', 271, 263, 210, 340]])

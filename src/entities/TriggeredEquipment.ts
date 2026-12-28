@@ -4,6 +4,7 @@ import { Equipment } from './Equipment'
 import { CurrentStatusChange } from './StatusChanges'
 import GameplayScene from '~/scenes/GameplayScene'
 import PhysicalEntity from './PhysicalEntity'
+import { LaunchFactors } from './Projectile'
 import { IProviderCollection } from '~/providers/EntityProvider'
 import { Trigger } from '~/rules/input'
 import { Recoil } from '~/rules/recoil'
@@ -66,15 +67,30 @@ export abstract class TriggeredEquipment extends Equipment
     public trigger(mount: Mount, time: number) : void
     {
         const { heatValue } = mount.owner
-        if(this.heatPerTrigger > heatValue.remaining) return
-        const passed = time - this.lastUsedAt
-        if(passed > this.completeCooldown * this.cooldownModifier && this.canBeTriggered && this.isDestroyed === false) {
-            this.internalTrigger(mount, time)
-            this.lastUsedAt = time
-            this.cooldownFinishedOnPreviousUpdate = false
-            heatValue.add(this.heatPerTrigger)
-        }
+        if(this.heatPerTrigger > heatValue.remaining || !this.isReady(time)) return
+        this.use(mount, time)
+        heatValue.add(this.heatPerTrigger)
     }
+
+    protected isReady(time: number) : boolean
+    {
+        return time - this.lastUsedAt > this.completeCooldown * this.cooldownModifier && this.canBeTriggered && this.isDestroyed === false
+    }
+
+    /**
+     * Without any conditions, and without heat.
+     */
+    protected use(mount: Mount, time: number, factors?: LaunchFactors)
+    {
+        this.internalTrigger(mount, time, factors)
+        this.lastUsedAt = time
+        this.cooldownFinishedOnPreviousUpdate = false
+    }
+
+    /**
+     * From 0 to 1 while it charges, otherwise undefined.
+     */
+    public get charge() : number | undefined { return undefined }
 
     /**
      * Has to be called in every frame of a player, with what the trigger says.
@@ -105,7 +121,7 @@ export abstract class TriggeredEquipment extends Equipment
 
     protected abstract internalUpdate(t, dt)
 
-    protected abstract internalTrigger(mount: Mount, time: number) : void
+    protected abstract internalTrigger(mount: Mount, time: number, factors?: LaunchFactors) : void
 
     protected mountOffset()
     {

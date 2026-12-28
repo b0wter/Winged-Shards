@@ -25,6 +25,16 @@ export class LightLaserShotgunTemplate extends LightLaserTemplate
 }
 export const LightLaserShotgun = new LightLaserShotgunTemplate()
 
+/**
+ * The bolt of a tap. A charge makes it stronger and larger.
+ */
+export class ChargeBoltTemplate extends LightLaserTemplate
+{
+    spriteKey = 'projectile_02'
+    velocity = 600
+}
+export const ChargeBolt = new ChargeBoltTemplate()
+
 export class FusionGunTemplate extends ProjectileTemplate
 {
     spriteKey = 'fusion_01'

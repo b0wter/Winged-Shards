@@ -256,6 +256,25 @@ test('a small push of the right stick turns the turret without firing', async ({
     expect(await shots(game)).toBe(0)
 })
 
+test('the right stick charges at its edge and fires when it comes back or is lifted', async ({ game }) => {
+    const fingers = await start(game, 'Hornet')
+    await setUp(game)
+    for(const what of ['back', 'lifted']) {
+        await fingers.down(2, 1500, 700)
+        await fingers.move(2, 1650, 700)
+        await game.run(1600)
+        expect(await game.page.evaluate(() => room().players[0]._mounted[0].equipment.charge)).toBe(1)
+        expect(await shots(game), 'while it is held').toBe(0)
+        await (what === 'back' ? fingers.move(2, 1600, 700) : fingers.up(2))
+        await game.run(50)
+        expect(await shots(game), what).toBe(1)
+        expect(await game.page.evaluate(() => room().players[0]._aim.direction), 'the aim stays').toBeCloseTo(0, 0)
+        if(what === 'back') await fingers.up(2)
+        await game.run(1000)
+        expect(await shots(game)).toBe(0)
+    }
+})
+
 test('the switch fires the hull cannons while both sticks are in use', async ({ game }) => {
     const fingers = await start(game, 'Broadsword')
     await setUp(game)

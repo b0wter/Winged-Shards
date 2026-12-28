@@ -6,7 +6,9 @@ import { HardPointType, HardPointSize } from './Hardpoint'
 import { Manufacturers, manufacturerToString } from '~/utilities/Manufacturers'
 import { EquipmentTypes } from './Equipment'
 import ClampedNumber from '~/utilities/ClampedNumber'
-import { Projectile, ProjectileTemplate } from './Projectile'
+import { LaunchFactors, Projectile, ProjectileTemplate } from './Projectile'
+import { NoCharge, ChargeValues, charged, levelOf } from '~/rules/charge'
+import { Trigger } from '~/rules/input'
 import { Vector } from '~/rules/movement'
 import { NoRecoil, Recoil } from '~/rules/recoil'
 
@@ -23,6 +25,8 @@ export function RandomSpread(maxAngle: number) : WeaponSpread { return { maxDegr
 
 export type EquipmentReloadChangedCallback = (equipment: MagazineProjectileWeapon, remainingCooldown: number) => void
 export type EquipmentReloadFinishedCallback = (equipment: MagazineProjectileWeapon) => void
+/** `level` from 0 to 1, undefined once at the end of a charge. */
+export type ChargeChangedCallback = (level: number | undefined) => void
 
 export abstract class Weapon extends TriggeredEquipment
 {
@@ -76,7 +80,7 @@ export abstract class Weapon extends TriggeredEquipment
     /**
      * Triggers this weapon without checking conditions (cooldown, heat, ...).
      */
-    protected internalTrigger(mount: Mount, _time: number)
+    protected internalTrigger(mount: Mount, _time: number, factors?: LaunchFactors)
     {
         const { scene, colliderFunc, providers, owner } = mount
         const salvo: Projectile[] = []
@@ -85,7 +89,7 @@ export abstract class Weapon extends TriggeredEquipment
             if(owner.active === false) return
             const pos = mount.position()
             const angle = mount.angle()
-            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers, colliderFunc, salvo })
+            const launch = (position: Vector, direction: number) => this.projectile.instantiate(scene, { position, direction, owner, providers, colliderFunc, salvo, factors })
             switch(this.spread.kind)
             {
                 case "None":
@@ -143,6 +147,47 @@ export abstract class Weapon extends TriggeredEquipment
     }
 }
 
+/**
+ * Fires when its trigger is let go, the stronger the longer it was held (F-09).
+ */
+export abstract class ChargeWeapon extends Weapon
+{
+    public abstract readonly charging: ChargeValues
+    /**
+     * Of a full charge, the projectile itself is the one of a tap.
+     */
+    public abstract readonly fullFactors: LaunchFactors
+
+    public get heatPerTrigger() { return this.charging.firstHeat }
+
+    private _charge = NoCharge
+    public get charge() { return levelOf(this._charge, this.charging) }
+
+    private readonly chargeChangedCallbacks: ChargeChangedCallback[] = []
+
+    public follow(mount: Mount, trigger: Trigger, time: number, seconds: number)
+    {
+        const before = this.charge, { heatValue } = mount.owner
+        const { charge, heat, shot } = charged(this._charge, this.isDestroyed ? 'silent' : trigger, this.isReady(time), heatValue, this.charging, seconds)
+        this._charge = charge
+        heatValue.add(heat)
+        if(shot !== undefined)
+            this.use(mount, time, { damage: this.factorAt(shot, this.fullFactors.damage), picture: this.factorAt(shot, this.fullFactors.picture) })
+        if(this.charge !== before)
+            this.chargeChangedCallbacks.forEach(c => c(this.charge))
+    }
+
+    private factorAt(level: number, full: number)
+    {
+        return 1 + level * (full - 1)
+    }
+
+    public addChargeChangedCallback(c: ChargeChangedCallback)
+    {
+        this.chargeChangedCallbacks.push(c)
+    }
+}
+
 export abstract class ProjectileWeapon extends Weapon
 {
     public abstract readonly maxAmmo: number
@@ -168,9 +213,9 @@ export abstract class ProjectileWeapon extends Weapon
         return this.ammo.current > 0
     }
 
-    protected internalTrigger(mount: Mount, time: number)
+    protected internalTrigger(mount: Mount, time: number, factors?: LaunchFactors)
     {
-        super.internalTrigger(mount, time)
+        super.internalTrigger(mount, time, factors)
         this.ammo.current -= 1
         this.triggerNumberOfUsesCallbacks(this.ammo.current)
     }
@@ -216,11 +261,11 @@ export abstract class MagazineProjectileWeapon extends ProjectileWeapon
         return super.canBeTriggered && this._isReloadingMagazine === false && this._shotsLeftInMagazine !== 0
     }
 
-    protected internalTrigger(mount: Mount, time: number)
+    protected internalTrigger(mount: Mount, time: number, factors?: LaunchFactors)
     {
         // First, because the bars ask for it as soon as the ammunition changes.
         this._shotsLeftInMagazine--
-        super.internalTrigger(mount, time)
+        super.internalTrigger(mount, time, factors)
         if(this._shotsLeftInMagazine === 0 && this.ammo.current !== 0)
             this.reload(time)
     }

@@ -22,11 +22,21 @@ export interface Launch
     readonly colliderFunc: AddProjectileFunc
     /** Everything that the same trigger has launched. Projectiles put themselves in and stay in after their end. */
     readonly salvo: Projectile[]
+    readonly factors?: LaunchFactors
+}
+
+/**
+ * How much stronger and larger than its template a projectile is. Its hit area stays the same.
+ */
+export interface LaunchFactors
+{
+    readonly damage: number
+    readonly picture: number
 }
 
 export class Projectile extends Phaser.Physics.Arcade.Sprite
 {
-    get damage() { return this._template.damage }
+    get damage() { return this._template.damage.scale(this._launch.factors?.damage ?? 1) }
     get team() { return this._launch.owner.team }
 
     private piercedEnemyIds: string[] = []
@@ -40,7 +50,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
     constructor(scene: Phaser.Scene, private readonly _template: ProjectileTemplate, private readonly _launch: Launch)
     {
         super(scene, _launch.position.x, _launch.position.y, _template.spriteKey)
-        this.setScale(_template.pictureScale)
+        const scale = _template.pictureScale * (_launch.factors?.picture ?? 1)
+        this.setScale(scale)
         scene.add.existing(this)
         scene.physics.add.existing(this)
         _launch.colliderFunc(this)
@@ -48,7 +59,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite
         this.setImmovable(true)
         this.setCollideWorldBounds(false)
         // Phaser scales the body together with the picture.
-        this.body!.setSize(_template.size.x / _template.pictureScale, _template.size.y / _template.pictureScale)
+        this.body!.setSize(_template.size.x / scale, _template.size.y / scale)
         this._flight = { speed: _template.velocity, direction: _launch.direction, age: 0, way: 0 }
         this.follow(this._flight)
     }

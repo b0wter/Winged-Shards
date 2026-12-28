@@ -9,6 +9,7 @@ import { AddEntityFunc, AddProjectileFunc } from '~/scenes/ColliderCollection'
 import { Tank } from './Tank'
 import { BarrierGenerator } from './BarrierGenerator'
 import BarrierLine from './BarrierLine'
+import ChargeBall from './ChargeBall'
 import { HardPoint, HardPointPosition } from './Hardpoint'
 import GameplayScene from '~/scenes/GameplayScene'
 import PlayerColor from '~/utilities/PlayerColor'
@@ -19,6 +20,7 @@ import { IPlayerProvider, IEnemyProvider, IProviderCollection } from '~/provider
 import { ILineOfSightProvider } from '~/providers/LineOfSightProdiver'
 import { ParticleHelpers } from '~/helpers/Particles'
 import { slowedDown } from '~/rules/barrier'
+import { isCloseToFiring } from '~/rules/charge'
 import { drive, shortestTurn, speedAfterObstacles } from '~/rules/movement'
 import { NoKick, NoRocking, both, kickOf, kicked, rockedBy, shiftOf } from '~/rules/recoil'
 
@@ -85,6 +87,7 @@ export class PlayerEntity extends PhysicalEntity
      * Built once, because the equipment does not change during a run.
      */
     private readonly _mounted: readonly { readonly group: number, readonly equipment: TriggeredEquipment, readonly mount: Mount }[]
+    private readonly _chargeBalls = new Map<TriggeredEquipment, ChargeBall>()
 
     /**
      * Relative to the hull, like the image of the turret.
@@ -170,6 +173,7 @@ export class PlayerEntity extends PhysicalEntity
         this._silent = stillSilent(this._silent, held)
         this.barrier?.update(this._triggers[this._state.barrier!.group] === 'held', dt / 1000)
         this.handleTriggers(this._triggers, t, dt / 1000)
+        this.showCharges(dt)
         this.showAim()
         this.rock(dt / 1000)
     }
@@ -241,6 +245,22 @@ export class PlayerEntity extends PhysicalEntity
         this._mounted.forEach(({ group, equipment, mount }) => equipment.follow(mount, triggers[group], t, seconds))
     }
 
+    private showCharges(ms: number)
+    {
+        for(const { equipment, mount } of this._mounted)
+        {
+            const { charge } = equipment, ball = this._chargeBalls.get(equipment)
+            if(charge === undefined) {
+                ball?.hide()
+                continue
+            }
+            const shown = ball ?? new ChargeBall(this.scene, this)
+            this._chargeBalls.set(equipment, shown)
+            const muzzle = mount.position().subtract(this.point).rotate(-this.rotation)
+            shown.show(charge, muzzle, isCloseToFiring(this.heatValue), ms)
+        }
+    }
+
     /**
      * Only the pictures move, along the side axis of the hull. What shows a rule stays in place.
      */
@@ -294,6 +314,8 @@ export class PlayerEntity extends PhysicalEntity
     protected killInternal()
     {
         this._state.isDestroyed = true
+        // Their bars would keep showing a charge.
+        this._mounted.forEach(({ equipment, mount }) => equipment.follow(mount, 'silent', 0, 0))
         this._turretRing.destroy()
         this._aimCross?.destroy()
         this.barrier?.destroy()

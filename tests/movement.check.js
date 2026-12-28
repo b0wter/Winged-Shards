@@ -38,6 +38,11 @@ function driveTo(tank, speed, throttle, target, step) {
     return { seconds: steps * step, distance }
 }
 
+// F-01 R1 and R2, F-07 R10: hull and turret in degrees per second. After tuning, these numbers change with the tanks.
+assert.deepStrictEqual(Object.fromEntries(AllTemplates.map(t => [t.modelName, [t.angularSpeed, t.turretAngularSpeed]])), {
+    'TEST TEST': [240, 360], Broadsword: [90, 120], Claymore: [60, 90], Lance: [45, 75], Hornet: [120, 180], Bumblebee: [120, 150], Wasp: [150, 240]
+})
+
 for(const template of AllTemplates) {
     const tank = template.instantiate(), name = template.modelName
     const { angularSpeed: hullRate, turretAngularSpeed: turretRate } = template
