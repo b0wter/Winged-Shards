@@ -6,28 +6,40 @@ import { Teams } from '~/entities/Teams'
 import { IEnemyProvider, IPlayerProvider } from '~/providers/EntityProvider'
 import { FriendlyFireFactor } from '~/rules/damage'
 import { Vector } from '~/rules/movement'
-import { Contact, Path, contact, crossing } from '~/rules/shots'
+import { Contact, Path, contact, crossing, wallContact } from '~/rules/shots'
 
-interface Meeting
+export interface Walls
 {
-    /**
-     * Share of the step.
-     */
-    readonly at: number
-    readonly shot: Projectile
-    /**
-     * The tank that the shot touches, or the carrier of the barrier that it crosses.
-     */
-    readonly tank: PhysicalEntity
-    readonly met: Contact | BarrierLine
+    readonly tileSize: number
+    isWall(column: number, row: number): boolean
 }
+
+type Meeting =
+    | {
+        /** Share of the step. */
+        readonly at: number
+        readonly shot: Projectile
+        /** The tank that the shot touches, or the carrier of the barrier that it crosses. */
+        readonly tank: PhysicalEntity
+        readonly met: Contact | BarrierLine
+    }
+    | {
+        readonly at: number
+        readonly shot: Projectile
+        readonly met: 'wall'
+    }
 
 /**
  * Decides what the shots in a room meet first, and lets them fly on. Phaser only sees where a shot ends up, and reports tanks in the order of its lists.
  */
 export default class RoomShots
 {
-    constructor(private readonly shots: () => Projectile[], private readonly players: IPlayerProvider, private readonly enemies: IEnemyProvider)
+    constructor(
+        private readonly shots: () => Projectile[],
+        private readonly players: IPlayerProvider,
+        private readonly enemies: IEnemyProvider,
+        private readonly walls: Walls
+    )
     { }
 
     /**
@@ -52,6 +64,9 @@ export default class RoomShots
             const { width, height } = shot.body as Phaser.Physics.Arcade.Body
             // The body of a shot does not turn, so only the thickness is right for every direction.
             const thickness = Math.min(width, height)
+            const wall = wallContact(path, thickness, this.walls.tileSize, this.walls.isWall)
+            if(wall !== undefined)
+                meetings.push({ at: wall, shot, met: 'wall' })
             // Enemies do not check whether another enemy is in the way, so they shoot through each other.
             for(const { tank, path: tankPath } of shot.team === Teams.Players ? everybody : players)
             {
@@ -68,10 +83,21 @@ export default class RoomShots
         }
 
         meetings.sort((a, b) => a.at - b.at)
-        for(const { at, shot, tank, met } of meetings)
+        for(const meeting of meetings)
         {
-            // An earlier meeting can have destroyed the shot or the tank, or made the barrier collapse.
-            if(!shot.active || !tank.active)
+            const { at, shot, met } = meeting
+            if(!shot.active)
+                continue
+            if(met === 'wall')
+            {
+                const hit = pointAt(pathOf(shot), at)
+                shot.setPosition(hit.x, hit.y)
+                shot.kill()
+                continue
+            }
+            const { tank } = meeting
+            // An earlier meeting can have destroyed the tank, or made the barrier collapse.
+            if(!tank.active)
                 continue
             const damageFactor = shot.team === tank.team ? FriendlyFireFactor : 1
             if(met instanceof BarrierLine)

@@ -27,19 +27,12 @@ export class ColliderCollection
         this._scene = scene
         this.environment = environment
         this.createGroups(scene)
-        this.addWallColliders()
     }
 
     private createGroups(scene: Phaser.Scene)
     {
         this.playerProjectiles = scene.physics.add.group({ classType: Projectile, collideWorldBounds: false})
         this.enemyProjectiles = scene.physics.add.group({ classType: Projectile, collideWorldBounds: false})
-    }
-
-    private addWallColliders()
-    {
-        this._scene.physics.add.collider(this.playerProjectiles, this.environment, (a, _) => { this.playerProjectiles.remove(a as Projectile); (a as Projectile).kill()})
-        this._scene.physics.add.collider(this.enemyProjectiles, this.environment, (a, _) => { this.enemyProjectiles.remove(a as Projectile); (a as Projectile).kill()})
     }
 
     public addPlayer(player: PlayerEntity)

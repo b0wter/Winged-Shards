@@ -103,3 +103,82 @@ export function contact(shot: Path, tank: Path, angle: number, { length, width }
         return { at: start, side: dy > 0 ? 'left' : 'right', angle: steepness(dy, dx), along: dx > 0 ? angle : angle + 180 }
     return { at: start, side: dx > 0 ? 'rear' : 'front', angle: steepness(dx, dy), along: dy > 0 ? angle + 90 : angle - 90 }
 }
+
+/**
+ * When a shot hits a wall tile along its step, using its thickness as a square footprint.
+ * A shot that starts overlapping a wall edge while moving away from it is not stopped.
+ * @returns The earliest share of the step in [0, 1], or undefined.
+ */
+export function wallContact(shot: Path, thickness: number, tileSize: number, isWall: (column: number, row: number) => boolean) : number | undefined
+{
+    const radius = thickness / 2
+    const minX = Math.min(shot.from.x, shot.to.x) - radius
+    const maxX = Math.max(shot.from.x, shot.to.x) + radius
+    const minY = Math.min(shot.from.y, shot.to.y) - radius
+    const maxY = Math.max(shot.from.y, shot.to.y) + radius
+    const firstCol = Math.floor(minX / tileSize)
+    const lastCol = Math.max(firstCol, Math.ceil(maxX / tileSize) - 1)
+    const firstRow = Math.floor(minY / tileSize)
+    const lastRow = Math.max(firstRow, Math.ceil(maxY / tileSize) - 1)
+    const [dx, dy] = [shot.to.x - shot.from.x, shot.to.y - shot.from.y]
+
+    let earliest: number | undefined
+    for(let column = firstCol; column <= lastCol; column++)
+        for(let row = firstRow; row <= lastRow; row++)
+        {
+            if(!isWall(column, row))
+                continue
+            const [left, right] = [column * tileSize, (column + 1) * tileSize]
+            const [top, bottom] = [row * tileSize, (row + 1) * tileSize]
+            const [xMin, xMax] = [left - radius, right + radius]
+            const [yMin, yMax] = [top - radius, bottom + radius]
+
+            let tx0: number, tx1: number
+            if(dx === 0)
+            {
+                if(shot.from.x <= xMin || shot.from.x >= xMax)
+                    continue
+                tx0 = -Infinity
+                tx1 = Infinity
+            }
+            else
+            {
+                const [a, b] = [(xMin - shot.from.x) / dx, (xMax - shot.from.x) / dx]
+                tx0 = Math.min(a, b)
+                tx1 = Math.max(a, b)
+            }
+
+            let ty0: number, ty1: number
+            if(dy === 0)
+            {
+                if(shot.from.y <= yMin || shot.from.y >= yMax)
+                    continue
+                ty0 = -Infinity
+                ty1 = Infinity
+            }
+            else
+            {
+                const [a, b] = [(yMin - shot.from.y) / dy, (yMax - shot.from.y) / dy]
+                ty0 = Math.min(a, b)
+                ty1 = Math.max(a, b)
+            }
+
+            const start = Math.max(0, tx0, ty0)
+            const end = Math.min(1, tx1, ty1)
+            if(!(start < end))
+                continue
+
+            // A shot that starts outside the tile itself, touching only its thickness margin, flies free when moving away.
+            if(start === 0)
+            {
+                const ox = shot.from.x <= left ? -1 : shot.from.x >= right ? 1 : 0
+                const oy = shot.from.y <= top ? -1 : shot.from.y >= bottom ? 1 : 0
+                if(ox * dx + oy * dy > 0)
+                    continue
+            }
+
+            if(earliest === undefined || start < earliest)
+                earliest = start
+        }
+    return earliest
+}

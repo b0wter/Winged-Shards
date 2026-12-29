@@ -121,7 +121,11 @@ export default abstract class GameplayScene extends BaseScene
             this.map = this.createMap(this.mapName)
             this.collisionLayer = this.createCollisionTilemapLayer(this.map, this.collisionTilemapDefinition)!
             this.colliders = new ColliderCollection(this, this.collisionLayer)
-            const shots = new RoomShots(() => this.colliders.allProjectiles, this.playerProvider, this.enemyProvider)
+            const walls = {
+                tileSize: this.collisionLayer.tilemap.tileWidth,
+                isWall: (column: number, row: number) => this.collisionLayer.getTileAt(column, row) !== null
+            }
+            const shots = new RoomShots(() => this.colliders.allProjectiles, this.playerProvider, this.enemyProvider, walls)
             const heights = this.createHeightTilemapLayer(this.map, this.heightTilemapDefition)
             this.exits = new RoomExits(this, this.map)
             this.navmeshLayer = this.map.getObjectLayer("navmesh")!

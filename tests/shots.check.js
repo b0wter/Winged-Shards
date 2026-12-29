@@ -2,7 +2,7 @@
 const assert = require('assert')
 require('./load')
 
-const { contact, crossing } = require('../src/rules/shots.ts')
+const { contact, crossing, wallContact } = require('../src/rules/shots.ts')
 const { AllTemplates } = require('../src/entities/templates/Tanks.ts')
 
 const at = (x, y) => ({ x, y })
@@ -206,5 +206,42 @@ for(const speed of speeds)
                     assert.strictEqual(events.filter(([, e]) => e === 'line').length, 1, name)
                     assert.strictEqual(events.sort(([a], [b]) => a - b)[0][1], expected, name)
                 }
+
+// Wall hits: single wall tile at column 14, row 21 -> x in [448, 480], y in [672, 704].
+const wall = (col, row) => col === 14 && row === 21
+const hitWall = (from, to, thickness = 9) => wallContact({ from: at(...from), to: at(...to) }, thickness, 32, wall)
+
+// Approaches wall from outside and enters the thickness margin (448 - 4.5 = 443.5).
+assert.strictEqual(hitWall([433.5, 688], [453.5, 688]), 0.5)
+// Ends exactly at the margin edge: touching does not count yet.
+assert.strictEqual(hitWall([433.5, 688], [443.5, 688]), undefined)
+// Flies parallel just outside the thickness margin (4.6 px away > 4.5 px).
+assert.strictEqual(hitWall([443.4, 650], [443.4, 720]), undefined)
+// Flies parallel inside the thickness margin (4.4 px away < 4.5 px).
+assert(hitWall([443.6, 650], [443.6, 720]) > 0)
+// Enemy right next to the wall (2 px away or on the border) firing INTO the wall is stopped immediately.
+assert.strictEqual(hitWall([446, 688], [452.67, 688]), 0, '2 px from wall firing into it')
+assert.strictEqual(hitWall([448, 688], [454.67, 688]), 0, 'on wall border firing into it')
+// Wide projectile (FusionGun, thickness 44 -> radius 22) 8 px from wall firing into it.
+assert.strictEqual(hitWall([440, 688], [443.33, 688], 44), 0, 'wide shot next to wall firing into it')
+// Fast shot completely crossing a 32 px wall in a single step cannot tunnel through.
+assert(hitWall([430, 688], [500, 688], 6) > 0, 'fast shot across full wall tile')
+// Shot spawned strictly inside solid wall is always stopped regardless of direction.
+assert.strictEqual(hitWall([460, 688], [450, 688]), 0, 'spawned inside wall moving left')
+assert.strictEqual(hitWall([460, 688], [470, 688]), 0, 'spawned inside wall moving right')
+// Enemy next to the wall firing AWAY from it is not eaten by the wall behind it.
+assert.strictEqual(hitWall([446, 688], [439.33, 688]), undefined, '2 px from wall firing away')
+assert.strictEqual(hitWall([448, 688], [441.33, 688]), undefined, 'on wall border firing away')
+assert.strictEqual(hitWall([440, 688], [436.67, 688], 44), undefined, 'wide shot next to wall firing away')
+// Multiple tiles: picks the earliest hit along the step.
+const twoWalls = (col, row) => (col === 14 || col === 15) && row === 21
+assert.strictEqual(wallContact({ from: at(433.5, 688), to: at(533.5, 688) }, 9, 32, twoWalls), 0.1)
+// Tank in front of wall vs behind wall: order is decided by `at`.
+const shotToWall = { from: at(400, 688), to: at(460, 688) }
+const wallAt = wallContact(shotToWall, 9, 32, wall)
+const frontTankAt = contact(shotToWall, still(at(420, 688)), 0, { length: 22, width: 36 }, 9).at
+const behindTankAt = contact(shotToWall, still(at(490, 688)), 0, { length: 22, width: 36 }, 9)
+assert(frontTankAt < wallAt, 'hits tank standing in front of wall first')
+assert.strictEqual(behindTankAt, undefined, 'does not hit tank behind wall before wall hit')
 
 console.log('shots checks passed')
